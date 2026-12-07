@@ -63,7 +63,40 @@ final class AppUpdater {
         if (statusListener != null && !destroyed) statusListener.onStatus(text, available);
     }
 
-    AppUpdater(Activity activity) { this.activity = activity; }
+    AppUpdater(Activity activity) {
+        this.activity = activity;
+        // Remove installer payloads only after Android has installed that version.
+        executor.execute(() -> cleanupInstalledApks(activity));
+    }
+
+    /** Safe after ACTION_MY_PACKAGE_REPLACED and on the first launch of an upgraded APK. */
+    static void cleanupInstalledApks(Context context) {
+        File dir=new File(context.getCacheDir(),"updates");
+        if(!dir.isDirectory())return;
+        File apk=new File(dir,ASSET_NAME);
+        File part=new File(dir,"WASP-Mobile-Slate-part.apk");
+        String pending=context.getSharedPreferences(PREFS,Context.MODE_PRIVATE)
+            .getString("pending_version", "");
+        try {
+            PackageInfo installed=context.getPackageManager().getPackageInfo(context.getPackageName(),0);
+            String installedVersion=installed.versionName;
+            if(installedVersion==null)return;
+            // Do not delete a newer installer the user may still be confirming.
+            boolean canDelete=false;
+            if(!pending.isEmpty())canDelete=VersionOrder.compare(installedVersion,pending)>=0;
+            else if(apk.exists()){
+                PackageInfo candidate=context.getPackageManager().getPackageArchiveInfo(apk.getAbsolutePath(),0);
+                canDelete=candidate==null || candidate.versionName==null ||
+                    VersionOrder.compare(installedVersion,candidate.versionName)>=0;
+            }
+            if(canDelete){
+                if(apk.exists())apk.delete();
+                if(part.exists())part.delete();
+                context.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+                    .remove("pending_version").apply();
+            }
+        }catch(Exception ignored){}
+    }
 
     void check(boolean manual) {
         if (destroyed || busy) return;
@@ -253,6 +286,8 @@ final class AppUpdater {
                 throw new IllegalStateException("Downloaded APK is not a newer app version.");
             if (!part.renameTo(apk)) { if (apk.exists()) apk.delete();
                 if (!part.renameTo(apk)) throw new IllegalStateException("Cannot finalize APK download."); }
+            activity.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit()
+                .putString("pending_version",release.version).apply();
             return apk;
         } finally {
             if (conn != null) conn.disconnect();

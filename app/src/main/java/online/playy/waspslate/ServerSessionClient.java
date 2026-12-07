@@ -34,7 +34,7 @@ public final class ServerSessionClient {
             c=(HttpURLConnection)new URL(origin+path.substring(1)).openConnection();
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(7000);c.setReadTimeout(9000);
             c.setRequestMethod(method);c.setRequestProperty("Accept","application/json");
-            c.setRequestProperty("User-Agent","WASP-Slate/0.4.3");
+            c.setRequestProperty("User-Agent","WASP/0.4.5");
             String cookie=CookieManager.getInstance().getCookie(origin);
             if(cookie!=null && !cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
             if(data!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");

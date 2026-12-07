@@ -2815,6 +2815,60 @@ $("#msgOk").addEventListener("click", () => $("#msgDlg").close());
 const shuffled = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const cur = () => byId[audio.dataset.id];
 
+// WASP Android bridge: report the existing WebView player's metadata and queue
+// to one native MediaSession. This does not create a second audio player.
+let lastAndroidMediaReport=0;
+function nativeQueuePreview(){
+  if(qi<0||!queue.length)return '';
+  return queue.slice(qi+1,qi+9).map((id,i)=>{
+    const t=byId[id];return t?`${i+1}. ${t.title} — ${artistLine(t)}`:'';
+  }).filter(Boolean).join('\n');
+}
+function nativeLyricsPreview(){
+  const t=cur();if(!t)return '';
+  const d=lyrCache.get(t.id);
+  if(!d)return '';
+  if(d.plain)return String(d.plain).slice(0,1800);
+  if(Array.isArray(d.synced))return d.synced.map(line=>String(line?.[1]||'')).filter(Boolean).slice(0,38).join('\n').slice(0,1800);
+  return '';
+}
+function sendNativeMediaDetails(){
+  try{
+    window.WaspNativeMedia?.details(JSON.stringify({lyrics:nativeLyricsPreview(),queue:nativeQueuePreview()}));
+  }catch{}
+}
+function reportAndroidMedia(force=false){
+  if(!window.WaspNativeMedia)return;
+  const t=cur();if(!t)return;
+  const now=Date.now();if(!force&&now-lastAndroidMediaReport<4000)return;
+  lastAndroidMediaReport=now;
+  let artwork='';
+  try{artwork=new URL(albumArt(t),location.href).href;}catch{}
+  try{window.WaspNativeMedia.update(JSON.stringify({
+    title:String(t.title||''),artist:String(artistLine(t)||''),album:String(albumName(t)||''),
+    artwork,playing:!!audio.currentSrc&&!audio.paused&&!audio.ended,
+    position:Number(audio.currentTime)||0,duration:Number(audio.duration)||Number(t.duration)||0,
+    queue:nativeQueuePreview()
+  }));}catch{}
+}
+window.waspNativeCommand=(command)=>{
+  const c=String(command||'');
+  if(c==='play'){
+    if(resumeRestoredPlayback())return;
+    if(audio.paused){routingIntent=true;audio.play().catch(()=>{});}
+  }else if(c==='pause')audio.pause();
+  else if(c==='next')step(1);
+  else if(c==='previous')step(-1);
+  else if(/^seek:\d+$/.test(c))audio.currentTime=Number(c.slice(5))/1000;
+  else if(c==='lyrics'){void loadLyrics().finally(sendNativeMediaDetails);}
+  else if(c==='queue')sendNativeMediaDetails();
+  else if(c==='open-lyrics'){$('#lybtn')?.click();}
+  else if(c==='open-queue'){$('#qbtn')?.click();}
+};
+for(const name of ['playing','play','pause','loadedmetadata','emptied','ended','seeked'])
+  audio.addEventListener(name,()=>reportAndroidMedia(true));
+audio.addEventListener('timeupdate',()=>reportAndroidMedia());
+
 // A playing playlist can come from this server, a public user, or a connected peer.
 // Preserve its playable track references when playback begins: remote IDs are already
 // namespaced by origin, and another server may reuse the same numeric track ID.
@@ -2983,7 +3037,7 @@ function play(id,opts={}) {
   const names=[...new Set(artistsOf(t).flatMap(n=>String(n).split(',').map(x=>x.trim())).filter(Boolean).map(n=>displayArtistName(n,t)))];$("#pa").href=names.length===1?'#artist/'+enc(names[0]):'#artists';
   $("#pa").dataset.artists=names.join(', ');
   $("#pa").title=names.length>1?'Browse all contributing artists':'Open artist page';
-  if (navigator.mediaSession && typeof MediaMetadata === "function") {
+  if (!window.WaspNativeMedia && navigator.mediaSession && typeof MediaMetadata === "function") {
     // Broken artwork URLs must never interrupt queue updates or playback controls.
     try {
       const artSrc = albumArt(t);
@@ -2994,6 +3048,7 @@ function play(id,opts={}) {
     } catch (e) { console.warn("Unable to set media-session artwork", e); }
   }
   paintReact(); paintShuffle(); markRows(); renderQueue();rememberPlaybackQueue(true);
+  reportAndroidMedia(true);sendNativeMediaDetails();
   syncMobilePlayerTrackState();
   if (!$("#lyrics").classList.contains("hidden")) loadLyrics();
 }
@@ -3539,6 +3594,7 @@ async function loadLyrics() {
     if (d !== undefined) lyrCache.set(t.id, d);
   }
   if (lyr.id !== (cur() || {}).id) return; // the song changed while we were waiting
+  sendNativeMediaDetails();
   if (d === undefined) { body.innerHTML = empty("Lyrics are unavailable right now."); return; }
   if (!d || (!d.synced && !d.plain)) { body.innerHTML = empty(d && d.instrumental ? "This song is instrumental." : "No lyrics found for this song."); return; }
   $("#lyt").textContent = `${t.title}${d.source ? " · " + d.source : ""}`;
@@ -3651,7 +3707,7 @@ audio.addEventListener("ended", () => {
   clearRouteTimer();
   if (left > 0) { left--; counted=false; audio.currentTime = 0; audio.play(); } else step(1);
 });
-if ("mediaSession" in navigator) {
+if ("mediaSession" in navigator && !window.WaspNativeMedia) {
   try{navigator.mediaSession.setActionHandler('pause',()=>{routingIntent=false;clearRouteTimer();if(playbackRoute)playbackRoute.switching=false;audio.pause();});navigator.mediaSession.setActionHandler('play',()=>{if(resumeRestoredPlayback())return;if(playbackRoute?.exhausted&&cur())beginRoute(cur(),playbackRoute.lastTime);else {routingIntent=true;audio.play().catch(()=>{});}});}catch{}
   navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
   navigator.mediaSession.setActionHandler("nexttrack", () => step(1));

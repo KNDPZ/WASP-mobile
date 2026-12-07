@@ -26,6 +26,7 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.SslErrorHandler;
@@ -102,6 +103,7 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
         assets=new StaticWaspAssets(this);
+        MediaPlaybackService.attach(this);
         appUpdater=new AppUpdater(this);
         appUpdater.setStatusListener((message, available) -> {
             updateStatusText=message;
@@ -135,6 +137,7 @@ public final class MainActivity extends Activity {
             else showSection(Section.HOME);
         }else{servers.activate(start);openServer(start);}
         ui.postDelayed(() -> { if(!destroyed) appUpdater.check(false); }, 2200);
+        ui.postDelayed(() -> openRequestedMediaPanel(getIntent()), 900);
     }
 
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
@@ -245,6 +248,21 @@ public final class MainActivity extends Activity {
         fullButton(page,"Server settings",true,()->showSection(Section.SERVERS));
         fullButton(page,"Account management",true,()->showSection(Section.ACCOUNTS));
         fullButton(page,"Reload WASP",true,()->{closeSettings();if(web!=null)web.reload();checkConnection();});
+        space(page,12);heading(page,"Media controls");
+        subtitle(page,"Play, pause, previous and next appear in Android lock-screen and Quick Settings controls while WASP is playing. Lyrics and Up Next can open as expandable notifications when your phone allows them.");
+        CheckBox publicPreview=new CheckBox(this);
+        publicPreview.setText("Show lyrics / Up Next previews on lock screen");
+        publicPreview.setTextColor(WHITE);publicPreview.setTextSize(12);
+        publicPreview.setButtonTintList(ColorStateList.valueOf(ACCENT));
+        publicPreview.setChecked(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("public_media_previews",false));
+        page.addView(publicPreview);
+        publicPreview.setOnCheckedChangeListener((button,enabled)->{
+            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("public_media_previews",enabled).apply();
+            if(enabled&&android.os.Build.VERSION.SDK_INT>=33&&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED){
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},4881);
+            }
+        });
         space(page,12);heading(page,"Local storage");
         subtitle(page,"See how much phone storage WASP is using for app data, cache, and downloaded tracks. You can clear each section independently without touching your WASP servers.");
         fullButton(page,"Manage",true,()->showSection(Section.STORAGE));
@@ -684,6 +702,59 @@ public final class MainActivity extends Activity {
         if(web!=null)web.loadUrl(s.url+"#settings");
     }
 
+    /** JS bridge only accepts bounded playback metadata; never URLs or commands from a page. */
+    private final class NativeMediaBridge {
+        @JavascriptInterface public void update(String json){
+            if(json==null||json.length()>6500)return;
+            ui.post(()->{
+                if(destroyed||web==null||activeOrigin.isEmpty())return;
+                try{JSONObject state=new JSONObject(json);
+                    // Only metadata is bridged; Android continues to own transport actions.
+                    state.put("origin",activeOrigin);
+                    MediaPlaybackService.submit(MainActivity.this,state);
+                }catch(Exception ignored){}
+            });
+        }
+        @JavascriptInterface public void details(String json){
+            if(json==null||json.length()>11000)return;
+            ui.post(()->{
+                if(destroyed||web==null||activeOrigin.isEmpty())return;
+                try{MediaPlaybackService.details(MainActivity.this,new JSONObject(json));}
+                catch(Exception ignored){}
+            });
+        }
+    }
+    /** Called by the Android system MediaSession; only fixed built-in actions are accepted. */
+    void mediaCommandFromSystem(String command){
+        ui.post(()->{
+            if(destroyed||web==null||activeOrigin.isEmpty())return;
+            if(!command.matches("play|pause|next|previous|lyrics|queue|open-lyrics|open-queue|seek:[0-9]+"))return;
+            web.evaluateJavascript("window.waspNativeCommand && window.waspNativeCommand("+
+                JSONObject.quote(command)+")",null);
+        });
+    }
+    private void openRequestedMediaPanel(Intent intent){
+        if(intent==null)return;
+        String mode=intent.getStringExtra("media_open");
+        if(!"lyrics".equals(mode)&&!"queue".equals(mode))return;
+        intent.removeExtra("media_open");
+        closeSettings();
+        mediaCommandFromSystem("open-"+mode);
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        ui.postDelayed(()->openRequestedMediaPanel(intent),250);
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==4881){
+            boolean allowed=grantResults.length>0&&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if(!allowed){getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("public_media_previews",false).apply();
+                toast("Grant notification access to display lyrics and Up Next previews.");}
+            if(section==Section.GENERAL)renderSection();
+        }
+    }
     private void createWebView(){
         web=new WebView(this);web.setBackgroundColor(BG);web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         base.addView(web,new LinearLayout.LayoutParams(-1,0,1));
@@ -700,9 +771,10 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.4.3");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.5");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+        web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");
         web.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
                 Uri requestUrl=request.getUrl();
@@ -738,6 +810,7 @@ public final class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view,String url){
                 if(url!=null&&ServerAddress.isAllowedNavigation(activeOrigin,url)){
                     CookieManager.getInstance().flush();updateWebMenu();
+                    ui.postDelayed(()->openRequestedMediaPanel(getIntent()),400);
                 }
             }
             @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError err){
@@ -790,6 +863,7 @@ public final class MainActivity extends Activity {
         }
     }
     private void openOfflineSlate(){
+        MediaPlaybackService.stop(this);
         usingOfflineSlate=true;
         activeOrigin=StaticWaspAssets.OFFLINE_ORIGIN;
         banner.setVisibility(View.GONE);
@@ -802,6 +876,7 @@ public final class MainActivity extends Activity {
     }
     private void openServer(ServerRegistry.Entry target){
         if(target==null)return;
+        MediaPlaybackService.stop(this);
         usingOfflineSlate=false;
         servers.activate(target);activeOrigin=target.url;
         banner.setVisibility(View.GONE);
@@ -877,6 +952,8 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy(){
         destroyed=true;
         if(appUpdater!=null)appUpdater.shutdown();
+        MediaPlaybackService.detach(this);
+        if(isFinishing())MediaPlaybackService.stop(this);
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
         if(web!=null){web.destroy();web=null;}
         worker.shutdownNow();super.onDestroy();

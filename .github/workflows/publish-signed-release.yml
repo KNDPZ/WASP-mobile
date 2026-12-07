@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Optional numeric release tag (e.g. v0.4.4); must match app/build.gradle'
+        description: 'Optional numeric release tag (e.g. v0.4.5); must match app/build.gradle'
         required: false
         type: string
 
@@ -125,6 +125,7 @@ jobs:
           python3 tests/check_offline_shell.py
           python3 tests/check_updater.py
           python3 tests/check_slate_identity.py
+          python3 tests/check_media_controls.py
 
       - name: Restore original signing keystore securely
         if: steps.release.outputs.publish == 'true'
