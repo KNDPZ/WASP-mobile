@@ -1,7 +1,7 @@
-# WASP v0.4.11 — Deployment notes
+# WASP v0.4.12 — AES-GCM Download Hotfix
 
-Use the instructions in `DEPLOY_POWERSHELL.md`.
+This package fixes `Caller-provided IV not permitted` in the Android offline download flow. The change is isolated to Android's local encrypted-block handling and the accompanying tests; it does **not** modify the main WASP webapp.
 
-If only `HOTFIX_INSTRUCTIONS.md` is modified in your Git checkout, the included helper saves a timestamped backup next to your v0.4.11 ZIP before restoring that documentation file. It never automatically discards other uncommitted work.
+Your signed Android app can update in place if the GitHub release is signed with the same permanent key as previous releases. **Do not uninstall WASP to fix this error**; doing so can delete local downloads and app preferences.
 
-This is an **Android-only update**. Do not upload it to the main `KNDPZ/WASP` webapp repository. The WASP app ID, update signing configuration and APK asset filename are unchanged.
+The included `APPLY-TO-GITHUB.ps1` helper refuses to overwrite uncommitted application changes and only automatically backs up/restores a modified `HOTFIX_INSTRUCTIONS.md` when that is the *sole* dirty file. See `DEPLOY_POWERSHELL.md` for complete copy-ready commands.

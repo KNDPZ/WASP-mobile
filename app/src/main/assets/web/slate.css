@@ -196,7 +196,7 @@
 .slate-offline-icon{object-fit:contain;flex:none}
 .slate-local-entry[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--panel));}
 
-/* v0.4.11: compact six-button navigation and session-scoped floating control. */
+/* v0.4.12: compact six-button navigation and session-scoped floating control. */
 @media(max-width:760px){
   body.wasp-mobile-shell{--wasp-mobile-nav-h:58px;
     padding-bottom:calc(var(--wasp-mobile-nav-h) + env(safe-area-inset-bottom,0px))!important}
@@ -240,7 +240,7 @@
   .wasp-now-playing{z-index:52!important}
 }
 
-/* v0.4.11: theme-consistent radio icon and playback-sensitive vinyl animation. */
+/* v0.4.12: theme-consistent radio icon and playback-sensitive vinyl animation. */
 @media(max-width:760px){
   .wasp-mobile-tabs .wasp-tab #waspPlayingTabIcon[hidden],
   .wasp-mobile-tabs .wasp-tab .wasp-playing-vinyl[hidden]{display:none!important}

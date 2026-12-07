@@ -1,7 +1,14 @@
-# WASP v0.4.11 — Android update setup
+# WASP v0.4.12 — Android signed update setup
 
-This version preserves the same Android package ID (`online.playy.waspslate`), release APK filename (`WASP-Mobile-Slate.apk`), and permanent signing certificate setup. The new Android `versionCode` is **16** and `versionName` is **0.4.11**.
+This release fixes the Android offline downloader's AES-GCM IV initialization. It does not change the hosted WASP webapp or music server.
 
-Keep the four signing secrets already configured in GitHub Actions. Push the source with the included `DEPLOY_POWERSHELL.md` instructions. The signed-release workflow should publish `v0.4.11`; verify it in GitHub Releases before using the in-app updater.
+- App display name: WASP
+- Android package: `online.playy.waspslate` (unchanged)
+- `versionName`: **0.4.12**
+- `versionCode`: **17**
+- Signed release APK name: `WASP-Mobile-Slate.apk` (unchanged)
+- Keep the existing signing keystore and four GitHub Actions secrets unchanged.
 
-The queue-history change is **mobile-only**. Nothing needs to be uploaded to `KNDPZ/WASP` or deployed to a WASP server.
+Push this update to `KNDPZ/WASP-mobile` using `DEPLOY_POWERSHELL.md`. Watch the new debug and signed workflows. The signed release should publish tag `v0.4.12`; never use the debug APK for the in-app release updater.
+
+After updating **without uninstalling**, retry a previously failing download. Verify download completes, switch to Offline mode with Wi-Fi and cellular data off, play and seek through the downloaded song, then restart the app and play it again. No new music upload or server migration is necessary.

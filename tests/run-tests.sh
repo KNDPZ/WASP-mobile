@@ -12,3 +12,8 @@ work_dir=$(mktemp -d)
 trap 'rm -rf "$work_dir"' EXIT
 javac -d "$work_dir" app/src/main/java/online/playy/waspslate/VersionOrder.java tests/VersionOrderTest.java
 java -cp "$work_dir" VersionOrderTest
+
+# Exercise the actual offline AES-GCM record codec on the JVM. AndroidKeyStore
+# hardware behavior itself still needs a real-device smoke test.
+javac -d "$work_dir" app/src/main/java/online/playy/waspslate/OfflineGcmBlocks.java tests/OfflineGcmBlocksTest.java
+java -cp "$work_dir" online.playy.waspslate.OfflineGcmBlocksTest

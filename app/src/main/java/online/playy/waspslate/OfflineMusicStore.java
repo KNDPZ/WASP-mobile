@@ -26,17 +26,14 @@ import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
 import java.security.KeyStore;
 import java.security.MessageDigest;
-import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
-import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
-import javax.crypto.spec.GCMParameterSpec;
 
 /**
  * User-requested offline WASP library. Only authorized same-origin WASP audio
@@ -47,12 +44,11 @@ import javax.crypto.spec.GCMParameterSpec;
  */
 final class OfflineMusicStore {
     private static final String KEY_ALIAS="wasp_offline_music_aes_v1";
-    private static final int BLOCK=262144, IV_BYTES=12, TAG_BYTES=16, RECORD_OVERHEAD=32;
+    private static final int BLOCK=OfflineGcmBlocks.BLOCK;
     private static final long LIMIT=250L*1024*1024;
     private static final String BASE="/__wasp_local/";
     private final Context context;
     private final File root, indexFile;
-    private final SecureRandom random=new SecureRandom();
     private JSONObject catalogue;
 
     OfflineMusicStore(Context context){
@@ -206,12 +202,9 @@ final class OfflineMusicStore {
         return c;
     }
     private void writeBlock(RandomAccessFile out,SecretKey key,String id,int index,byte[] plain,int len) throws Exception {
-        byte[] iv=new byte[IV_BYTES];random.nextBytes(iv);
-        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE,key,new GCMParameterSpec(128,iv));
-        cipher.updateAAD((id+":"+index).getBytes(StandardCharsets.UTF_8));
-        byte[] encrypted=cipher.doFinal(plain,0,len);
-        out.writeInt(len);out.write(iv);out.write(encrypted);
+        // The AndroidKeyStore provider generates the IV. OfflineGcmBlocks
+        // persists it in the existing record format, for unchanged decryption.
+        OfflineGcmBlocks.write(out,key,id,index,plain,len);
     }
     /** Returns stored metadata, never the remote URL or any keystore secret. */
     JSONObject download(JSONObject input,String origin) throws Exception {
@@ -356,14 +349,9 @@ final class OfflineMusicStore {
         }
         private void readBlock(long index) throws IOException {
             if(index==blockIndex)return;
-            file.seek(index*(BLOCK+RECORD_OVERHEAD));
             try{
-                int size=file.readInt();if(size<1||size>BLOCK)throw new IOException("Invalid encrypted block size");
-                byte[] iv=new byte[IV_BYTES];file.readFully(iv);
-                byte[] data=new byte[size+TAG_BYTES];file.readFully(data);
-                Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,iv));
-                cipher.updateAAD((uid+":"+index).getBytes(StandardCharsets.UTF_8));
-                plain=cipher.doFinal(data);blockIndex=index;
+                plain=OfflineGcmBlocks.read(file,key,uid,index);
+                blockIndex=index;
             }catch(Exception e){throw new IOException("Damaged or unauthenticated offline audio",e);}
         }
         @Override public int read() throws IOException {byte[] b=new byte[1];return read(b,0,1)<0?-1:(b[0]&255);}

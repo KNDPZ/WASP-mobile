@@ -1,4 +1,4 @@
-/* WASP Android v0.4.11 — six-button navigation + full Now Playing screen.
+/* WASP Android v0.4.12 — six-button navigation + full Now Playing screen.
  * UI-only bridge. The existing WASP audio element is the sole playback engine.
  * No server credentials, music files or network URLs are persisted here.
  */

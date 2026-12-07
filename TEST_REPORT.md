@@ -1,15 +1,16 @@
-# WASP v0.4.11 — Validation report
+# WASP v0.4.12 — Download Encryption Hotfix Test Report
 
-## Passed locally
-- 30 standalone Java tests: URL/address handling, HTTP probing and release version sorting.
-- All previous native media, updater, bundled shell, offline downloads, unified offline source, app identity, floating controls and album interaction contract checks.
-- New `tests/check_v0411_queue_history.py`: verifies a complete nonrotating queue, currentIndex, stable queue-slot selection including repeated song IDs, status classes and viewport behavior.
-- Browser interaction test with ten sample tracks (headless Chromium): displays all ten rows, highlights the fourth current track, retains all earlier/later tracks, preserves row order when choosing an earlier track and when playback moves to a later track.
-- JavaScript syntax checks on `app.js` and `slate-mobile.js`.
-- Source ZIP integrity checked.
+## Source verified
+- Patch is based on the last supplied v0.4.11 Android project; other playback and UI features are retained.
+- Android Keystore key alias, AES-256-GCM, SHA-256 checksum, authenticated song/block AAD, and `.wasp` record format remain unchanged.
+- Encryption no longer supplies an IV to `Cipher.init(ENCRYPT_MODE, key)`; the provider generates the IV and the record saves `Cipher.getIV()`.
+- Decryption continues to pass the stored IV in `GCMParameterSpec`.
 
-## Not yet verified
-- Android Gradle APK assembly/signing on GitHub Actions.
-- On-device behavior with a real WASP server and real offline downloads; Android-specific resource/performance on long playlists.
+## Executable checks
+- `bash tests/run-tests.sh`: server/address, HTTP probe, version comparator, plus 9 AES-GCM codec checks covering block roundtrips, random seek, IV uniqueness, authentication and v0.4.11 record compatibility.
+- `python3 tests/check_keystore_iv.py`: verifies Android's download/read path uses the tested codec and rejects caller-supplied-IV regressions.
+- Existing Python offline-library, UI, updater and media-source contract checks.
 
-No backend or main webapp source files changed.
+## Outstanding
+- Android APK compilation, permanent signing, and end-to-end offline playback on the user's phone were not performed here; verify using GitHub Actions and the user's physical device.
+- The JVM test exercises the crypto code with a standard Java AES key, not a hardware-backed Android Keystore key; a device test is still necessary.

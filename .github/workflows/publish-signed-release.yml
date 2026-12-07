@@ -128,6 +128,7 @@ jobs:
           python3 tests/check_media_controls.py
           python3 tests/check_mobile_navigation.py
           python3 tests/check_offline_downloads.py
+          python3 tests/check_keystore_iv.py
           python3 tests/check_offline_source_unification.py
           python3 tests/check_v049_features.py
           python3 tests/check_v0410_controls.py

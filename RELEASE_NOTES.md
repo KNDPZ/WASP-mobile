@@ -1,23 +1,22 @@
-# WASP v0.4.11 — Full Mobile Playback Queue
+# WASP v0.4.12 — Offline Download Encryption Hotfix
 
-## What's new
-- **Up Next now shows the complete queue on Android:** previously played tracks, the current song, and all upcoming songs in their original positions.
-- **Current track indicator:** the song playing is highlighted with the existing WASP lime-green accent. Earlier entries are subtly dimmed; later entries remain readable.
-- **No queue rotation:** advancing to another song changes the highlighted position, not the track list order. You can scroll back through earlier entries or forward to upcoming music.
-- **Scroll-to-current on opening:** the queue initially centers near the active track, with earlier songs visible above it where possible. Manually scrolling the list does not interrupt playback.
-- **Correct repeated track slots:** when a song ID occurs more than once in a queue, next/previous and list selection use its actual queue position.
-- Retains the same six-button navigation, floating player, offline library, vinyl animation, media controls and original WASP theme.
+## Fixed
+- Resolved **"Download unavailable: Caller-provided IV not permitted"** on Android when saving tracks for offline listening.
+- AES-256-GCM encryption now requests a new IV directly from the cryptographic provider / Android Keystore (`Cipher.init(ENCRYPT_MODE, key)`), instead of passing a caller-created IV.
+- Persist the returned IV (`Cipher.getIV()`) with the encrypted block, preserving the existing `.wasp` block layout, per-block authenticated metadata (song ID and index), and the reader's decryption behavior.
+- No changes to the user's Keystore key alias or the stored download catalogue. Incomplete downloads can be retried normally.
 
-## Compatibility
-- App name: WASP; package ID: `online.playy.waspslate` (unchanged).
-- Android version: **0.4.11**, version code **16**.
-- Signed APK asset remains `WASP-Mobile-Slate.apk` with the existing permanent signing keys.
-- All changes are inside the Android-bundled frontend. **No main WASP webapp, Docker, Worker, D1 schema or server update is needed.**
+## Regression protection
+- Added JVM-based tests exercising **the same block encryption and decryption codec** used by Android: round-trip, random block seeking, unique IVs, tamper/AAD detection, and old-format readability.
+- Added an explicit source contract check to both debug and signed GitHub Actions workflows to prevent the original caller-IV bug from returning.
 
-## Testing and installation
-- 30 standalone Java assertions and prior source checks passed.
-- Browser interaction test passed using a 10-track queue: verifies previous/current/upcoming rows, stable order when changing tracks and selecting historical rows.
-- GitHub Actions still needs to build and sign the APK. Physical phone playback testing is still recommended.
-- After publication, use **WASP → Settings → Check for updates**, or the latest GitHub signed APK.
+## Preserved
+- WASP mobile theme, floating player, full Up Next history, offline source, downloads management, and playlists.
+- App package `online.playy.waspslate`, display name **WASP**, and release APK filename `WASP-Mobile-Slate.apk`.
+- Android `versionName 0.4.12` / `versionCode 17`; existing permanent signing setup.
+- No changes to the main WASP webapp, Worker, Docker, Cloudflare D1, or server music collection.
 
-**GitHub Release title:** `WASP v0.4.11 — Full Mobile Queue & Playback History`
+## Verification status
+The executable Java crypto checks and source regression suite passed locally. The Android Keystore integration, a signed APK build, and download/playback on a real phone still require verification after GitHub Actions publishes the update.
+
+**GitHub Release title:** `WASP v0.4.12 — Android Offline Download Encryption Hotfix`
