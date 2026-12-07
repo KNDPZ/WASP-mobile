@@ -1,7 +1,7 @@
-# WASP v0.4.10 — Signed update setup
+# WASP v0.4.11 — Android update setup
 
-Keep all four permanently configured `WASP_*` GitHub Actions signing secrets unchanged. The app package ID is still `online.playy.waspslate` and version code is 14.
+This version preserves the same Android package ID (`online.playy.waspslate`), release APK filename (`WASP-Mobile-Slate.apk`), and permanent signing certificate setup. The new Android `versionCode` is **16** and `versionName` is **0.4.11**.
 
-After the source push, check **Build WASP debug APK** and **Publish signed WASP Slate update** in GitHub Actions. A successful published `v0.4.10` release with the signed `WASP-Mobile-Slate.apk` asset is required for the installed app to offer an update. If the signed workflow fails due to Maven HTTP 429, you can rerun its failed jobs, but do not publish a debug APK as a release.
+Keep the four signing secrets already configured in GitHub Actions. Push the source with the included `DEPLOY_POWERSHELL.md` instructions. The signed-release workflow should publish `v0.4.11`; verify it in GitHub Releases before using the in-app updater.
 
-The companion webapp patch is independent; deploying an Android APK does not deploy WASP to Cloudflare/Docker/EC2. Apply it to the existing webapp source and deploy through your normal environment-specific process.
+The queue-history change is **mobile-only**. Nothing needs to be uploaded to `KNDPZ/WASP` or deployed to a WASP server.

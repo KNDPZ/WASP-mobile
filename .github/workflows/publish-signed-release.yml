@@ -131,6 +131,7 @@ jobs:
           python3 tests/check_offline_source_unification.py
           python3 tests/check_v049_features.py
           python3 tests/check_v0410_controls.py
+          python3 tests/check_v0411_queue_history.py
 
       - name: Restore original signing keystore securely
         if: steps.release.outputs.publish == 'true'

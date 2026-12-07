@@ -6,13 +6,12 @@
 
 WASP for Android bundles the familiar WASP frontend, with optional connection to your own music server. Authorized songs can be saved in encrypted app-local storage and played in the same interface while offline.
 
-## What's new in v0.4.10
+## What's new in v0.4.11
 
-- A more balanced **floating track-control bar** with **Up Next**, **Add to playlist**, and **Close** aligned at the top right.
-- **Up Next** opens the queue inside the complete Playing view, instead of creating an unrelated pop-up.
-- The Download action remains on **Playing**, but is removed from the compact floating control.
-- The instant-radio button now uses the provided radio artwork and inherits WASP's theme color.
-- The six-button bottom navigator displays the supplied **vinyl.gif animation** when a song is *actively playing*, and the existing icon while paused, ended, or when no song is loaded.
+- **Full Up Next queue:** show previously played entries, the currently playing song, and all remaining tracks in their original order.
+- **Current position stays visible:** the current row is highlighted using the WASP theme; the panel scrolls near it when opened.
+- **Stable queue:** songs do not rotate to the top when playback advances. Earlier songs stay in the list; selecting a song respects its original queue slot, including duplicate song entries.
+- **Mobile only:** the Android app's bundled WASP frontend is updated. The hosted WASP webapp is untouched.
 
 ## Core features
 
@@ -31,7 +30,7 @@ Open [the newest release](https://github.com/KNDPZ/WASP-mobile/releases/latest) 
 
 - Android package: `online.playy.waspslate`
 - Display name: **WASP**
-- Version: **0.4.10**, code **15**
+- Version: **0.4.11**, code **16**
 - Signed release asset: `WASP-Mobile-Slate.apk`
 - Minimum Android: Android 8.0 (API 26)
 - WASP webapp baseline: v18.8.0c with Android additions

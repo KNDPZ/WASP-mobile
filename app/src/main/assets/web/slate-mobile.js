@@ -1,4 +1,4 @@
-/* WASP Android v0.4.10 — six-button navigation + full Now Playing screen.
+/* WASP Android v0.4.11 — six-button navigation + full Now Playing screen.
  * UI-only bridge. The existing WASP audio element is the sole playback engine.
  * No server credentials, music files or network URLs are persisted here.
  */
@@ -18,6 +18,7 @@
  let activeView='home',currentId='',lastStars='',lyricsId='',lyricsData=null,lyricsToken=0,bioToken=0,infoArtist='';
  let lastState=null;
  let seekEditing=false, syncQueued=false, bioCache=new Map(),floatingDismissed=false;
+ let lastQueueSignature='',lastQueueIndex=-1;
  const call=id=>$(id)?.click();
  const state=()=>typeof window.waspMobileCurrentState==='function'?window.waspMobileCurrentState():null;
  const cleanText=value=>String(value==null?'':value);
@@ -164,22 +165,69 @@
    seek.disabled=duration<=0;
    syncLyricsLine(position);
  }
- function updateQueue(data){
-   queueList.replaceChildren();
-   const items=Array.isArray(data?.queue)?data.queue:[];
-   if(!items.length){const empty=document.createElement('p');empty.textContent='No upcoming tracks yet.';queueList.append(empty);return;}
-   for(const item of items){
-     const row=document.createElement('button');row.type='button';row.className='wasp-playing-queue-row';
-     const thumb=document.createElement('img');thumb.alt='';thumb.loading='lazy';
-     if(item.cover)thumb.src=item.cover;else thumb.src='/wasp-icon.png';
-     thumb.onerror=()=>{thumb.onerror=null;thumb.src='/wasp-icon.png';};
-     const labels=document.createElement('span');const name=document.createElement('b');name.textContent=cleanText(item.title);
-     const artist=document.createElement('small');artist.textContent=cleanText(item.artist);labels.append(name,artist);
-     row.append(thumb,labels);
-     row.addEventListener('click',()=>{if(window.waspMobileQueueSelect?.(item.id)){closeQueue();refresh(true);}});
-     queueList.append(row);
+ function updateQueue(data,{focusCurrent=false}={}){
+   // The webapp owns the actual playback queue. Never rotate it around the
+   // current track: a played song must keep its position in this mobile list.
+   const snapshot=window.waspMobileQueueSnapshot?.();
+   const items=Array.isArray(snapshot?.items)?snapshot.items:(Array.isArray(data?.queue)?data.queue:[]);
+   const activeIndex=Number.isInteger(snapshot?.currentIndex)?snapshot.currentIndex:-1;
+   const signature=items.map(item=>String(item?.id??'')).join('\u001f');
+   const rebuilt=signature!==lastQueueSignature||queueList.querySelectorAll('.wasp-playing-queue-row').length!==items.length;
+   if(rebuilt){
+     lastQueueSignature=signature;
+     queueList.replaceChildren();
+     if(!items.length){
+       const empty=document.createElement('p');empty.textContent='No tracks in your queue yet.';
+       queueList.append(empty);lastQueueIndex=-1;return;
+     }
+     const fragment=document.createDocumentFragment();
+     for(let i=0;i<items.length;i++){
+       const item=items[i];
+       const row=document.createElement('button');row.type='button';
+       row.className='wasp-playing-queue-row';row.dataset.queueIndex=String(i);
+       if(item.available===false){row.disabled=true;row.title='This song is no longer available';}
+       const number=document.createElement('span');number.className='wasp-playing-queue-number';number.textContent=String(i+1);
+       const thumb=document.createElement('img');thumb.alt='';thumb.loading='lazy';
+       thumb.src=item.cover||'/wasp-icon.png';
+       thumb.onerror=()=>{thumb.onerror=null;thumb.src='/wasp-icon.png';};
+       const labels=document.createElement('span');labels.className='wasp-playing-queue-labels';
+       const name=document.createElement('b');name.textContent=cleanText(item.title);
+       const artist=document.createElement('small');artist.textContent=cleanText(item.artist);
+       labels.append(name,artist);
+       const badge=document.createElement('span');badge.className='wasp-playing-queue-status';
+       row.append(number,thumb,labels,badge);
+       row.addEventListener('click',()=>{
+         if(window.waspMobileQueueSelect?.(item.id,i)){refresh(true);}
+       });
+       fragment.append(row);
+     }
+     queueList.append(fragment);
+   }
+   if(rebuilt||activeIndex!==lastQueueIndex||focusCurrent){
+     for(const row of queueList.querySelectorAll('.wasp-playing-queue-row')){
+       const i=Number(row.dataset.queueIndex);
+       const current=i===activeIndex,played=activeIndex>=0&&i<activeIndex;
+       row.classList.toggle('is-current',current);
+       row.classList.toggle('is-played',played);
+       row.classList.toggle('is-upcoming',!current&&!played);
+       if(current)row.setAttribute('aria-current','true');
+       else row.removeAttribute('aria-current');
+       row.querySelector('.wasp-playing-queue-status').textContent=current?'Playing':played?'Played':'Up next';
+     }
+     lastQueueIndex=activeIndex;
+   }
+   if(focusCurrent){
+     requestAnimationFrame(()=>{
+       const current=queueList.querySelector('.wasp-playing-queue-row.is-current');
+       if(current){
+         // Show a few songs from the history above the current track.
+         queueList.scrollTop=Math.max(0,current.offsetTop-queueList.offsetTop-
+           Math.min(queueList.clientHeight*.34,current.offsetHeight*2));
+       }else queueList.scrollTop=0;
+     });
    }
  }
+
  function refresh(force=false){
    if(!eligible())return;
    const data=state();lastState=data;const nextId=data?.id||'';
@@ -191,7 +239,6 @@
      setCover(data?.cover||'');
      const chips=[data?.album,data?.year||'',data?.genre,sourceName(data?.source)].map(metaChip).filter(Boolean);
      $('waspPlayingMetadata').replaceChildren(...chips);
-     updateQueue(data);
      lastStars='';updateStars();
      if(changed){closeInfo();infoArtist='';
        lyricsId='';lyricsData=null;lyricsToken++;
@@ -202,6 +249,7 @@
        else lyricsPreview.textContent='Play a track to see its lyrics';
      }
    }
+   if(!queueBox.hidden)updateQueue(data);
    updateStars();updateControls();refreshProgress();
  }
  function scheduleSync(){if(syncQueued)return;syncQueued=true;requestAnimationFrame(()=>{syncQueued=false;refresh(false);});}
@@ -245,7 +293,7 @@
  function openQueue(){
    queueBox.hidden=false;
    $('waspPlayingUpNext').setAttribute('aria-expanded','true');
-   updateQueue(state());
+   updateQueue(state(),{focusCurrent:true});
    requestAnimationFrame(()=>{if(nowOpen()&&!queueBox.hidden)queueBox.scrollIntoView({block:'start',behavior:'smooth'});});
  }
  $('waspPlayingUpNext').addEventListener('click',()=>queueBox.hidden?openQueue():closeQueue());

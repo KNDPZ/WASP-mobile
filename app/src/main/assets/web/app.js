@@ -3105,7 +3105,8 @@ function play(id,opts={}) {
   const t = byId[id];
   if (!t) return;
   if(t.delisted){popup('Playback unavailable','This song or one of its artists is delisted on this WASP server.');return;}
-  qi = opts.restored&&queue[opts.queueIndex]===id?opts.queueIndex:queue.indexOf(id);
+  // Preserve the selected slot in the original queue, including duplicate track IDs.
+  qi = Number.isInteger(opts.queueIndex)&&queue[opts.queueIndex]===id?opts.queueIndex:queue.indexOf(id);
   if (qi < 0) { queue = [id]; qi = 0; }
   audio.dataset.id=id;
   if(opts.restored){counted=!!opts.counted;left=Number(opts.left)||0;resumePosition=Math.max(0,Number(opts.position)||0);}
@@ -3139,8 +3140,9 @@ function play(id,opts={}) {
 const step = (d) => {
   if(!queue.length)return;
   for(let n=1;n<=queue.length;n++){
-    const id=queue[(Math.max(qi,0)+d*n+queue.length*2)%queue.length];
-    if(byId[id]&&!byId[id].delisted){play(id);return;}
+    const nextIndex=(Math.max(qi,0)+d*n+queue.length*2)%queue.length;
+    const id=queue[nextIndex];
+    if(byId[id]&&!byId[id].delisted){play(id,{queueIndex:nextIndex});return;}
   }
   routingIntent=false;audio.pause();audio.removeAttribute('src');audio.load();
 };
@@ -4454,9 +4456,23 @@ window.waspMobileArtistBio = async name => {
   if(typeof name!=='string'||!name.trim())return null;
   return fetchArtistInfo(name,'/api/bio');
 };
-window.waspMobileQueueSelect = id => {
+// Read-only mobile queue snapshot: all tracks remain in the original order,
+// including those before (already played) and after the current position.
+// This is a UI bridge; the existing WASP playback queue remains authoritative.
+window.waspMobileQueueSnapshot = () => ({
+  items:queue.map((id,index)=>{
+    const t=byId[id];
+    return {id:String(id),title:t?.title||'Unavailable track',
+      artist:t?artistLine(t):'',cover:t?albumArt(t):'',index,
+      available:!!t&&!t.delisted};
+  }),
+  currentIndex:qi,
+  label:qLabel||''
+});
+window.waspMobileQueueSelect = (id,queueIndex) => {
   const t=byId[String(id)];
   if(!t||t.delisted||!queue.includes(t.id))return false;
-  play(t.id);return true;
+  const index=Number.isInteger(queueIndex)&&queue[queueIndex]===t.id?queueIndex:queue.indexOf(t.id);
+  play(t.id,{queueIndex:index});return true;
 };
 window.dispatchEvent(new Event('wasp:player-ready'));

@@ -1,15 +1,15 @@
-# WASP v0.4.10 — Validation report
+# WASP v0.4.11 — Validation report
 
-## Local checks
-- 30 standalone Java address, HTTP probe, and version-order assertions passed.
-- Android identity, bundled offline shell, updater, media, offline library, and mobile navigation checks passed.
-- New `check_v0410_controls.py` checks unique IDs, top-action alignment, Up Next handoff, removal of floating Download, retention of full Playing download, radio artwork, and GIF frame count.
-- JavaScript syntax check passed for `slate-mobile.js`.
-- Verified that the supplied animation and radio asset are packaged under the Android web assets directory.
+## Passed locally
+- 30 standalone Java tests: URL/address handling, HTTP probing and release version sorting.
+- All previous native media, updater, bundled shell, offline downloads, unified offline source, app identity, floating controls and album interaction contract checks.
+- New `tests/check_v0411_queue_history.py`: verifies a complete nonrotating queue, currentIndex, stable queue-slot selection including repeated song IDs, status classes and viewport behavior.
+- Browser interaction test with ten sample tracks (headless Chromium): displays all ten rows, highlights the fourth current track, retains all earlier/later tracks, preserves row order when choosing an earlier track and when playback moves to a later track.
+- JavaScript syntax checks on `app.js` and `slate-mobile.js`.
+- Source ZIP integrity checked.
 
-## External verification still required
-- Signed Android APK compilation and release publication in GitHub Actions.
-- Visual layout on the user's phone, especially narrow screens.
-- Real playback changes, paused-state vinyl switching, and scrolling to the Up Next queue.
+## Not yet verified
+- Android Gradle APK assembly/signing on GitHub Actions.
+- On-device behavior with a real WASP server and real offline downloads; Android-specific resource/performance on long playlists.
 
-No server/backend source files are modified in this release.
+No backend or main webapp source files changed.
