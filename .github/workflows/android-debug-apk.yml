@@ -1,4 +1,4 @@
-name: Build WASP Mobile Slate debug APK
+name: Build WASP debug APK
 
 on:
   workflow_dispatch:
@@ -30,16 +30,16 @@ jobs:
         run: python3 tests/check_offline_shell.py
       - name: Check updater code and release workflow
         run: python3 tests/check_updater.py
-      - name: Verify this is the WASP Slate project
+      - name: Verify WASP application identity
         run: python3 tests/check_slate_identity.py
       - name: Assemble debug APK
         run: bash ./gradlew --no-daemon assembleDebug
-      - name: Verify debug APK is WASP Slate, not Android Studio reference
+      - name: Verify debug APK is WASP, not Android Studio reference
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "name='online.playy.waspslate'" 
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP Slate'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'"
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' 
       - name: Upload installable debug APK

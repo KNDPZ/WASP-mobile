@@ -40,8 +40,8 @@ jobs:
           set -euo pipefail
           APP_VERSION=$(sed -n "s/^[[:space:]]*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
           APP_CODE=$(sed -n 's/^[[:space:]]*versionCode[[:space:]]*\([0-9][0-9]*\).*/\1/p' app/build.gradle | head -1)
-          if ! [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo 'ERROR: versionName must be a numeric semantic version such as 0.4.0.' >&2
+          if ! [[ "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+[a-z]?$ ]]; then
+            echo 'ERROR: versionName must be a version such as 0.4.3 or 0.4.3a.' >&2
             exit 1
           fi
           if ! [[ "$APP_CODE" =~ ^[1-9][0-9]*$ ]]; then
@@ -161,7 +161,7 @@ jobs:
           [[ "$PACKAGE_LINE" == *"versionCode='$EXPECTED_CODE'"* ]] || { echo 'Wrong versionCode'; exit 1; }
           [[ "$PACKAGE_LINE" == *"versionName='$EXPECTED_VERSION'"* ]] || { echo 'Wrong versionName'; exit 1; }
           # Verify this is the distinct WASP Slate application, NOT the Android Studio reference.
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP Slate'" || { echo 'Wrong app label; refusing to release'; exit 1; }
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'" || { echo 'Wrong app label; refusing to release'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Missing offline WASP interface'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Missing WASP Slate navigation'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.css' || { echo 'Missing WASP Slate styling'; exit 1; }
@@ -181,7 +181,7 @@ jobs:
             dist/WASP-Mobile-Slate.apk \
             dist/WASP-Mobile-Slate.apk.sha256 \
             --draft \
-            --title "WASP Mobile Slate $TAG" \
+            --title "WASP $TAG" \
             --notes-file RELEASE_NOTES.md \
             --target "$GITHUB_SHA"
 
@@ -249,7 +249,7 @@ jobs:
           [[ "$BADGING" == *"name='online.playy.waspslate'"* ]] || { echo 'Wrong Android package ID'; exit 1; }
           [[ "$BADGING" == *"versionCode='$EXPECTED_CODE'"* ]] || { echo 'Wrong Android versionCode'; exit 1; }
           [[ "$BADGING" == *"versionName='$EXPECTED_VERSION'"* ]] || { echo 'Wrong Android versionName'; exit 1; }
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP Slate'" || { echo 'Draft APK is not WASP Slate'; exit 1; }
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'" || { echo 'Draft APK is not WASP'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Draft APK missing Slate frontend'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Draft APK missing offline website'; exit 1; }
           # Public signing cert is derived from the private key configured as a secret;

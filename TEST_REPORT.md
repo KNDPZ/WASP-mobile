@@ -1,19 +1,8 @@
-# WASP Mobile Slate v0.4.3 — Test report
+# WASP v0.4.3a — Validation
 
-## Reviewed changes
-- Added **Local storage** section to native General settings.
-- Added native **Manage** storage page.
-- Added storage reporting for app data, cache, and downloaded tracks.
-- Added clear actions for each storage area.
-- Updated download destination to an app-managed tracks folder.
-- Bumped version to **0.4.3** / **7**.
+- Check source for visible app-label changes (Android resources, activity, native updater and server-menu labels).
+- Check unchanged package ID and asset filename compatibility with v0.4.3.
+- Run standalone Java tests, offline shell checks, updater contract checks, and APK identity assertions.
+- Verify new suffix hotfix version is sorted after v0.4.3.
 
-## Static checks performed
-- Verified `app/build.gradle` app ID remains `online.playy.waspslate`.
-- Verified version is `0.4.3`.
-- Verified bundled WASP shell asset references were updated to the new Slate version marker.
-- Verified `tests/check_slate_identity.py` references the new Slate asset version string.
-
-## Notes
-- This environment did not run a full Android Gradle build or a device install.
-- Final APK validation should still happen in GitHub Actions and on a real Android device.
+The final signed APK build, Android device installation and publication must be verified via GitHub Actions and on-device testing.

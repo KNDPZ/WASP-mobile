@@ -1,30 +1,13 @@
-# WASP Mobile Slate v0.4.3 — Local Storage Manager
+# WASP v0.4.3a — App Name Update
 
-This is **WASP Slate** (`online.playy.waspslate`), the separate Android app that bundles the WASP frontend locally and connects only to user-added WASP servers. It is **not** the Android Studio reference app.
+This is the independent WASP Android app (formerly displayed as **WASP Slate**). The Android app label, onboarding title, offline banner, settings labels and update dialogs now display **WASP**.
 
-## What changed in v0.4.3
-- Added a new **Local storage** section in **General settings**.
-- Added a **Manage** page that reports device-side storage used by:
-  - **App data**
-  - **Cache**
-  - **Downloaded tracks**
-- Added **clear** actions for each storage section.
-- Downloaded tracks are now stored in an app-managed folder so Slate can report and clear them directly.
-- Kept the installed version indicator below **Check for updates**.
+## Compatibility
+- Existing application ID **`online.playy.waspslate`** is deliberately unchanged: it must remain stable to support in-place Android updates and preserve server/account settings.
+- GitHub release APK asset filename **`WASP-Mobile-Slate.apk`** is unchanged for compatibility with older installed updaters. It is a technical filename, not the Android app's visible name.
+- Version name **0.4.3a** / version code **8**, signed with the existing permanent key.
+- Supports alphabetic hotfix tags such as `v0.4.3a` and correctly considers them newer than `v0.4.3`.
+- All previously introduced local storage, offline shell, server registry, account sessions and update features are retained. No new facelift/design is part of this release.
 
-## Main behavior
-- **Set up later** keeps Slate usable offline with the bundled WASP shell and no server configured.
-- Music, playlists, artwork, sessions and accounts come only from the user's registered WASP servers.
-- No default server or bundled music catalogue is shipped.
-- Signed APK updates continue to come from the GitHub Releases flow.
-
-## Build / release
-- Android app ID: `online.playy.waspslate`
-- Version: `0.4.3`
-- Version code: `7`
-- Min SDK: `26`
-- Target SDK: `36`
-- Java: `17`
-
-## Apply on your PC
-Use `APPLY-TO-GITHUB.ps1` from this package. It copies this source tree into your Git checkout safely and then prints the Git commands you should review and run manually.
+## Deployment
+Read `DEPLOY_POWERSHELL.md` for the exact commands for your `D:\Project\WASP mobile 2\v.0.4.3a` archive folder.

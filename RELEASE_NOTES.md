@@ -1,25 +1,18 @@
-# WASP Mobile Slate v0.4.3 — Local Storage Manager
+# WASP v0.4.3a — Application Name Update
 
-## Changes
-- Add **Local storage** to **General settings**, above **App updates**.
-- Add a native **Manage** page for local storage.
-- Show a local phone storage report for:
-  - **App data**
-  - **Cache**
-  - **Downloaded tracks**
-- Show phone storage context including total capacity, free storage, and tracked WASP Slate storage.
-- Add **Clear app data**, **Clear cache**, and **Clear downloaded tracks** actions with confirmations.
-- Move app-managed downloaded tracks into a Slate-controlled folder so they can be measured and removed from inside the app.
-- Preserve the offline-first Slate shell, multi-server management, account management, and in-app updater.
+## What's changed
+- Renamed the Android launcher/display name from **WASP Slate** to **WASP**.
+- Updated user-facing native settings, onboarding, update dialogs, offline interface labels and server selection heading to show **WASP**.
+- Incremented Android version to **0.4.3a** (version code **8**).
+- Updated GitHub signed release validation and Android version comparison to support the `v0.4.3a` hotfix tag.
 
-## Notes
-- Clearing **App data** resets saved server entries, local sessions, and Slate-side settings on the phone.
-- Clearing **Cache** removes temporary files only.
-- Clearing **Downloaded tracks** deletes only the files downloaded and stored locally by WASP Slate.
-- No WASP server deployment, Docker container, or D1 database is modified by this Android update.
+## Unchanged
+- Application package ID: `online.playy.waspslate` (needed for in-place updates)
+- Release asset: `WASP-Mobile-Slate.apk` (needed for existing in-app updaters)
+- Signing key, all WASP server data, locally bundled frontend, offline mode, multi-server settings, accounts, downloads and local storage management
+- No interface overhaul/facelift in this build; that is planned separately.
 
-## Versioning
-- Android version name: **0.4.3**
-- Android version code: **7**
+## Compatibility and deployment
+Push the source using the included PowerShell helper. Use the existing permanent signing secrets to build a signed APK. A build with a different signing certificate cannot update an existing signed installation.
 
-**GitHub Release title:** `WASP Mobile Slate v0.4.3 — Local Storage Manager`
+**GitHub Release title:** `WASP v0.4.3a — Application Name Update`

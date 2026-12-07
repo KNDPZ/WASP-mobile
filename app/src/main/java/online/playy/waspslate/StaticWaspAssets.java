@@ -83,7 +83,7 @@ public final class StaticWaspAssets {
     // on the user's chosen server. No synthetic music, accounts or credentials.
     private static WebResourceResponse offlineApi(String path){
         if("/api/site".equals(path))return response("application/json",200,
-                "{\"name\":\"WASP Slate\",\"ad\":{\"enabled\":false,\"html\":\"\",\"height\":340}}");
+                "{\"name\":\"WASP\",\"ad\":{\"enabled\":false,\"html\":\"\",\"height\":340}}");
         if("/api/catalog-version".equals(path))return response("application/json",200,"{\"revision\":\"0\"}");
         if("/api/entity-reactions".equals(path))return response("application/json",200,
                 "{\"artist\":{},\"album\":{},\"playlist\":{}}");

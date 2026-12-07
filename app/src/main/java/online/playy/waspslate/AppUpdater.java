@@ -81,7 +81,7 @@ final class AppUpdater {
                     if (destroyed) return;
                     if (release == null) {
                         reportStatus("Up to date", false);
-                        if (manual) toast("WASP Slate is up to date.");
+                        if (manual) toast("WASP is up to date.");
                         return;
                     }
                     reportStatus(release.version + " available", true);
@@ -154,8 +154,8 @@ final class AppUpdater {
         String notes = release.notes.length() > 1300 ? release.notes.substring(0, 1300) + "..." : release.notes;
         String msg = "Installed: " + safeVersion() + "\nAvailable: " + release.version
             + "\nDownload size: " + String.format(Locale.US, "%.1f MB", release.bytes / 1048576.0)
-            + "\n\n" + notes + "\n\nThe download runs inside WASP Slate. Android will ask you to approve installing the update.";
-        new AlertDialog.Builder(activity).setTitle("WASP Slate update available")
+            + "\n\n" + notes + "\n\nThe download runs inside WASP. Android will ask you to approve installing the update.";
+        new AlertDialog.Builder(activity).setTitle("WASP update available")
             .setMessage(msg).setNegativeButton("Later", null)
             .setPositiveButton("Update now", (d,w) -> download(release)).show();
     }
@@ -175,7 +175,7 @@ final class AppUpdater {
         bar.setMax(100); bar.setIndeterminate(true);
         layout.addView(status); layout.addView(bar);
         AlertDialog dialog = new AlertDialog.Builder(activity)
-            .setTitle("Installing WASP Slate " + release.version)
+            .setTitle("Installing WASP " + release.version)
             .setView(layout)
             .setNegativeButton("Cancel", (d,w) -> cancelled.set(true))
             .setCancelable(false).create();
@@ -248,7 +248,7 @@ final class AppUpdater {
             if (!actual.equalsIgnoreCase(release.sha256)) throw new IllegalStateException("APK hash verification failed.");
             PackageInfo candidate = activity.getPackageManager().getPackageArchiveInfo(part.getAbsolutePath(), 0);
             if (candidate == null || !activity.getPackageName().equals(candidate.packageName))
-                throw new IllegalStateException("Update package ID does not match WASP Slate.");
+                throw new IllegalStateException("Update package ID does not match WASP.");
             if (VersionOrder.compare(candidate.versionName, safeVersion()) <= 0)
                 throw new IllegalStateException("Downloaded APK is not a newer app version.");
             if (!part.renameTo(apk)) { if (apk.exists()) apk.delete();
@@ -272,7 +272,7 @@ final class AppUpdater {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
                 !activity.getPackageManager().canRequestPackageInstalls()) {
             new AlertDialog.Builder(activity).setTitle("Allow app updates")
-                .setMessage("Android requires you to allow WASP Slate to install updates from this source. Return here after enabling the setting. This is only needed once per install source.")
+                .setMessage("Android requires you to allow WASP to install updates from this source. Return here after enabling the setting. This is only needed once per install source.")
                 .setNegativeButton("Not now", null)
                 .setPositiveButton("Open settings", (d,w) -> {
                     try { awaitingInstallPermission = true; activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -286,7 +286,7 @@ final class AppUpdater {
                 activity.getPackageName() + ".fileprovider", pendingInstall);
             Intent install = new Intent(Intent.ACTION_VIEW);
             install.setDataAndType(content, "application/vnd.android.package-archive");
-            install.setClipData(ClipData.newRawUri("WASP Slate update", content));
+            install.setClipData(ClipData.newRawUri("WASP update", content));
             install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             activity.startActivity(install);
             pendingInstall = null;

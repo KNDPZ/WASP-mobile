@@ -1,4 +1,4 @@
-/* WASP Slate: UI-only bridge to native Settings and server selection.
+/* WASP: UI-only bridge to native Settings and server selection.
  * No passwords, API tokens or credentials move through this script.
  */
 (()=>{
@@ -12,10 +12,10 @@
   if(location.origin==='https://appassets.androidplatform.net'){
     const banner=document.createElement('section');
     banner.className='slate-empty-banner';
-    banner.setAttribute('aria-label','Offline WASP Slate');
+    banner.setAttribute('aria-label','Offline WASP');
     const title=document.createElement('strong');title.textContent='Your music player is ready';
     const info=document.createElement('p');
-    info.textContent='WASP Slate is installed on your device. Add a server whenever you want music, playlists or account access.';
+    info.textContent='WASP is installed on your device. Add a server whenever you want music, playlists or account access.';
     const action=document.createElement('button');action.type='button';action.textContent='+ Add a WASP server';
     action.addEventListener('click',()=>{window.location.href='waspslate://servers';});
     banner.append(title,info,action);
@@ -54,7 +54,7 @@
     drop.replaceChildren();
     const slateTitle=document.createElement('div');
     slateTitle.className='slate-server-heading';
-    slateTitle.textContent='WASP Slate · Your servers';
+    slateTitle.textContent='WASP · Your servers';
     drop.appendChild(slateTitle);
     for(const s of payload.servers){
       const entry=document.createElement('button');entry.type='button';entry.className='slate-server-entry';entry.setAttribute('role','menuitem');entry.setAttribute('aria-current',String(s.id===payload.active));

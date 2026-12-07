@@ -11,7 +11,7 @@ gradle=(root/'app/build.gradle').read_text()
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
 workflow=(root/'.github/workflows/publish-signed-release.yml').read_text()
 assert re.search(r'(?m)^\s*versionCode\s+[1-9][0-9]*\s*$', gradle)
-assert re.search(r"(?m)^\s*versionName\s+'[0-9]+\.[0-9]+\.[0-9]+'\s*$", gradle)
+assert re.search(r"(?m)^\s*versionName\s+'[0-9]+\.[0-9]+\.[0-9]+[a-z]?'\s*$", gradle)
 assert 'AppUpdater' in app and 'Check for updates' in app
 # General settings must show the installed Android package version BELOW the button.
 assert 'getPackageManager().getPackageInfo(getPackageName(),0)' in app

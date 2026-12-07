@@ -60,7 +60,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * WASP Slate: the current WASP frontend is bundled locally and served to the
+ * WASP: the current WASP frontend is bundled locally and served to the
  * WebView on the selected server's origin. The backend and media stay remote.
  * All server/account management screens are Android-native and work offline.
  */
@@ -208,7 +208,7 @@ public final class MainActivity extends Activity {
         // tab strip is deliberately hidden for future Slate navigation work.
         if(section==Section.GENERAL){
             TextView title=text("General settings",30,WHITE,true);page.addView(title);space(page,7);
-            TextView slateIdentity=text("WASP SLATE  ·  ON-DEVICE PLAYER",11,ACCENT,true);
+            TextView slateIdentity=text("WASP  ·  ON-DEVICE PLAYER",11,ACCENT,true);
             page.addView(slateIdentity);space(page,23);
             renderGeneral(page);
         }else if(section==Section.STORAGE){
@@ -228,7 +228,7 @@ public final class MainActivity extends Activity {
         ImageView icon=new ImageView(this);icon.setImageResource(R.mipmap.ic_launcher);
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(96),dp(96));ip.gravity=Gravity.CENTER_HORIZONTAL;
         page.addView(icon,ip);space(page,25);
-        TextView title=text("WASP Slate",35,WHITE,true);title.setGravity(Gravity.CENTER);page.addView(title);space(page,12);
+        TextView title=text("WASP",35,WHITE,true);title.setGravity(Gravity.CENTER);page.addView(title);space(page,12);
         TextView desc=text("Your WASP music player lives on your phone. Add your own music server to stream songs, sync playlists and sign in.",15,MUTED,false);
         desc.setGravity(Gravity.CENTER);page.addView(desc);space(page,35);
         fullButton(page,"Add your first server",true,()->showSection(Section.SERVERS));
@@ -246,10 +246,10 @@ public final class MainActivity extends Activity {
         fullButton(page,"Account management",true,()->showSection(Section.ACCOUNTS));
         fullButton(page,"Reload WASP",true,()->{closeSettings();if(web!=null)web.reload();checkConnection();});
         space(page,12);heading(page,"Local storage");
-        subtitle(page,"See how much phone storage WASP Slate is using for app data, cache, and downloaded tracks. You can clear each section independently without touching your WASP servers.");
+        subtitle(page,"See how much phone storage WASP is using for app data, cache, and downloaded tracks. You can clear each section independently without touching your WASP servers.");
         fullButton(page,"Manage",true,()->showSection(Section.STORAGE));
         space(page,12);heading(page,"App updates");
-        subtitle(page,"WASP Slate checks the official GitHub Releases feed when opened (at most once daily). New versions download inside the app with a progress bar, then Android asks to confirm installation. No need to download an APK manually.");
+        subtitle(page,"WASP checks the official GitHub Releases feed when opened (at most once daily). New versions download inside the app with a progress bar, then Android asks to confirm installation. No need to download an APK manually.");
         fullButton(page,"Check for updates",true,()->appUpdater.check(true));
         // Use the installed APK's package metadata, never a hard-coded version
         // string. The right-hand status reflects the latest GitHub check.
@@ -277,12 +277,12 @@ public final class MainActivity extends Activity {
         space(summary,8);
         addInfoLine(summary,"Phone capacity",formatBytes(stats.phoneTotal));
         addInfoLine(summary,"Currently free",formatBytes(stats.phoneFree));
-        addInfoLine(summary,"Tracked WASP Slate storage",formatBytes(stats.totalTracked()));
+        addInfoLine(summary,"Tracked WASP storage",formatBytes(stats.totalTracked()));
 
         LinearLayout dataCard=card(page);
         dataCard.addView(text("App data",18,WHITE,true));
         space(dataCard,6);
-        TextView dataDesc=text("Saved servers, per-domain sign-in state, offline shell data and on-device settings stored by WASP Slate.",12,MUTED,false);
+        TextView dataDesc=text("Saved servers, per-domain sign-in state, offline shell data and on-device settings stored by WASP.",12,MUTED,false);
         dataDesc.setLineSpacing(dp(2),1);
         dataCard.addView(dataDesc);
         space(dataCard,8);
@@ -304,7 +304,7 @@ public final class MainActivity extends Activity {
         LinearLayout tracksCard=card(page);
         tracksCard.addView(text("Downloaded tracks",18,WHITE,true));
         space(tracksCard,6);
-        TextView tracksDesc=text("Tracks downloaded by WASP Slate for offline keeping on this device. These are app-managed files only.",12,MUTED,false);
+        TextView tracksDesc=text("Tracks downloaded by WASP for offline keeping on this device. These are app-managed files only.",12,MUTED,false);
         tracksDesc.setLineSpacing(dp(2),1);
         tracksCard.addView(tracksDesc);
         space(tracksCard,8);
@@ -416,7 +416,7 @@ public final class MainActivity extends Activity {
 
     private void confirmClearCache(){
         new AlertDialog.Builder(this).setTitle("Clear cache?")
-            .setMessage("This removes temporary cached files from WASP Slate. Your saved servers, accounts and downloaded tracks stay intact.")
+            .setMessage("This removes temporary cached files from WASP. Your saved servers, accounts and downloaded tracks stay intact.")
             .setPositiveButton("Clear",(d,w)->clearCacheData())
             .setNegativeButton("Cancel",null).show();
     }
@@ -436,7 +436,7 @@ public final class MainActivity extends Activity {
 
     private void confirmClearDownloadedTracks(){
         new AlertDialog.Builder(this).setTitle("Clear downloaded tracks?")
-            .setMessage("This deletes tracks that WERE downloaded and stored locally by WASP Slate on this phone. Server music libraries remain unchanged.")
+            .setMessage("This deletes tracks that WERE downloaded and stored locally by WASP on this phone. Server music libraries remain unchanged.")
             .setPositiveButton("Delete",(d,w)->clearDownloadedTracks())
             .setNegativeButton("Cancel",null).show();
     }
@@ -454,7 +454,7 @@ public final class MainActivity extends Activity {
 
     private void confirmClearAppData(){
         new AlertDialog.Builder(this).setTitle("Clear app data?")
-            .setMessage("This resets WASP Slate on this phone: saved servers, selected main/fallback links, local sign-in sessions, and offline web data will be removed. Downloaded tracks are kept unless you clear them separately.")
+            .setMessage("This resets WASP on this phone: saved servers, selected main/fallback links, local sign-in sessions, and offline web data will be removed. Downloaded tracks are kept unless you clear them separately.")
             .setPositiveButton("Clear",(d,w)->clearAppData())
             .setNegativeButton("Cancel",null).show();
     }
@@ -480,7 +480,7 @@ public final class MainActivity extends Activity {
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
                 openOfflineSlate();
                 showSection(Section.STORAGE);
-                toast("App data cleared. WASP Slate is back to local-only setup mode.");
+                toast("App data cleared. WASP is back to local-only setup mode.");
             });
         });
     }
@@ -868,7 +868,7 @@ public final class MainActivity extends Activity {
             if(!servers.isEmpty()||usingOfflineSlate){closeSettings();return;}
         }
         if(web!=null&&web.canGoBack()&&!activeOrigin.isEmpty()){web.goBack();return;}
-        new AlertDialog.Builder(this).setTitle("Close WASP Slate?")
+        new AlertDialog.Builder(this).setTitle("Close WASP?")
             .setMessage("Leaving the application may stop audio playback.")
             .setPositiveButton("Exit",(d,w)->finish()).setNegativeButton("Stay",null).show();
     }
