@@ -31,9 +31,14 @@ ET.fromstring(manifest)
 ET.parse(root/'app/src/main/res/xml/update_file_paths.xml')
 for key in ('WASP_KEYSTORE_FILE','WASP_KEYSTORE_PASSWORD','WASP_KEY_ALIAS','WASP_KEY_PASSWORD'):
     assert key in gradle and key in workflow
-assert 'gh release create' in workflow and 'gh release edit' in workflow and '--latest' in workflow
+assert 'gh release create' in workflow and 'gh api -X PATCH' in workflow and '-f make_latest=true' in workflow
 assert 'WASP-Mobile-Slate.apk.sha256' in workflow and 'apksigner' in workflow
-assert 'sha256:' in workflow and '--draft' in workflow and '--draft=false' in workflow
+assert 'repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID' in workflow
+assert 'gh api --paginate' in workflow and 'mode=resume' in workflow
+assert 'sha256sum -c WASP-Mobile-Slate.apk.sha256' in workflow
+assert 'EXPECTED_CERT' in workflow and 'ACTUAL_CERT' in workflow
+assert 'releases/tags/$TAG' not in workflow
+assert 'sha256:' in workflow and '--draft' in workflow and '-F draft=false' in workflow
 for feature, fragment in (
     ('push-triggered release automation', 'push:'),
     ('release publication guard', 'steps.release.outputs.publish'),
