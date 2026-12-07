@@ -352,7 +352,7 @@ public final class MainActivity extends Activity {
         form.addView(password);
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Sign in · "+host(server.url))
             .setView(form).setPositiveButton("Log in",null).setNegativeButton("Cancel",null).create();
-        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+        dialog.setOnShowListener(shownDialog->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String user=username.getText().toString().trim();String secret=password.getText().toString();
             if(user.isEmpty()||secret.isEmpty()){toast("Enter username and password.");return;}
             Runnable login=()->{
