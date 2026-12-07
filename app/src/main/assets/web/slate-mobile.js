@@ -1,12 +1,12 @@
-/* WASP Android v0.4.8 — six-button navigation + full Now Playing screen.
+/* WASP Android v0.4.9 — six-button navigation + full Now Playing screen.
  * UI-only bridge. The existing WASP audio element is the sole playback engine.
  * No server credentials, music files or network URLs are persisted here.
  */
 (()=>{
  'use strict';
  const $=id=>document.getElementById(id);
- const tabs=$('waspMobileTabs'),screen=$('waspNowPlaying'),audio=$('audio');
- if(!tabs||!screen||!audio)return;
+ const tabs=$('waspMobileTabs'),screen=$('waspNowPlaying'),audio=$('audio'),floating=$('waspFloatingPlayer');
+ if(!tabs||!screen||!audio||!floating)return;
  document.body.classList.add('wasp-mobile-shell');
  const eligible=()=>window.matchMedia('(max-width:760px)').matches;
  const buttons=[...tabs.querySelectorAll('[data-wasp-tab]')];
@@ -17,12 +17,30 @@
  const seek=$('waspPlayingSeek');
  let activeView='home',currentId='',lastStars='',lyricsId='',lyricsData=null,lyricsToken=0,bioToken=0,infoArtist='';
  let lastState=null;
- let seekEditing=false, syncQueued=false, bioCache=new Map();
+ let seekEditing=false, syncQueued=false, bioCache=new Map(),floatingDismissed=false;
  const call=id=>$(id)?.click();
  const state=()=>typeof window.waspMobileCurrentState==='function'?window.waspMobileCurrentState():null;
  const cleanText=value=>String(value==null?'':value);
  const formatTime=seconds=>{const n=Math.max(0,Math.floor(Number(seconds)||0));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
  const nowOpen=()=>!screen.hidden&&eligible();
+ function syncFloating(){
+   const data=state();
+   const show=eligible()&&!nowOpen()&&!floatingDismissed&&!!data?.id;
+   floating.hidden=!show;
+   if(!show)return;
+   $('waspFloatTitle').textContent=data.title||'Unknown song';
+   $('waspFloatArtist').textContent=[data.artist,Number.isFinite(audio.duration)?' · '+formatTime(audio.duration):''].join('');
+   const playing=!!audio.src&&!audio.paused&&!audio.ended;
+   $('waspFloatPlayIcon').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';
+   $('waspFloatPlay').setAttribute('aria-label',playing?'Pause':'Play');
+   $('waspFloatHeart').classList.toggle('is-on',!!$('bh')?.classList.contains('on'));
+   $('waspFloatShuffle').classList.toggle('is-on',!!$('shuf')?.classList.contains('on'));
+   $('waspFloatRepeat').classList.toggle('is-on',!!$('rep')?.classList.contains('on'));
+   const count=$('repT')?.textContent?.trim()||'';
+   $('waspFloatRepeatCount').textContent=count;
+   $('waspFloatRepeatCount').hidden=!count;
+ }
+
  const sourceName=value=>{
    if(!value)return 'YOUR SERVER';
    if(!value.startsWith('PEER · '))return value;
@@ -45,18 +63,21 @@
  }
  function closeInfo(){bio.hidden=true;$('waspPlayingArtistInfo').setAttribute('aria-expanded','false');bioToken++;}
  function closePlaying(){
+   const wasPlayingScreen=nowOpen();
    screen.hidden=true;screen.setAttribute('aria-hidden','true');document.body.classList.remove('wasp-now-open');
    closeInfo();queueBox.hidden=true;$('waspPlayingUpNext').setAttribute('aria-expanded','false');
    lyricsBox.hidden=true;$('waspPlayingLyrics').classList.remove('expanded');
    lyricsToggle.setAttribute('aria-expanded','false');
    syncTab();
+   if(wasPlayingScreen)floatingDismissed=false;
+   syncFloating();
  }
  function showPlaying(){
    if(!eligible())return;
    if(document.body.classList.contains('mobile-nav-open'))call('mobileNavClose');
    screen.hidden=false;screen.setAttribute('aria-hidden','false');document.body.classList.add('wasp-now-open');
    screen.querySelector('.wasp-playing-scroll').scrollTop=0;
-   markTab('playing');refresh(true);
+   markTab('playing');floating.hidden=true;refresh(true);
  }
  function go(tab){
    if(tab==='playing'){showPlaying();return;}
@@ -127,6 +148,7 @@
    $('waspPlayingRepeat').title=count?'Repeat each song '+count+' times':'Repeat off';
    $('waspPlayingShuffle').classList.toggle('is-on',!!$('shuf')?.classList.contains('on'));
    updateHeart();
+   syncFloating();
  }
  function refreshProgress(){
    const duration=Number.isFinite(audio.duration)?audio.duration:(Number(lastState?.duration)||0);
@@ -186,7 +208,7 @@
      attributeFilter:['class','aria-pressed']});
  }
  window.addEventListener('wasp:player-ready',()=>refresh(true));
- document.addEventListener('DOMContentLoaded',()=>{refresh(true);syncTab();});
+ document.addEventListener('DOMContentLoaded',()=>{refresh(true);syncTab();syncFloating();});
  window.addEventListener('resize',()=>{if(!eligible()&&!screen.hidden)closePlaying();});
  audio.addEventListener('timeupdate',refreshProgress);
  for(const event of ['play','pause','playing','ended','loadedmetadata','durationchange'])audio.addEventListener(event,()=>{updateControls();refreshProgress();});
@@ -199,6 +221,16 @@
    $(id).addEventListener('click',()=>{call(source);scheduleSync();});
  }
  $('waspPlayingShuffle').addEventListener('click',()=>{call('sAll');scheduleSync();});
+ $('waspFloatClose').addEventListener('click',()=>{floatingDismissed=true;floating.hidden=true;});
+ $('waspFloatOpen').addEventListener('click',showPlaying);
+ for(const [id,source] of [['waspFloatAdd','playlistAdd'],['waspFloatHeart','bh'],['waspFloatShuffle','sAll'],
+   ['waspFloatPrev','prev'],['waspFloatPlay','pp'],['waspFloatNext','next'],['waspFloatRepeat','rep']]){
+   $(id).addEventListener('click',()=>{call(source);scheduleSync();syncFloating();});
+ }
+ $('waspFloatDownload').addEventListener('click',()=>{const t=window.waspMobileCurrentTrack?.();if(t)void window.waspMobileDownloadTrack?.(t);});
+ const startSongRadio=()=>{void window.waspMobileTrackRadio?.();};
+ $('waspFloatRadio').addEventListener('click',startSongRadio);
+ $('waspPlayingRadio').addEventListener('click',startSongRadio);
  $('waspPlayingDownload').addEventListener('click',async()=>{
    const track=window.waspMobileCurrentTrack?.();
    if(!track)return;

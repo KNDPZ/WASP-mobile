@@ -1,5 +1,5 @@
-# WASP v0.4.8 — Deployment note
+# WASP v0.4.9 — Source update
 
-If the PowerShell apply script reports that only `HOTFIX_INSTRUCTIONS.md` has local changes, it backs that file up to the v0.4.8 archive automatically before applying the new source. It stops for all other modified or untracked working files.
+If `APPLY-TO-GITHUB.ps1` finds only `HOTFIX_INSTRUCTIONS.md` modified, it backs up that document in your v0.4.9 archive before restoring and applying the new source. Any other Git modifications cause it to stop instead of overwriting work.
 
-See `DEPLOY_POWERSHELL.md` for the exact `cd`, extraction, review, commit and push commands. Do not delete the Git checkout or hard-reset it to work around dirty-file warnings.
+Keep the Android app and webapp repositories separate. The companion webapp patch is based on public assets from WASP v18.8.0c; apply using `git apply --check` before any webapp push.

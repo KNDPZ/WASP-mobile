@@ -1,29 +1,21 @@
-# WASP v0.4.8 — Unified Offline & Online Player
-
-This release fixes the inconsistent downloaded-music experience introduced in v0.4.7. **Offline mode now uses the original WASP UI**, not a separate miniature player.
+# WASP v0.4.9 — Floating Player, Instant Radio & Inline Albums
 
 ## Changes
+- Added a WASP-themed, dismissible floating track-control panel for browsing outside Now Playing; leaving Now Playing restores it.
+- Added instant track radio seeded by the current track, using the existing WASP catalogue and radio selection code.
+- Added inline album-track expansion in the Albums grid and Artists discography, with click again to collapse and select another album to switch.
+- Corrected album track clicks so the exact selected track plays in an album-specific queue, not the artist's Popular queue.
+- Added both opt-in test server presets, `wasp.playy.online` and `s1.playy.online`, with a warning that users should prefer their own servers.
+- Reduced unused space in the Android mobile bottom navigation, while leaving the OS navigation bar unchanged.
+- Preserved offline downloads, unified offline/online UI, same package ID, signing configuration, media controls, and updater.
 
-- Use bundled `index.html`, WASP navigation, Now Playing, library browsing, search, artist and playlist layouts for offline mode as well as server mode.
-- Replace the separate downloaded-music page with a locally served, read-only track/playlist/biography catalogue that the existing WASP player can consume.
-- Play downloaded songs through the same underlying WASP audio element using on-device encrypted audio and artwork endpoints. Offline browsing cannot contact a registered server or unregistered external domain.
-- Rename the source selector option to **Offline mode** and display it as a selectable entry with the same style as normal servers, including its selected-state marker. Allow immediate switching back to any saved server.
-- Persist Offline mode selection across launches, and skip automatic GitHub update checks while this source is selected. Manual **Check for updates** remains available.
-- Change **General settings → Downloaded songs** from a source switch into a native management page listing saved tracks, artist/album, size and an individual remove action. The existing Local storage page links to the same list.
-- Keep downloaded playlists available through `/#playlists/downloaded` in the original WASP playlist-card design. Android's six-button Playlists tab opens this route when using Offline mode. Playlist detail pages reuse WASP's own layout.
-- Reuse stored album/artist artwork and cached biography when available; no remote metadata fetch is performed in Offline mode.
-- Preserve v0.4.7's encrypted downloads, repeat badge, micro-SD icon, WASP colors, Android media controls and post-install APK cleanup.
+## Webapp companion patch
+A separate patch for WASP v18.8.0c public assets includes the same inline album/queue fix and instant track-radio action. Do not upload Android Java files into the webapp repo. No backend, D1 schema, or music collection changes are required.
 
-## Compatibility
+## Compatibility, validation and caveats
+- Android `versionName 0.4.9`, `versionCode 14`, package `online.playy.waspslate`.
+- Published signed APK must be signed with the same permanent key; the APK asset remains `WASP-Mobile-Slate.apk`.
+- Source-level Python/Java and JavaScript syntax checks run locally. Android compilation, live radio suggestions, actual playback, offline browsing, and UI appearance require GitHub CI and real-device testing.
+- Album expansion follows CSS grid rows: detail appears after the selected card's row, not at the bottom of the full discography.
 
-- Version `0.4.8`, Android versionCode `13`.
-- Android package `online.playy.waspslate` and signing key unchanged.
-- GitHub release asset stays `WASP-Mobile-Slate.apk` for compatibility with the installed updater.
-- Stored `.wasp` audio and native downloaded-track/playlist index are retained; no migration or server/database change is required.
-- Existing online WASP music servers are unchanged.
-
-## Testing limitations
-
-Standalone tests and JavaScript syntax checks pass locally. The native offline catalogue and audio bridge compile against Android API stubs. **A full Android Gradle build and playback on an actual offline phone still require GitHub Actions and device verification.** Test artwork, seek, bio and switching with Airplane mode before relying on an entire downloaded collection.
-
-**GitHub Release title:** `WASP v0.4.8 — Unified Offline & Online Player`
+**GitHub Release title:** `WASP v0.4.9 — Floating Player, Instant Radio & Inline Albums`

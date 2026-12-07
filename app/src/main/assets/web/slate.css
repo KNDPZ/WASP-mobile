@@ -188,3 +188,44 @@
 .slate-local-entry strong{display:flex;align-items:center;gap:9px}
 .slate-offline-icon{object-fit:contain;flex:none}
 .slate-local-entry[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--panel));}
+
+/* v0.4.9: compact six-button navigation and session-scoped floating control. */
+@media(max-width:760px){
+  body.wasp-mobile-shell{--wasp-mobile-nav-h:58px;
+    padding-bottom:calc(var(--wasp-mobile-nav-h) + env(safe-area-inset-bottom,0px))!important}
+  body.wasp-mobile-shell .app>.main{padding-bottom:0!important}
+  body.wasp-mobile-shell .wasp-mobile-tabs{align-items:center;padding:2px 2px env(safe-area-inset-bottom,0px)}
+  .wasp-mobile-tabs .wasp-tab{min-height:48px;gap:3px;padding:1px 0;font-size:9px;line-height:1.05}
+  .wasp-mobile-tabs .wasp-tab svg{height:23px;width:23px}
+  .wasp-floating-player[hidden]{display:none!important}
+  .wasp-floating-player{position:fixed;display:block;left:10px;right:10px;
+    bottom:calc(var(--wasp-mobile-nav-h) + env(safe-area-inset-bottom,0px) + 5px);
+    z-index:51;padding:10px 11px 11px;background:var(--panel);color:var(--text);
+    border:1px solid var(--line2);border-radius:19px;box-shadow:0 12px 36px #000a;
+    box-sizing:border-box}
+  .wasp-floating-head{display:flex;gap:9px;align-items:center;margin:0 0 7px}
+  .wasp-floating-head button,.wasp-floating-controls button{cursor:pointer;font:inherit}
+  .wasp-float-song{display:flex;flex-direction:column;justify-content:center;gap:3px;flex:1;
+    min-width:0;border:0;background:transparent;color:var(--text);text-align:left;padding:3px 7px}
+  .wasp-float-song strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wasp-float-song small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wasp-float-top-action{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--bg);color:var(--text)}
+  .wasp-float-top-action:first-of-type{color:var(--accent)}
+  .wasp-floating-head svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .wasp-floating-controls{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;align-items:center}
+  .wasp-floating-controls button{position:relative;min-width:0;height:38px;display:grid;place-items:center;
+    padding:5px;border:0;border-radius:20px;background:var(--bg);color:var(--text)}
+  .wasp-floating-controls button svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;
+    fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .wasp-floating-controls button svg.fill{stroke:none;fill:currentColor}
+  .wasp-floating-controls button.is-on{color:var(--accent)}
+  .wasp-floating-controls button.wasp-float-primary{height:44px;background:var(--accent);color:var(--bg)}
+  .wasp-float-repeat-count{position:absolute;top:-3px;right:-2px;background:var(--accent);color:var(--bg);
+    min-width:16px;border-radius:10px;font:800 10px/1.4 system-ui,sans-serif}
+  .wasp-float-repeat-count[hidden]{display:none}
+  .wasp-playing-radio{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:38px;
+    margin:0 0 14px;border-radius:18px;border:1px solid var(--line2);background:var(--panel);
+    color:var(--accent);font:700 12px/1.2 system-ui,sans-serif;cursor:pointer}
+  .wasp-playing-radio svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .wasp-now-playing{z-index:52!important}
+}

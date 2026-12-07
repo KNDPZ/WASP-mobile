@@ -242,7 +242,8 @@ public final class MainActivity extends Activity {
         TextView desc=text("Your WASP music player lives on your phone. Add your own music server to stream songs, sync playlists and sign in.",15,MUTED,false);
         desc.setGravity(Gravity.CENTER);page.addView(desc);space(page,35);
         fullButton(page,"Add your first server",true,()->showSection(Section.SERVERS));
-        fullButton(page,"Use default server",false,()->showDefaultServerDisclaimer());
+        fullButton(page,"Use wasp.playy.online (test)",false,()->showDefaultServerDisclaimer("https://wasp.playy.online","WASP public test server"));
+        fullButton(page,"Use s1.playy.online (test)",false,()->showDefaultServerDisclaimer("https://s1.playy.online","WASP S1 test server"));
         fullButton(page,"Offline mode",false,()->openLocalDownloads("#home"));
         fullButton(page,"Set up later",false,()->{
             getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
@@ -250,17 +251,24 @@ public final class MainActivity extends Activity {
         });
         subtitle(page,"You can explore the installed WASP interface without adding a server. No bundled music, public catalogue, or default server.");
     }
-    private void showDefaultServerDisclaimer(){
-        new AlertDialog.Builder(this).setTitle("Use public WASP server?")
-            .setMessage("WASP works best when you connect your own server with your own music collection. The optional public server wasp.playy.online is a third-party network connection, not music stored on your phone. Use a server you trust, and only stream or download music you're authorized to access. Continue?")
-            .setPositiveButton("Use wasp.playy.online",(d,w)->{
-                try{String url=ServerAddress.normalize("https://wasp.playy.online");
+    // Opt-in presets: users can test updates without repeatedly typing URLs.
+    // Never connect automatically or silently replace an existing Main server.
+    private void showDefaultServerDisclaimer(String url,String label){
+        final String host=Uri.parse(url).getHost();
+        new AlertDialog.Builder(this).setTitle("Use test WASP server?")
+            .setMessage("WASP works best when you connect your own server with your own music collection. " +
+                host + " is a public test server: it may go offline and is not your private library. " +
+                "Only stream or download material you are authorized to access. Use this test server?")
+            .setPositiveButton("Use " + host,(d,w)->{
+                try{
+                    final String normalized=ServerAddress.normalize(url);
                     ServerRegistry.Entry server=null;
-                    for(ServerRegistry.Entry item:servers.all())if(item.url.equals(url)){server=item;break;}
-                    if(server==null)server=servers.add(url,"WASP public server");
+                    for(ServerRegistry.Entry item:servers.all())if(item.url.equals(normalized)){server=item;break;}
+                    if(server==null)server=servers.add(normalized,label);
                     servers.makeMain(server);openServer(server);closeSettings();verifyServer(server);
-                }catch(Exception e){toast("Could not add default server: "+e.getMessage());}
-            }).setNegativeButton("Use my own server",(d,w)->showSection(Section.SERVERS))
+                }catch(Exception e){toast("Could not add server: "+e.getMessage());}
+            })
+            .setNegativeButton("Use my own server",(d,w)->showSection(Section.SERVERS))
             .setNeutralButton("Cancel",null).show();
     }
     private void openLocalDownloads(){openLocalDownloads("#home");}
@@ -581,6 +589,8 @@ public final class MainActivity extends Activity {
         heading(page,"Server settings");
         subtitle(page,"Add as many WASP domains as you want. Main is the default every time the app opens. Fallback is available if Main is offline. You can switch to any server from the Server menu in the web player.");
         fullButton(page,"+ Add server",true,()->editServerDialog(null));
+        fullButton(page,"Use wasp.playy.online (test)",false,()->showDefaultServerDisclaimer("https://wasp.playy.online","WASP public test server"));
+        fullButton(page,"Use s1.playy.online (test)",false,()->showDefaultServerDisclaimer("https://s1.playy.online","WASP S1 test server"));
         if(servers.isEmpty()){subtitle(page,"No server addresses saved yet.");return;}
         for(ServerRegistry.Entry s:servers.all()){
             LinearLayout c=card(page);
@@ -889,7 +899,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.8");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.9");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");
