@@ -4213,3 +4213,47 @@ load();
 setInterval(()=>{if(document.visibilityState==='visible')void pollServerAnnouncements();},2000);
 // Account approval state is independent of the server-wide announcement feed.
 setInterval(()=>{if(document.visibilityState==='visible'&&currentAccount?.role==='user')void refreshAccount();},30000);
+
+// WASP Android v0.4.6: read-only state for the native-app Now Playing screen.
+// The original HTMLAudioElement, WASP queue, reactions, lyrics and playback
+// handlers remain the one authoritative source; no second player is created.
+window.waspMobileCurrentState = () => {
+  const t=cur();
+  if(!t)return null;
+  const upcoming=[];
+  for(let n=1;n<queue.length&&upcoming.length<30;n++){
+    const q=byId[queue[(Math.max(0,qi)+n)%queue.length]];
+    if(q&&!q.delisted)upcoming.push({id:String(q.id),title:q.title||'',artist:artistLine(q),cover:albumArt(q)});
+  }
+  const artist=primaryArtist(t);
+  return {
+    id:String(t.id),title:t.title||'Unknown track',artist:artistLine(t),
+    mainArtist:artist,artistHref:'#artist/'+enc(artist),
+    album:albumName(t),year:trackYear(t)||0,genre:trackGenres(t).slice(0,3).join(', '),
+    source:t.origin?('PEER · '+(registeredPeerOrigin(t.origin))):'YOUR SERVER',
+    cover:albumArt(t),duration:Number(t.duration)||0,
+    queue:upcoming
+  };
+};
+window.waspMobileReadLyrics = async () => {
+  const before=cur();if(!before)return null;
+  await loadLyrics();
+  if(cur()?.id!==before.id)return null;
+  const data=lyrCache.get(before.id);
+  if(!data||typeof data!=='object')return null;
+  return {
+    plain:typeof data.plain==='string'?data.plain:'',
+    synced:Array.isArray(data.synced)?data.synced.map(x=>[Number(x[0])||0,String(x[1]||'')]).slice(0,500):[],
+    instrumental:!!data.instrumental
+  };
+};
+window.waspMobileArtistBio = async name => {
+  if(typeof name!=='string'||!name.trim())return null;
+  return fetchArtistInfo(name,'/api/bio');
+};
+window.waspMobileQueueSelect = id => {
+  const t=byId[String(id)];
+  if(!t||t.delisted||!queue.includes(t.id))return false;
+  play(t.id);return true;
+};
+window.dispatchEvent(new Event('wasp:player-ready'));

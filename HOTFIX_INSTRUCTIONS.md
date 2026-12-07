@@ -1,17 +1,7 @@
-# WASP Mobile Slate v0.4.0 — Release workflow sync hotfix
+# WASP v0.4.6 — Deployment safeguards
 
-## Fix for GitHub Actions
+This package is the complete independent WASP Android source, based on v0.4.5. The Android Studio reference application is **not** included.
 
-GitHub Actions fails at `python3 tests/check_updater.py`, asserting it cannot find `push:` or `steps.release.outputs.publish` in `.github/workflows/publish-signed-release.yml`.
-The release-automation source ZIP contains both. The error indicates the repository likely contains a mixture of old and new files.
+Use the commands in `DEPLOY_POWERSHELL.md`. The apply script refuses to overwrite uncommitted Git changes. If it reports a dirty checkout, inspect those files and either commit or preserve their differences before proceeding. Do not run `git reset --hard` or remove your entire Git checkout.
 
-Replace these two files TOGETHER on the `main` branch, preserving paths:
-
-- `.github/workflows/publish-signed-release.yml`
-- `tests/check_updater.py`
-
-The updated test gives a clear error message if these files are ever mismatched again.
-
-Then open GitHub Actions > Build WASP Mobile Slate debug APK. A push to main runs the debug workflow automatically if its triggers remain configured.
-
-This hotfix does NOT generate or sign an APK and does NOT change the app version. Signing secrets still must be configured to publish release APKs. Keep signing credentials out of Git.
+The old bottom song-control DOM remains mounted but is hidden on the Android mobile screen. Playback and notification controls still operate through that single existing player. The new Playing screen is a view, not a separate media engine.

@@ -1,27 +1,20 @@
-# WASP Android updates — v0.4.4
+# WASP Android updates — v0.4.6
 
-## Why v0.4.4 instead of v0.4.3b?
+The Android app uses GitHub Releases at https://github.com/KNDPZ/WASP-mobile/releases/latest and expects a published release containing the APK asset named `WASP-Mobile-Slate.apk` plus its SHA-256 checksum metadata. Keep the repository public if the app is meant to check updates without an authenticated GitHub session.
 
-The **already-installed v0.4.3** app supports numeric GitHub release tags like `v0.4.4` but throws `Invalid release version` on `v0.4.3a`. The on-device app cannot be patched before it downloads the new release. Publishing v0.4.4 as the latest release allows the installed updater to read the version and then download the signed APK.
+## Publishing v0.4.6
+1. Apply and push the v0.4.6 source using `DEPLOY_POWERSHELL.md`.
+2. Confirm the new debug and signed-release Actions runs pass, including `tests/check_mobile_navigation.py`.
+3. If the signed release did not start automatically, run **Publish signed WASP Slate update** on the newest `main` commit, not a rerun on an older commit.
+4. Verify GitHub Releases shows a published `v0.4.6` with `WASP-Mobile-Slate.apk` and checksum. A draft release is not visible to the installed app.
+5. On the phone, use **General settings → Check for updates** and confirm installation with Android's installer.
 
-## Requirements
+## Compatibility
+- `versionName '0.4.6'` and `versionCode 11`; numerical tags remain supported by all recent WASP versions.
+- Package ID remains `online.playy.waspslate`; keep the same permanent signing key and all four existing signing secrets.
+- v0.4.6 changes only Android UI assets and native Back handling; no WASP server upgrade needed.
+- New mobile UI does not download songs via the disabled Download button in Playing; this is intentional.
+- Android's MediaSession controls and APK installer cleanup remain from v0.4.5, subject to actual OS-device behavior.
 
-- Release tag **`v0.4.4`**, app version name **`0.4.4`**, version code **`9`**.
-- Same app ID: **`online.playy.waspslate`**.
-- Same permanent Android signing key and four existing GitHub repository signing secrets.
-- Same release asset name: **`WASP-Mobile-Slate.apk`** plus its SHA-256 checksum.
-- Public GitHub Releases feed at **`KNDPZ/WASP-mobile`**.
-- The GitHub workflow must finish publishing the signed APK before the phone can discover it.
-
-## Deploy
-
-Follow `DEPLOY_POWERSHELL.md` from your archived ZIP in `D:\Project\WASP mobile 2\v.0.4.4`.
-
-After publication, use **General settings → Check for updates → Update now** in v0.4.3. Android will ask for approval to install the APK. Avoid uninstalling the app: in-place updates preserve local settings when package ID and signing certificate match.
-
-## Important
-
-- **Do not alter** v0.4.3a to pretend its APK is v0.4.4 or rename its GitHub tag; its embedded version remains 0.4.3a.
-- The workflow now rejects future letter-suffixed tag versions.
-- For future feature releases use numeric versions such as **v0.4.5**, **v0.4.6** and so on.
-- Play Store-distributed builds would need Google Play In-App Updates rather than the GitHub sideload updater.
+## If signing fails on GitHub Actions
+Check the first failed step, not only the final exit code. HTTP 429 from Maven Central means dependency requests were rate-limited; rerun a failed job later, keeping the same code. Errors in Java compilation, tests, app signing or package validation require a code fix instead.

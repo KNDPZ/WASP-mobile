@@ -126,6 +126,7 @@ jobs:
           python3 tests/check_updater.py
           python3 tests/check_slate_identity.py
           python3 tests/check_media_controls.py
+          python3 tests/check_mobile_navigation.py
 
       - name: Restore original signing keystore securely
         if: steps.release.outputs.publish == 'true'
@@ -165,6 +166,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'" || { echo 'Wrong app label; refusing to release'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Missing offline WASP interface'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Missing WASP Slate navigation'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js' || { echo 'Missing WASP mobile navigation'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.css' || { echo 'Missing WASP Slate styling'; exit 1; }
           mkdir -p dist
           cp "$APK" dist/WASP-Mobile-Slate.apk
@@ -252,6 +254,7 @@ jobs:
           [[ "$BADGING" == *"versionName='$EXPECTED_VERSION'"* ]] || { echo 'Wrong Android versionName'; exit 1; }
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'" || { echo 'Draft APK is not WASP'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Draft APK missing Slate frontend'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js' || { echo 'Draft APK missing mobile navigation'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Draft APK missing offline website'; exit 1; }
           # Public signing cert is derived from the private key configured as a secret;
           # never upload or print the keystore. Refuse an APK signed by another key.

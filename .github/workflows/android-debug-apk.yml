@@ -34,6 +34,8 @@ jobs:
         run: python3 tests/check_slate_identity.py
       - name: Verify Android media controls and update cleanup
         run: python3 tests/check_media_controls.py
+      - name: Verify six-button mobile navigation and Now Playing
+        run: python3 tests/check_mobile_navigation.py
       - name: Assemble debug APK
         run: bash ./gradlew --no-daemon assembleDebug
       - name: Verify debug APK is WASP, not Android Studio reference
@@ -43,6 +45,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "name='online.playy.waspslate'" 
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'"
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4

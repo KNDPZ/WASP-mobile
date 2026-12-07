@@ -4,7 +4,7 @@
 
 **Your music. Your server. Your pocket.**
 
-A lightweight Android companion for your own WASP music server, featuring an on-device music interface, multi-server management, and Android media controls.
+A lightweight Android companion for your own WASP music server, featuring an on-device interface, six-button mobile navigation, dedicated Now Playing view, multi-server management, and Android media controls.
 
 [![Latest release](https://img.shields.io/github/v/release/KNDPZ/WASP-mobile?style=flat-square&label=Latest%20APK)](https://github.com/KNDPZ/WASP-mobile/releases/latest)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
@@ -25,6 +25,8 @@ A lightweight Android companion for your own WASP music server, featuring an on-
 | Feature | What you get |
 |---|---|
 | 📱 **On-device player interface** | Browse the bundled WASP shell, even before configuring a server |
+| 🧭 **Six-button mobile navigation** | Home, Playing, Recently Listened, Playlists, Menu, and Settings |
+| 🎵 **Now Playing** | Artwork, artist details, star rating, album/year/genre/source, seek, queue, and expandable lyrics |
 | 🌐 **Multiple servers** | Add your own Main, Fallback, and additional WASP instances |
 | 🔐 **Separate accounts** | Sign into each server; switch or sign out independently |
 | 🎛️ **System playback controls** | Play/pause, previous/next, and progress in Android's media notification, lock screen, and Quick Settings, where supported |
@@ -42,6 +44,12 @@ A lightweight Android companion for your own WASP music server, featuring an on-
 3. Launch WASP. Add your WASP server URL, or choose **Set up later** to explore the empty offline interface.
 
 To update an installed compatible version, open **General settings → Check for updates**. Keep the same Android application ID and signing key for in-place updates.
+
+## New in v0.4.6
+
+The old mobile bottom player bar has been replaced by a permanent **six-button navigation bar**. Tap **Playing** for a full-screen view of the active track, cover artwork, information and playback controls. Tap the artist-information icon on the artwork for server-provided biography text; expand the lyrics panel when the server has lyrics, or open **Up Next** to inspect the queue. The displayed Download icon is intentionally inactive in this first overhaul.
+
+This redesign does **not** create a second audio player. The existing WASP playback engine and native Android media controls continue playing when you switch between Home, Playing, Recently Listened, Playlists, Menu, and Settings.
 
 ## Android playback and privacy
 
@@ -71,7 +79,7 @@ Installable debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 The official signed release is created by the GitHub Actions workflow **Publish signed WASP Slate update**. Required repository secrets: `WASP_KEYSTORE_BASE64`, `WASP_KEYSTORE_PASSWORD`, `WASP_KEY_ALIAS`, and `WASP_KEY_PASSWORD`. Never commit a keystore, Base64 secret, or signing password. Debug APKs are not eligible for signed in-place release updates.
 
-For reproducible source changes, run `bash tests/run-tests.sh`, `python tests/check_updater.py`, `python tests/check_offline_shell.py`, and `python tests/check_slate_identity.py` in the repository before committing.
+For reproducible source changes, run `bash tests/run-tests.sh`, `python tests/check_updater.py`, `python tests/check_offline_shell.py`, `python tests/check_slate_identity.py`, and `python tests/check_mobile_navigation.py` in the repository before committing.
 
 ## Support development
 

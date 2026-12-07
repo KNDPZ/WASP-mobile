@@ -771,7 +771,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.5");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.6");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");
@@ -937,15 +937,27 @@ public final class MainActivity extends Activity {
             fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode,data));fileCallback=null;
         }
     }
+    private void finishAndroidBack(){
+        if(destroyed)return;
+        if(web!=null&&web.canGoBack()&&!activeOrigin.isEmpty()){web.goBack();return;}
+        new AlertDialog.Builder(this).setTitle("Close WASP?")
+            .setMessage("Leaving the application may stop audio playback.")
+            .setPositiveButton("Exit",(d,w)->finish()).setNegativeButton("Stay",null).show();
+    }
     @Override public void onBackPressed(){
         if(overlay!=null && overlay.getVisibility()==View.VISIBLE){
             if(section!=Section.GENERAL && section!=Section.HOME){showSection(Section.GENERAL);return;}
             if(!servers.isEmpty()||usingOfflineSlate){closeSettings();return;}
         }
-        if(web!=null&&web.canGoBack()&&!activeOrigin.isEmpty()){web.goBack();return;}
-        new AlertDialog.Builder(this).setTitle("Close WASP?")
-            .setMessage("Leaving the application may stop audio playback.")
-            .setPositiveButton("Exit",(d,w)->finish()).setNegativeButton("Stay",null).show();
+        // Dismiss the Android-only Playing, lyrics, queue or artist-info
+        // overlay first. This does not change the audio player or page route.
+        if(web!=null){
+            web.evaluateJavascript("Boolean(window.waspMobileHandleBack && window.waspMobileHandleBack())", value -> {
+                if(!"true".equals(value))finishAndroidBack();
+            });
+            return;
+        }
+        finishAndroidBack();
     }
     @Override protected void onResume(){super.onResume();if(appUpdater!=null)appUpdater.onResume();}
     @Override protected void onPause(){super.onPause();CookieManager.getInstance().flush();}
