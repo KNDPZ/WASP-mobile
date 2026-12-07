@@ -1,0 +1,18 @@
+/* WASP Slate v0.2.0 mobile-only bridge, bundled in the installed APK. */
+@media (max-width:760px) {
+  #accountMenu {display:none !important;}
+  .slate-server {position:relative;display:block;margin-left:auto;flex:0 0 auto;z-index:50;}
+  #slateServerButton {appearance:none;background:#222420;border:1px solid #54623d;border-radius:14px;color:#d9f596;font:700 13px/1.2 system-ui,sans-serif;padding:11px 13px;min-height:42px;cursor:pointer;white-space:nowrap;}
+  #slateServerButton:focus-visible {outline:2px solid #cbed77;outline-offset:3px;}
+  .slate-server-dropdown {position:absolute;right:0;top:calc(100% + 9px);width:min(87vw,315px);max-height:65vh;overflow:auto;background:#1c1d1a;border:1px solid #4a5c33;border-radius:18px;padding:9px;box-shadow:0 16px 45px #0009;z-index:600;}
+  .slate-server-dropdown[hidden] {display:none !important;}
+  .slate-server-entry,.slate-server-action {width:100%;display:flex;flex-direction:column;gap:4px;border:0;border-radius:13px;background:transparent;color:#f1f3ea;text-align:left;padding:13px;cursor:pointer;}
+  .slate-server-entry[aria-current=true]{background:#344027;}
+  .slate-server-entry strong{font-size:14px;overflow-wrap:anywhere;}
+  .slate-server-entry small{font-size:11px;color:#adb3a2;overflow-wrap:anywhere;}
+  .slate-server-entry .slate-active{color:#d3f58a;}
+  .slate-server-action{margin-top:5px;color:#d3f58a;border-top:1px solid #373d34;border-radius:0;font-weight:bold;}
+}
+@media (min-width:761px) {
+ #slateServerRoot{display:none}
+}

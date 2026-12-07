@@ -1,0 +1,1782 @@
+:root{--bg:#131211;--panel:#1E1C1A;--line:#2A2724;--line2:#3A3632;--text:#F3EFE8;--muted:#A8A29A;--accent:#C8F169;--danger:#FF8A7A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4;padding-bottom:calc(var(--ph,120px) + 16px)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:960px;margin:0 auto;padding:24px 20px}
+.top{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
+.brand{font-weight:800;font-size:22px;color:var(--accent);margin-right:auto}
+input,button,select{font:inherit}
+input[type=text],input[type=password],input[type=search]{height:48px;padding:0 20px;border-radius:24px;border:1px solid var(--line2);background:var(--panel);color:var(--text);min-width:0}
+.btn{min-height:44px;padding:0 22px;border-radius:24px;border:0;background:var(--accent);color:#131211;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed;filter:grayscale(.35)}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line2)}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line2)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tab{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line2);background:transparent;color:var(--muted);font-weight:600;cursor:pointer}
+.tab[aria-selected=true]{background:var(--accent);border-color:var(--accent);color:#131211}
+.muted{color:var(--muted);font-size:14px}
+.row{display:grid;grid-template-columns:44px 1fr 150px 56px;align-items:center;gap:14px;width:100%;min-height:56px;padding:6px 12px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.row:hover{background:var(--panel)}
+.row.on{background:var(--panel);box-shadow:inset 3px 0 0 var(--accent)}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n{color:var(--muted);text-align:center}
+.row .t small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+details{border-bottom:1px solid var(--line)}
+summary{min-height:52px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;font-size:18px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .15s}
+details[open]>summary::before{transform:rotate(45deg)}
+details details{margin-left:20px;border:0}
+details details summary{font-size:16px;font-weight:600;color:var(--muted)}
+.empty{padding:48px 0;text-align:center;color:var(--muted)}
+.player{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px 20px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.player .info{width:260px;min-width:140px;display:flex;align-items:center;gap:12px;white-space:nowrap}
+.player .txt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.player .mid{flex:1;min-width:240px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.ctl{display:flex;gap:12px;align-items:center}
+.ib{width:44px;height:44px;border-radius:22px;border:0;background:transparent;color:var(--text);cursor:pointer;display:grid;place-items:center}
+.ib.play{width:48px;height:48px;border-radius:24px;background:var(--accent);color:#131211}
+.seek{display:flex;align-items:center;gap:10px;width:100%;max-width:560px}
+.seek input{flex:1;accent-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:20px}
+.card h2{margin:0 0 12px;font-size:18px}
+.form{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--line2);border-radius:16px;padding:36px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--text)}
+.msg{min-height:22px;margin:8px 0 0;font-size:14px}
+.msg.err{color:var(--danger)}
+table{width:100%;border-collapse:collapse}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}
+.bar{height:4px;background:var(--line2);border-radius:2px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.hidden{display:none!important}
+@media (max-width:640px){.row{grid-template-columns:44px 1fr 48px}.row .al{display:none}.player .info{width:100%}}
+.art{position:relative;display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:6px;background:var(--line2);color:var(--muted);font-weight:800;overflow:hidden}
+.art::before{content:attr(data-i)}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art.round{border-radius:50%}
+.art.lg{width:52px;height:52px}
+
+/* ---- v3: full-width layout, grids, player v2 ---- */
+.wrap{max-width:none;padding:24px 32px}
+.wrap.narrow{max-width:960px;margin:0 auto}
+body.q-open .wrap{padding-right:372px}
+.ico svg,.ib svg,.pill svg,.react svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.fill{width:20px;height:20px;fill:currentColor;stroke:none}
+.ib.play svg.fill{width:22px;height:22px}
+.tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}
+a.tab{display:inline-flex;align-items:center;white-space:nowrap;text-decoration:none}
+a.tab[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#131211}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px 12px}
+.tile{display:block;padding:14px;border-radius:12px;color:var(--text);text-decoration:none;min-width:0}
+.tile:hover{background:var(--panel)}
+.tile .art{display:grid;width:100%;height:auto;aspect-ratio:1;border-radius:50%;font-size:clamp(44px,6vw,80px);box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.tile.sq .art{border-radius:10px}
+.tile b{display:block;margin-top:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero{display:flex;gap:24px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
+.hero .art{width:168px;height:168px;font-size:68px;box-shadow:0 8px 24px rgba(0,0,0,.55)}
+.hero h1{margin:0 0 6px;font-size:clamp(28px,5vw,48px)}
+.back{display:inline-block;margin-bottom:8px;min-height:44px;line-height:44px}
+.sec{display:flex;align-items:center;gap:12px;margin:28px 0 8px;font-size:20px;font-weight:700}
+.player{display:flex;flex-wrap:wrap;gap:12px 24px;z-index:20}
+.player .mid{flex:2;min-width:300px}
+.player .right{flex:1.4;min-width:260px;display:flex;align-items:center;justify-content:flex-end;gap:8px 12px;flex-wrap:wrap}
+.shuf{display:flex;gap:6px}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line2);background:transparent;color:var(--text);cursor:pointer;font-size:13px;font-weight:600}
+.pill:disabled{opacity:.4;cursor:default}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#131211}
+.pill svg{width:16px;height:16px}
+.ib.react{width:auto;min-width:44px;gap:4px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
+.ib.react small{font-size:12px;color:var(--muted);min-width:1ch}
+.ib.react.on{color:var(--accent)}
+.ib.react.on svg{fill:currentColor}
+.ib:disabled{opacity:.4}
+.vol{display:flex;align-items:center}
+.vol input{width:90px;accent-color:var(--accent)}
+.upnext{position:fixed;right:0;top:0;bottom:var(--ph,120px);width:340px;max-width:100vw;background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;z-index:15;padding:12px}
+.uph{display:flex;flex-direction:column;padding:8px 8px 12px}
+.qrow{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;cursor:pointer}
+.qrow:hover{background:var(--bg)}
+.qrow .t{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qrow small{display:block;color:var(--muted);font-weight:400}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:16px;padding:24px;width:min(380px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.65)}
+@media (max-width:900px){body.q-open .wrap{padding-right:32px}}
+@media (max-width:640px){.wrap{padding:16px}.player .right{justify-content:flex-start}.vol input{width:70px}}
+fieldset{border:1px solid var(--line2);border-radius:12px;margin:0 0 12px;padding:8px 14px}
+fieldset label{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-right:16px;cursor:pointer}
+
+/* ---- v4 ---- */
+.tabs.sub .tab{min-height:40px;font-size:14px}
+.art.mosaic{display:grid;place-items:stretch;gap:2px;background:var(--bg)}
+.art.mosaic::before{display:none}
+.art.m4{grid-template:repeat(2,1fr)/repeat(2,1fr)}
+.art.m9{grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.art .c{display:block;position:relative;min-width:0;min-height:0;background:var(--line2);overflow:hidden}
+.art .c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.btn.danger.solid{background:var(--danger);border-color:var(--danger);color:#131211}
+
+/* ---- v5: requests, bio, pager ---- */
+.tab[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#131211}
+.reqform{max-width:640px}
+.reqform .tabs{margin-bottom:12px}
+.combo{position:relative}
+.sugg{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:var(--panel);border:1px solid var(--line2);border-radius:12px;max-height:340px;overflow:auto;z-index:30;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.sugg li{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.sugg li[aria-selected=true],.sugg li[role=option]:hover{background:var(--bg)}
+.sugg li.none{cursor:default;color:var(--muted);min-height:44px}
+.sugg .t,.qline .t,.pick .t{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg small,.qline small,.pick small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.pick{display:flex;align-items:center;gap:14px;padding:8px 12px;border:1px solid var(--line2);border-radius:12px;margin:14px 0}
+.pick .t{flex:1}
+.qline{display:grid;grid-template-columns:32px 52px 1fr auto;gap:14px;align-items:center;min-height:68px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.qline .n{text-align:center}
+.chip{padding:2px 10px;border:1px solid var(--line2);border-radius:12px;font-size:12px;color:var(--muted)}
+.bio{max-width:70ch;color:var(--muted);margin:8px 0 0}
+.bio:empty{display:none}
+.pager{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-top:16px}
+.pg{min-width:44px;min-height:44px;border-radius:22px;border:1px solid var(--line2);background:transparent;color:var(--text);cursor:pointer;font-weight:600}
+.pg[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#131211}
+.pg:disabled{opacity:.4;cursor:default}
+
+/* ---- v6: left menu layout, song tiles, lyrics ---- */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr)}
+.side{position:sticky;top:0;align-self:start;height:calc(100vh - var(--ph,120px));overflow-y:auto;border-right:1px solid var(--line);padding:20px 12px}
+.side .brand{padding:0 14px 18px;margin:0}
+.main{min-width:0;padding:24px 32px}
+body.q-open .main{padding-right:372px}
+.top{margin-bottom:24px}
+.nav-item,.nav-sub{display:flex;align-items:center;min-height:44px;border-radius:8px;color:var(--muted);font-weight:600;text-decoration:none}
+.nav-item{padding:0 14px}
+.nav-item:hover,.nav-sub:hover{background:var(--panel);color:var(--text)}
+.nav-item[aria-current]{color:var(--text)}
+.nav-item[aria-current=page],.nav-sub[aria-current=page]{background:var(--panel);color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.subnav{margin:2px 0 8px 14px;padding-left:10px;border-left:1px solid var(--line2)}
+.nav-sub{padding:0 12px;min-height:40px;font-size:14px}
+.grid.s{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+button.tile{border:0;background:transparent;font:inherit;text-align:left;cursor:pointer;width:100%}
+.tile .muted{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.tile.on{background:var(--panel);box-shadow:inset 0 0 0 2px var(--accent)}
+.lybody{padding:4px 4px 24px}
+.ly{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--muted);font:inherit;font-size:18px;font-weight:700;line-height:1.35;padding:8px;border-radius:8px;cursor:pointer}
+.ly:hover{background:var(--bg);color:var(--text)}
+.ly.now{color:var(--accent);font-size:22px}
+.plain{white-space:pre-wrap;line-height:1.7;margin:0;padding:8px}
+@media (max-width:900px){body.q-open .main{padding-right:32px}}
+@media (max-width:760px){
+  .app{display:block}
+  .side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:12px 16px}
+  .side .brand{padding:0 0 8px}
+  #nav{display:flex;align-items:center;gap:4px;overflow-x:auto}
+  .nav-item,.nav-sub{white-space:nowrap}
+  .subnav{display:flex;margin:0 0 0 6px;padding-left:6px}
+  .main{padding:16px}
+}
+
+/* ---- v7: player layout, icon tooltips, shuffle slide-up menu, ad slot, admin panes ---- */
+.side a.brand{display:block;text-decoration:none;font-weight:800;font-size:22px;color:var(--accent);padding:0 14px 18px;margin:0;border-radius:8px}
+.side a.brand:hover{color:var(--text)}
+.player{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,2fr) minmax(0,1fr);grid-template-areas:"left mid right";align-items:center;gap:8px 24px;padding:10px 20px}
+.p-left{grid-area:left;display:flex;align-items:center;gap:6px;min-width:0}
+.p-left .info{flex:1 1 auto;width:auto;min-width:0}
+.reacts{display:flex;flex:none}
+.p-mid{grid-area:mid;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.p-mid .ctl{justify-content:center;gap:8px}
+.p-right{grid-area:right;display:flex;align-items:center;justify-content:flex-end;gap:2px;min-width:0}
+.ib.on{color:var(--accent)}
+.tip{position:relative}
+.tip::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#000;color:#fff;border:1px solid var(--line2);border-radius:6px;padding:5px 10px;font-size:13px;font-weight:600;line-height:1.3;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:60}
+.tip:hover::after,.tip:focus-visible::after{opacity:1}
+.p-right .vol .tip::after{left:0;transform:none}
+.p-right>.tip:last-child::after{left:auto;right:0;transform:none}
+.badge{position:absolute;top:3px;right:1px;min-width:15px;height:15px;line-height:15px;padding:0 3px;border-radius:8px;background:var(--accent);color:#131211;font-size:10px;font-weight:800;text-align:center}
+.badge:empty{display:none}
+.shufwrap{position:relative}
+.smenu{position:absolute;bottom:calc(100% + 12px);left:50%;display:flex;gap:4px;padding:8px;background:#2a2826;border:1px solid var(--line2);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.6);opacity:0;visibility:hidden;transform:translate(-50%,14px);transition:opacity .16s,transform .16s,visibility 0s .16s;z-index:50}
+.smenu.open{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .16s,transform .16s,visibility 0s}
+.sitem{display:flex;flex-direction:column;align-items:center;gap:6px;width:88px;padding:10px 6px;border:0;border-radius:10px;background:transparent;color:var(--text);cursor:pointer;font:inherit;font-size:12px;font-weight:700;white-space:nowrap}
+.sitem:hover:not(:disabled){background:var(--panel)}
+.sitem:disabled{opacity:.4;cursor:default}
+.sitem svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){.smenu,.smenu.open,.tip::after{transition:none}}
+@media (max-width:900px){
+  .player{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"left right" "mid mid";gap:4px 12px;padding:8px 12px}
+}
+@media (max-width:640px){.vol input{display:none}}
+.spslot{margin:0 0 24px}
+.spframe{display:block;width:100%;border:0;border-radius:16px;background:transparent}
+.nav-item.dng{color:var(--danger)}
+.pane>h1{margin:0 0 16px;font-size:24px}
+.linkrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;padding:0 16px;border:1px solid var(--line2);border-radius:12px;background:transparent;color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-align:left}
+.linkrow:hover{background:var(--bg)}
+.batch{margin:16px 0}
+.bar.big{height:10px;border-radius:5px}
+textarea.code{width:100%;min-height:280px;box-sizing:border-box;background:var(--bg);color:var(--text);border:1px solid var(--line2);border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;resize:vertical}
+input[type=number]{height:48px;padding:0 16px;border-radius:24px;border:1px solid var(--line2);background:var(--panel);color:var(--text);width:120px}
+.check{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.favprev{width:32px;height:32px;object-fit:contain;border-radius:6px;background:var(--bg)}
+
+/* ---- v8 ---- */
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:6px}
+.bio:not(:empty){margin-top:8px}
+
+/* ---- v9: artist tabs, similar artists, members, request history ---- */
+.apanel{margin:0 0 24px;min-height:48px}
+.apanel .bio{max-width:75ch;margin:0;color:var(--text)}
+.apanel .bio a{white-space:nowrap}
+.members{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.members li{padding:10px 16px;border:1px solid var(--line2);border-radius:24px;font-weight:600}
+.members li a{color:var(--text)}
+.sim{display:flex;flex-wrap:wrap;gap:12px 16px}
+.simtile{display:flex;flex-direction:column;align-items:center;gap:6px;width:128px;padding:8px;border:0;border-radius:12px;background:transparent;color:var(--text);font:inherit;text-align:center;text-decoration:none;cursor:pointer}
+.simtile:hover{background:var(--panel)}
+.simtile .art{width:104px;height:104px;font-size:40px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.simtile b{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:14px}
+.simtile .muted{font-size:12px}
+.art.dots::before{display:none}
+.art.dots svg{width:44%;fill:currentColor}
+#atabs{margin:8px 0 16px}
+.reqdetail{background:var(--bg)}
+.missing{max-height:260px;overflow:auto;margin:8px 0;padding:0;list-style:none;border:1px solid var(--line);border-radius:8px}
+.missing li{padding:6px 10px;border-bottom:1px solid var(--line);font-size:14px}
+.missing li:last-child{border:0}
+
+/* ---- v10: playlist play button, reaction circles, full-screen lyrics ---- */
+.covwrap{position:relative}
+.covlink{display:block;border-radius:10px}
+.fabcell{position:absolute;right:0;bottom:0;width:33.333%;height:33.333%;display:grid;place-items:center;pointer-events:none}
+.fab{pointer-events:auto;width:76%;height:auto;aspect-ratio:1;border:0;border-radius:50%;background:var(--accent);color:#131211;display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateY(6px);transition:opacity .15s,transform .15s;box-shadow:0 6px 16px rgba(0,0,0,.55);padding:0}
+.covwrap:hover .fab,.covwrap:focus-within .fab,.fab:focus-visible{opacity:1;transform:none}
+.fab:hover{filter:brightness(1.08);transform:scale(1.07)}
+.fab svg{width:44%;height:auto;fill:currentColor}
+@media (hover:none){.fab{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.fab{transition:none}}
+.pltile .ttl{display:block;color:inherit;text-decoration:none}
+.rcircles{display:inline-flex;align-items:center;gap:14px;margin-left:10px}
+.rc{display:inline-flex;align-items:center;gap:6px}
+.rc small{color:var(--muted);min-width:1ch}
+.circ{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);background:transparent;color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0}
+.circ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.circ:hover{background:var(--panel)}
+.circ.on{color:var(--accent);border-color:var(--accent)}
+.circ.on svg{fill:currentColor}
+#upnext{z-index:17}
+#lyrics .uph{flex-direction:row;justify-content:space-between;align-items:flex-start;gap:12px}
+#lyrics .uht{display:flex;flex-direction:column;min-width:0}
+body.ly-full{overflow:hidden}
+#lyrics.full{left:0;right:0;width:auto;max-width:none;border-left:0;z-index:16;padding:20px 32px;background:var(--bg)}
+body.up-open #lyrics.full{right:340px}
+#lyrics.full .uph{max-width:960px;margin:0 auto;width:100%}
+#lyrics.full .lybody{max-width:960px;margin:0 auto;padding:14vh 0;text-align:center}
+#lyrics.full .ly{text-align:center;font-size:clamp(24px,3.4vw,44px);padding:12px 16px}
+#lyrics.full .ly.now{font-size:clamp(28px,4vw,54px)}
+#lyrics.full .plain{font-size:clamp(18px,2vw,26px);max-width:44ch;margin:0 auto;text-align:center}
+.linkbtn{background:none;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer;padding:6px 0;min-height:36px}
+.linkbtn:hover{text-decoration:underline}
+
+/* ---- v11: boot loader, home, sticky sub tabs ---- */
+.boot{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background:#050505;color:#e8fff6}
+.boot.hide{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.boot-icon-wrap{width:168px;height:168px;display:grid;place-items:center}
+.boot-icon{width:136px;height:136px;object-fit:contain;display:block;flex:none}
+.boot-track{width:min(420px,78vw);height:22px;border:2px solid #f4f4f4;border-radius:4px;padding:3px;background:#000}
+.boot-track i{display:block;height:100%;width:0;border-radius:1px;background:repeating-linear-gradient(90deg,#f4f4f4 0 2px,transparent 2px 5px);transition:width .18s linear}
+.boot-what{margin:0;min-height:1.4em;font-size:15px;letter-spacing:.04em;color:#d0d0d0;text-align:center}
+.stick{position:sticky;top:0;z-index:12;background:var(--bg);padding-bottom:8px;margin:0 -8px 8px;padding-left:8px;padding-right:8px}
+.stick .top{margin-bottom:8px}
+.subbar{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px}
+.subbar[hidden]{display:none}
+.subbar a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line2);color:var(--muted);font-weight:650;font-size:14px;text-decoration:none;white-space:nowrap}
+.subbar a[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#131211}
+.hsec{margin:8px 0 28px}
+.hsec h2{margin:0 0 12px;font-size:22px}
+.hrow{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity}
+.hrow .tile,.hrow .simtile{flex:none;scroll-snap-align:start;width:168px}
+.hrow .simtile{width:128px;padding:8px 4px}
+.hrow .simtile .art{width:112px;height:112px}
+.home-ad{margin-bottom:8px}
+.ib.ico svg{fill:currentColor;stroke:currentColor;stroke-width:1.6}
+
+/* WASP v13 polish */
+.brand-icon{width:27px;height:27px;object-fit:contain;border-radius:5px;flex:none}
+.side .brand{display:flex!important;align-items:center;gap:8px}
+.brand-icon-toggle{display:flex;align-items:center;gap:10px;padding:10px 0;color:var(--text);cursor:pointer}
+.brand-icon-toggle input{accent-color:var(--accent);width:17px;height:17px}
+.signin-required-dialog{max-width:min(400px,calc(100vw - 36px));width:100%;color:var(--text);background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:24px;box-shadow:0 20px 80px #000b}
+.signin-required-dialog h2{font-size:22px;margin:0 0 10px}
+.signin-required-dialog p{line-height:1.6;margin:0 0 22px}
+.signin-required-dialog .form{gap:8px}
+.signin-required-dialog::backdrop{background:#000a}
+.reqform #rqGo{margin-top:22px}
+.users-summary{overflow-x:auto}
+.users-summary table{min-width:660px}
+.users-summary th{text-align:left;white-space:nowrap;color:var(--muted)}
+.users-summary td{padding:13px 10px}
+/* RiffVault navigation and playlist controls */
+.home-row-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}.home-row-head h2{margin:0}.hnav{border:1px solid #7775;border-radius:50%;background:transparent;color:inherit;font-size:1.6rem;cursor:pointer;width:36px;height:36px}.hrow{overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}.hrow::-webkit-scrollbar{display:none}.album-add{margin-left:auto;border:1px solid #7776;border-radius:50%;background:transparent;color:inherit;cursor:pointer;font-size:1.3rem}.user-tabs{margin-bottom:1rem}#playlistDialog{max-width:95vw;color:inherit;background:#202126;border:1px solid #7777;border-radius:12px;padding:1.5rem}#playlistDialog select{padding:.7rem;background:#303139;color:white;border-radius:6px}
+
+/* RiffVault release: account dropdown, Spotify-style home carousel, consistent tabs */
+.account-menu{position:relative;z-index:35;min-width:75px;display:flex;justify-content:flex-end}
+.account-menu #gear{display:flex;align-items:center;gap:8px;width:auto;min-width:44px;padding:5px 10px;border-radius:22px}
+.account-menu #gear:hover,.account-menu.signed-in:hover #gear{background:var(--panel)}
+.account-drop{position:absolute;right:0;top:100%;min-width:220px;padding:8px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 12px 36px #0009;display:flex;flex-direction:column;gap:3px;z-index:50}
+.account-drop.hidden{display:none!important}
+.account-drop a,.account-drop button{display:block;width:100%;box-sizing:border-box;text-align:left;background:transparent;border:0;border-radius:7px;color:var(--text);text-decoration:none;font:inherit;font-size:14px;font-weight:600;padding:11px 12px;cursor:pointer}
+.account-drop a:hover,.account-drop button:hover{background:var(--accent);color:#131211}
+.hsec{position:relative}.hscroll{position:relative}.hrow{scrollbar-width:none;overflow-x:auto;scroll-behavior:smooth}.hrow::-webkit-scrollbar{display:none}
+.hnav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:42px;height:42px;border-radius:50%;border:0;background:#202020ed;color:white;font-size:26px;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .15s,background .15s;box-shadow:0 3px 15px #0008}
+.hnav-left{left:8px}.hnav-right{right:8px}.hscroll:hover .hnav,.hnav:focus-visible{opacity:1}.hnav:hover{background:#343434}
+@media(hover:none){.hnav{opacity:.9}}
+.settings-panel{max-width:550px;padding:18px 0}.user-tabs{display:none}
+
+/* Playlist details and authenticated account pages */
+.account-drop [hidden]{display:none!important}
+.user-playlist-entry{display:block;padding:14px 16px;margin:6px 0;border-radius:10px;background:var(--panel);color:var(--text);text-decoration:none}
+.user-playlist-entry:hover{background:var(--line2)}
+.playlist-detail-hero{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:24px 0 28px}
+.playlist-detail-cover{width:min(250px,60vw);aspect-ratio:1;overflow:hidden;border-radius:12px;background:var(--panel)}
+.playlist-detail-cover .art,.playlist-detail-cover .mosaic{width:100%;height:100%;display:block}
+.playlist-cover{width:100%;height:100%;object-fit:cover}
+.playlist-detail-hero h1{margin:4px 0 0}
+.playlist-detail-actions{display:flex;gap:10px;flex-wrap:wrap}
+.playlist-edit,.password-form{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin:16px 0 30px}
+.playlist-edit label,.password-form label{display:flex;flex-direction:column;gap:6px}
+.playlist-edit input:not([type=checkbox]),.password-form input{min-width:min(320px,75vw)}
+
+/* RiffVault playlist detail and modal polish */
+.owned-playlist-header{position:relative;width:max-content;max-width:100%}
+.owned-playlist-header .playlist-detail-hero{margin-bottom:18px}
+.playlist-cog{position:absolute;right:10px;top:10px;width:38px;height:38px;display:grid;place-items:center;background:#202020e8;color:var(--text);border:1px solid var(--line2);border-radius:50%;font-size:22px;cursor:pointer;transition:background .15s,transform .15s}
+.playlist-cog:hover,.playlist-cog:focus-visible{background:var(--accent);color:#111;transform:rotate(30deg)}
+.playlist-edit.card{max-width:470px;margin:10px 0 28px;align-items:stretch;padding:24px;gap:18px}
+.playlist-edit.card.hidden{display:none!important}
+.playlist-edit.card label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
+.playlist-edit.card input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+.playlist-edit.card .playlist-check{flex-direction:row;align-items:center;gap:10px}
+.playlist-edit-actions{display:flex;gap:10px;flex-wrap:wrap}
+.playlist-track-list{width:100%;margin-top:20px}
+.playlist-dialog{box-sizing:border-box;width:min(440px,calc(100vw - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 36px);overflow-x:hidden;overflow-y:auto;padding:24px;border-radius:16px}
+.playlist-dialog-content{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;box-sizing:border-box}
+.playlist-dialog-content h2{margin:0 0 12px;font-size:24px}
+.playlist-dialog-content label{font-size:14px;font-weight:600}
+.playlist-dialog-content input:not([type=checkbox]),.playlist-dialog-content select{box-sizing:border-box;min-width:0;max-width:100%;width:100%;height:46px;border:1px solid var(--line2);border-radius:9px;background:var(--bg);color:var(--text);padding:10px 12px;font:inherit}
+.playlist-dialog-content .playlist-check{display:flex;align-items:center;gap:9px;cursor:pointer}
+.playlist-dialog-content .playlist-check input{width:17px;height:17px;accent-color:var(--accent)}
+.playlist-dialog-divider{color:var(--muted);font-size:13px;margin:10px 0 2px}
+.playlist-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:8px;flex-wrap:wrap}
+.admin-account-shortcut{padding:14px 10px 4px}
+.admin-account-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;border-radius:22px;background:var(--panel);color:var(--text);text-decoration:none;font-weight:600;font-size:13px}
+.admin-account-pill:hover{background:var(--accent);color:#111}
+
+/* Playlist artwork and dedicated editor modal */
+.playlist-album-collage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));height:100%;width:100%;overflow:hidden;background:var(--panel)}
+.playlist-album-collage img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover}
+.owned-cover-image,.owned-cover-fallback{display:block;width:100%;height:100%}
+.owned-cover-image[hidden],.owned-cover-fallback[hidden]{display:none!important}
+.playlist-cover-empty{display:grid;place-items:center;width:100%;height:100%;background:var(--panel);color:var(--muted)}
+.playlist-cover-empty svg{width:30%;height:30%}
+.playlist-edit-dialog{box-sizing:border-box;width:min(500px,calc(100vw - 28px));max-height:calc(100dvh - 32px);overflow:auto;padding:0;background:var(--panel);border:1px solid var(--line2);color:var(--text);border-radius:18px}
+.playlist-edit-modal-content{display:flex;flex-direction:column;gap:17px;padding:26px;box-sizing:border-box;min-width:0}
+.playlist-edit-modal-header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.playlist-edit-modal-header h2{margin:0}
+.playlist-modal-close{border:0;background:transparent;color:var(--muted);font-size:28px;cursor:pointer}
+.playlist-edit-preview{width:140px;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--bg);align-self:center}
+.playlist-edit-line{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0}
+.playlist-edit-line>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.playlist-edit-line strong{overflow-wrap:anywhere}
+.playlist-edit-label{font-size:12px;color:var(--muted)}
+.playlist-rename{display:flex;flex-direction:column;gap:8px}
+.playlist-rename.hidden{display:none!important}
+.playlist-edit-modal-content input[type=text],.playlist-rename input{box-sizing:border-box;width:100%;min-width:0;height:44px;padding:10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--text)}
+.playlist-cover-options{border:1px solid var(--line2);padding:13px;border-radius:12px;min-width:0}
+.playlist-cover-options legend{padding:0 5px;font-weight:700;font-size:14px}
+.playlist-choice{display:flex;align-items:center;gap:11px;cursor:pointer}
+.playlist-choice input{accent-color:var(--accent);width:18px;height:18px;flex:none}
+.playlist-choice span{display:flex;flex-direction:column;gap:4px}
+.playlist-choice small,.playlist-cover-note{font-size:12px;color:var(--muted)}
+.playlist-cover-note{margin:10px 0 0}
+.playlist-upload-label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:700}
+.playlist-upload-label input{box-sizing:border-box;max-width:100%;width:100%;padding:11px;border:1px dashed var(--line2);border-radius:10px;background:var(--bg);color:var(--text)}
+.playlist-edit-modal-content .playlist-edit-actions{justify-content:flex-end;margin-top:3px}
+.playlist-edit-modal-content .msg{min-height:0;margin:0}
+
+/* Playlist artwork: exactly nine album-art tiles, like the public playlist cards. */
+.playlist-album-collage{aspect-ratio:1;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));border-radius:inherit}
+.playlist-detail-cover .playlist-album-collage,.playlist-edit-preview .playlist-album-collage{width:100%;height:100%}
+.playlist-delete-zone{border-top:1px solid var(--line2);padding-top:18px;margin-top:6px}
+.playlist-delete-zone p{margin:0 0 10px}
+.owned-track-line{display:flex;align-items:center;position:relative;gap:4px;min-width:0;border-radius:9px}
+.owned-track-line:nth-child(odd){background:rgba(255,255,255,.018)}
+.owned-track-line:hover{background:var(--panel)}
+.owned-track-line>.row{flex:1;min-width:0}
+.owned-remove{flex:none;width:38px;height:38px;border-radius:50%;background:transparent;border:1px solid transparent;color:var(--muted);font-size:23px;cursor:pointer;margin:0 8px 0 0;display:grid;place-items:center}
+.owned-remove:hover,.owned-remove:focus-visible{border-color:var(--danger);color:var(--danger);background:rgba(255,138,122,.1)}
+.owned-missing-track{padding:17px 12px;flex:1}
+.playlist-draft-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;padding:12px 0 14px;position:sticky;top:105px;z-index:4;background:var(--bg)}
+.playlist-draft-toolbar[hidden]{display:none!important}
+.playlist-draft-toolbar .btn{min-height:40px}
+.playlist-draft-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.playlist-draft-toolbar .muted{margin-right:auto}
+.playlist-copy-form{display:flex;flex-direction:column;gap:17px;min-width:0;padding:27px;max-height:min(85dvh,700px);overflow:auto}
+.playlist-copy-form h2{margin:0}
+.playlist-copy-form .playlist-copy-option{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700}
+.playlist-copy-form input[type=radio]{accent-color:var(--accent);width:17px;height:17px}
+.playlist-copy-field{display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:650;min-width:0}
+.playlist-copy-field input,.playlist-copy-field select{min-height:45px;padding:10px 13px;border:1px solid var(--line2);background:var(--bg);color:var(--text);border-radius:9px;min-width:0;width:100%}
+.playlist-copy-field[hidden]{display:none!important}
+.playlist-copy-form .msg{margin:0;min-height:0}
+@media (max-width:640px){.owned-track-line>.row{grid-template-columns:30px minmax(0,1fr) 42px}.owned-remove{margin-right:0;width:32px;height:32px}.playlist-copy-form{padding:20px}}
+
+/* Undo/Save occupy the space beside the playlist artwork, not permanent form rows. */
+.owned-playlist-header{width:100%;max-width:100%;}
+.owned-playlist-header .playlist-draft-toolbar{position:absolute;top:196px;left:calc(min(250px,60vw) + 14px);width:max-content;max-width:calc(100% - min(250px,60vw) - 14px);background:transparent;padding:0;justify-content:flex-start;gap:9px}
+.owned-playlist-header .playlist-draft-toolbar .muted{order:3;flex-basis:100%;margin-left:3px}
+.owned-remove{margin:0 0 0 6px}
+@media(max-width:760px){.owned-playlist-header .playlist-draft-toolbar{position:static;left:auto;top:auto;margin:8px 0 20px;max-width:100%}.owned-playlist-header .playlist-draft-toolbar .muted{flex-basis:auto}}
+
+.owned-playlist-header .playlist-cog{left:calc(min(250px,60vw) + 12px);right:auto;top:8px}
+.album-grid-tile{position:relative;display:block;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(135deg,#44403b,#25211c);font-style:normal}
+.album-grid-tile::before{content:attr(data-letter);position:absolute;inset:0;display:grid;place-items:center;color:#d3d3c7;font-size:clamp(8px,1.5vw,18px);font-weight:750}
+.playlist-album-collage .album-grid-tile img{position:relative;z-index:1;width:100%;height:100%;object-fit:cover}
+
+/* Peer and user playlist cards must reserve the cover even when artwork fails.
+   Keeping the hover region also exposes Play for remote playlists. */
+.pltile .covwrap{width:100%;aspect-ratio:1;position:relative}
+.pltile .covlink{width:100%;height:100%;overflow:hidden;display:block;border-radius:10px}
+.pltile .covlink>.owned-cover-image,.pltile .covlink>.owned-cover-fallback,
+.pltile .covlink>.playlist-album-collage,.pltile .covlink>.playlist-cover-empty{width:100%;height:100%;border-radius:inherit}
+.pltile .covlink .playlist-cover{display:block;width:100%;height:100%;object-fit:cover}
+.pltile:hover .fab,.pltile:focus-within .fab{opacity:1;transform:none}
+.pltile .fab:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+/* WASP v13: Spotify playlist search and signed-out account label */
+.account-menu #gear .whoami{white-space:nowrap;font-weight:600;font-size:14px}
+.spotify-search-block{display:flex;flex-direction:column;gap:8px;margin:18px 0 20px;max-width:640px}
+.spotify-search-block input{width:100%;border-radius:999px}
+.spotify-search-block #spotifySearchHelp{font-size:13px;margin:0}
+.spotify-results{display:grid;gap:4px;min-width:0;max-height:270px;overflow-y:auto}
+.spotify-result{background:transparent;color:var(--text);border:1px solid var(--line2);border-radius:10px;display:flex;gap:12px;align-items:center;text-align:left;padding:10px;cursor:pointer;width:100%;min-width:0}
+.spotify-result:hover,.spotify-result:focus-visible{background:var(--panel);border-color:var(--accent)}
+.spotify-result .t{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis}
+.spotify-result small{display:block;color:var(--muted);font-weight:400;margin-top:4px}
+.spotify-error{line-height:1.5}
+
+/* Admin Requests → Spotify settings (WASP dark theme) */
+.spotify-config-form{display:flex;flex-direction:column;align-items:stretch;gap:9px;max-width:540px;margin-top:20px}
+.spotify-config-form label{font-weight:600;font-size:14px}
+.spotify-config-form input{width:100%;max-width:540px}
+.spotify-config-form .muted{margin:0 0 9px}
+.spotify-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+.spotify-config-form .msg{min-height:0;margin:0}
+.spotify-config-footnote{margin:24px 0 0;max-width:680px;line-height:1.6}
+#reqSpotifyPanel>.card{max-width:780px}
+
+/* WASP v13: unified playlist heart, like and dislike controls. */
+.playlist-detail-actions{align-items:center}
+.playlist-ratings{margin-left:0;gap:12px;flex-wrap:wrap}
+.playlist-ratings .rc{gap:6px}
+.playlist-ratings .playlist-heart{min-height:44px;white-space:nowrap}
+.playlist-ratings .playlist-heart.on{color:var(--accent);border-color:var(--accent)}
+.playlist-ratings small{min-width:1ch}
+
+/* WASP v14.0.2 admin network schedules and build identifier */
+#panel .side{display:flex;flex-direction:column;min-height:100vh}
+.admin-build{margin-top:auto;padding:12px 14px 6px;border-top:1px solid var(--line);color:var(--muted);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.cron-job legend{font-weight:650;padding:0 8px}
+.cron-job input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;vertical-align:middle}
+.cron-fields{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.cron-fields label{display:flex;flex-direction:column;gap:7px;color:var(--muted);font-size:13px}
+.cron-fields input,.cron-fields select,#cronTimezone{height:44px;border:1px solid var(--line2);border-radius:20px;background:var(--panel);color:var(--text);padding:0 15px;max-width:100%}
+.cron-fields.cron-disabled{opacity:.5}
+#cronTimezone{display:block;margin:8px 0 10px;min-width:240px}
+@media(max-width:860px){#panel .side{min-height:0}.admin-build{margin-top:18px}}
+
+/* WASP v18.5.0b — compact, single-line release marquee above sidebar credits.
+   The wrapper remains anchored to the bottom even when custom credits are hidden. */
+.sidebar-footer{margin-top:auto;flex:0 0 auto;max-width:100%;min-width:0}
+.sidebar-footer .sidebar-credits{margin-top:0}
+.sidebar-release{height:24px;max-width:100%;min-width:0;margin:0 4px 9px;
+  padding:4px 2px 0;overflow:hidden;white-space:nowrap;color:var(--muted);
+  font-size:10.5px;line-height:16px;letter-spacing:.015em;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.sidebar-release-track{display:flex;align-items:center;width:max-content;
+  animation:wasp-sidebar-release-scroll 19s linear infinite;will-change:transform}
+.sidebar-release-item{flex:none;white-space:nowrap;padding-right:32px}
+.sidebar-release:hover .sidebar-release-track{animation-play-state:paused}
+@keyframes wasp-sidebar-release-scroll{to{transform:translateX(-50%)}}
+@media(min-width:761px){body.sidebar-collapsed #sidebarFooter{display:none!important}}
+@media(prefers-reduced-motion:reduce){
+  .sidebar-release-track{animation:none!important;transform:none!important;will-change:auto}
+  .sidebar-release{-webkit-mask-image:none;mask-image:none}
+}
+
+/* WASP v15.0.2: natural-height BBCode credits anchored to the sidebar bottom. */
+.brand .brand-image{display:block;max-height:52px;max-width:180px;width:auto;height:auto;object-fit:contain}
+.app>.side{display:flex;flex-direction:column}
+/* v16.0.6: Keep the sidebar scrollable while hiding the transient native
+   scrollbar that appears after expanding the icon-only sidebar. The existing
+   border-right stays visible as the single clean divider. */
+@media (min-width:761px){
+  .app>.side{scrollbar-width:none;-ms-overflow-style:none}
+  .app>.side::-webkit-scrollbar{display:none;width:0;height:0}
+}
+
+.app>.side #nav{flex:0 0 auto}
+.sidebar-credits{margin-top:auto;flex:0 0 auto;padding:12px 14px 0;border-top:1px solid var(--line);max-width:100%}
+.sidebar-credits-content{font-size:11px;line-height:1.55;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
+.sidebar-credits-content a{color:var(--muted);text-decoration:none}
+.sidebar-credits-content a:hover{color:var(--accent);text-decoration:underline}
+.sidebar-credits-content img{display:inline-block;width:auto;height:auto;max-width:100%;max-height:80px;object-fit:contain;vertical-align:middle}
+.sidebar-credits-content .bb-center{display:block;text-align:center}
+.sidebar-credits-preview{margin:6px 0 18px;min-height:38px;max-width:240px;padding:10px;border:1px solid var(--line2);border-radius:8px;background:var(--bg)}
+.sidebar-help{line-height:1.8}
+.sidebar-help code{font-size:12px}
+@media(max-width:760px){.sidebar-credits{margin-top:12px}}
+.markdown-view{line-height:1.65;max-width:960px;overflow-wrap:anywhere}
+.markdown-view h1,.markdown-view h2,.markdown-view h3{padding-bottom:10px;border-bottom:1px solid var(--line2)}
+.markdown-view pre{overflow-x:auto;padding:16px;border-radius:10px;background:#100f0e;border:1px solid var(--line2)}
+.markdown-view code{background:#100f0e;border-radius:4px;padding:2px 4px}
+.markdown-view pre code{padding:0}
+.markdown-view blockquote{padding-left:14px;border-left:3px solid var(--line2);color:var(--muted)}
+.markdown-view table{display:block;overflow-x:auto}
+
+
+/* WASP v15.0.4 — desktop collapsible sidebar / icon navigation. */
+.side-nav-controls{display:flex;justify-content:flex-end;margin:-8px 0 4px;min-height:34px}
+.sidebar-toggle{width:34px;height:34px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--muted);cursor:pointer;display:grid;place-items:center;padding:6px}
+.sidebar-toggle:hover,.sidebar-toggle:focus-visible{background:var(--panel);border-color:var(--line2);color:var(--accent)}
+.sidebar-toggle svg{width:19px;height:19px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.sidebar-toggle .side-expand-icon{display:none}
+.nav-icon-frame{display:none}
+.side .mini-brand-icon{display:none}
+.sidebar-hover-tip{position:fixed;z-index:90;pointer-events:none;max-width:220px;padding:6px 10px;border-radius:7px;border:1px solid var(--line2);background:#272522;box-shadow:0 8px 22px #0009;color:var(--text);font-size:12px;font-weight:650;white-space:nowrap}
+.sidebar-hover-tip[hidden]{display:none}
+@media(min-width:761px){
+  .app{transition:grid-template-columns .18s ease}
+  body.sidebar-collapsed .app{grid-template-columns:76px minmax(0,1fr)}
+  body.sidebar-collapsed .app>.side{padding:18px 8px}
+  body.sidebar-collapsed .side .brand{padding:0 0 14px;text-align:center;font-size:0;min-height:42px;display:flex;align-items:center;justify-content:center}
+  body.sidebar-collapsed .side .brand>*:not(.mini-brand-icon){display:none}
+  body.sidebar-collapsed .side .mini-brand-icon{display:block;width:36px;height:36px;object-fit:contain}
+  body.sidebar-collapsed .side-nav-controls{justify-content:center;margin:-4px 0 10px}
+  body.sidebar-collapsed .sidebar-toggle .side-collapse-icon{display:none}
+  body.sidebar-collapsed .sidebar-toggle .side-expand-icon{display:block}
+  body.sidebar-collapsed .side .nav-label{display:none}
+  body.sidebar-collapsed #nav{display:flex;flex-direction:column;gap:6px}
+  body.sidebar-collapsed .side .nav-item{width:100%;height:52px;min-height:52px;padding:3px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+  body.sidebar-collapsed .side .nav-item[aria-current=page]{box-shadow:none;background:var(--panel)}
+  body.sidebar-collapsed .side .nav-item[aria-current=page] .nav-icon-frame{border-color:var(--accent);background:#343b2c}
+  body.sidebar-collapsed .nav-icon-frame{display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--line2);border-radius:12px;background:#242320;transition:background .15s,border-color .15s}
+  body.sidebar-collapsed .nav-item:hover .nav-icon-frame{background:#38362f;border-color:var(--accent)}
+  body.sidebar-collapsed .nav-icon{display:block;width:27px;height:27px;object-fit:contain;filter:brightness(0) invert(.87)}
+  body.sidebar-collapsed .nav-icon.nav-icon-color{filter:none}
+  body.sidebar-collapsed #sidebarCredits{display:none!important}
+}
+@media(max-width:760px){
+  .side-nav-controls{display:none}
+  .sidebar-hover-tip{display:none!important}
+}
+@media(prefers-reduced-motion:reduce){.app{transition:none!important}.nav-icon-frame{transition:none!important}}
+
+/* WASP v15.0.5 — account and community peer publishing */
+.table-scroll{max-width:100%;overflow-x:auto}
+.users-summary .table-scroll table{min-width:1000px;width:100%}
+.users-summary [data-delete-user]{white-space:nowrap;min-height:34px;padding:5px 10px}
+.users-summary label.check{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.account-name-form{display:flex;flex-direction:column;align-items:stretch;gap:10px;margin:12px 0 20px}
+.account-name-form label{display:flex;flex-direction:column;gap:6px}
+.published-peer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.published-peer-row p{margin:5px 0;font-size:12px;overflow-wrap:anywhere}
+#publishLinkForm{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+#publishLinkForm input{flex:1;min-width:180px}
+@media(max-width:600px){.published-peer-row{align-items:flex-start}.account-name-form{max-width:100%}}
+
+/* WASP v15.0.6 — searchable users, publish requests, and account notifications */
+.users-summary .table-scroll table{min-width:1430px;width:100%;border-collapse:collapse}
+.users-summary .table-scroll th{white-space:nowrap;padding:6px 7px}
+.users-summary .table-scroll td{padding:14px 7px}
+.users-sort{font:inherit;font-weight:700;color:var(--muted);background:transparent;border:0;cursor:pointer;padding:8px 0;white-space:nowrap;text-align:left}
+.users-sort:hover,.users-sort:focus-visible{color:var(--accent)}
+.users-sort-indicator{font-size:10px;opacity:.65;margin-left:4px}
+.users-summary th[aria-sort=ascending] .users-sort,.users-summary th[aria-sort=descending] .users-sort{color:var(--accent)}
+#usersSearch{display:block;max-width:420px;width:100%;margin:8px 0 12px}
+.publish-global-label{display:flex!important;align-items:center;gap:10px;margin:18px 0 6px;font-weight:650}
+.publish-global-label input{width:18px;height:18px;accent-color:var(--accent)}
+.publish-global-note{margin:4px 0 14px}
+.users-name{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.publish-request-dot,.nav-notice-dot,.publish-subtab-dot{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;background:#f33440;box-shadow:0 0 0 2px #0d0d0d}
+.nav-has-notices{position:relative;justify-content:space-between}
+.publish-request-count{margin-left:auto;min-width:19px;height:19px;border-radius:999px;line-height:19px;text-align:center;padding:0 4px;background:#ed2635;color:#fff;font-size:11px;font-weight:800}
+.publish-request-count[hidden]{display:none}
+.nav-notice-dot.notice-expanded{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:10px;height:10px}
+.nav-notice-dot.notice-compact{display:none}
+body.sidebar-collapsed .nav-notice-dot.notice-expanded{display:none}
+body.sidebar-collapsed .nav-icon-frame{position:relative}
+body.sidebar-collapsed .nav-notice-dot.notice-compact{display:block;position:absolute;right:1px;top:1px;width:12px;height:12px}
+#subbar a[href="#settings/publish"]{position:relative}
+.publish-subtab-dot{position:absolute;right:-4px;top:-4px;width:10px;height:10px}
+.publish-pending{color:var(--accent);font-size:13px;font-weight:600}
+#requestPublish{margin-top:12px}
+/* The username fields should match existing dark, oval password fields. */
+#adminNewName,#changeUsernameForm input[name=username]{box-sizing:border-box;height:48px;width:100%;max-width:100%;padding:0 20px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit}
+.account-name-form input{box-sizing:border-box;width:100%;max-width:100%}
+@media(max-width:760px){.users-summary .table-scroll table{min-width:1360px}}
+
+/* v15.0.7: recent plays timeline with relative time and live indicator. */
+.recent-listen-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;min-height:25px;margin-top:1px}
+.tile .recent-listen-meta .muted{font-size:11px;white-space:nowrap}
+.recent-played-at{font-variant-numeric:tabular-nums}
+.recent-streaming{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;flex:0 0 26px;vertical-align:middle}
+.recent-streaming img{display:block;width:100%;height:100%;object-fit:contain;animation:wasp-live-pulse 1.7s ease-in-out infinite}
+@keyframes wasp-live-pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.65;transform:scale(.9)}}
+@media (prefers-reduced-motion:reduce){.recent-streaming img{animation:none}}
+
+
+/* WASP v15.0.8 — native, HTML-backed account settings modal.
+   Never unmount or obscure the underlying music player's state. */
+.account-settings-dialog{box-sizing:border-box;width:min(700px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:min(810px,calc(100dvh - 30px));overflow:hidden;padding:0;border:1px solid var(--line2);border-radius:20px;background:var(--panel);color:var(--text);box-shadow:0 28px 90px #000c}
+.account-settings-dialog::backdrop{background:rgba(0,0,0,.68);backdrop-filter:blur(3px)}
+.account-settings-dialog #accountSettingsMount{min-height:140px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+.settings-modal-shell{display:flex;flex-direction:column;min-height:0;max-height:inherit}
+.settings-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:24px 28px 15px;border-bottom:1px solid var(--line)}
+.settings-modal-head h2{font-size:clamp(20px,3.5vw,26px);margin:0 0 6px}
+.settings-modal-kicker{font-size:11px;font-weight:800;letter-spacing:.15em;color:var(--accent);margin:0 0 5px}
+.settings-modal-description{margin:0;color:var(--muted);font-size:13px}
+.settings-modal-close{display:grid;place-items:center;flex:none;width:38px;height:38px;font-size:26px;line-height:1;border:1px solid var(--line2);border-radius:12px;background:var(--bg);color:var(--text);cursor:pointer}
+.settings-modal-close:hover{color:var(--accent);border-color:var(--accent)}
+.settings-modal-tabs{display:flex;gap:9px;padding:14px 28px 10px;border-bottom:1px solid var(--line)}
+.settings-modal-tabs [data-settings-tab]{position:relative;min-height:40px;padding:0 19px;border-radius:24px;background:transparent;border:1px solid var(--line2);color:var(--muted);font-weight:700;cursor:pointer}
+.settings-modal-tabs [data-settings-tab][aria-selected="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.settings-modal-tabs [data-settings-tab]:hover:not([aria-selected="true"]){color:var(--text);border-color:var(--muted)}
+.settings-modal-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 28px 26px;scrollbar-gutter:stable}
+.settings-modal-body .settings-panel{max-width:none;padding:8px 0}
+.settings-modal-body .settings-panel h3{margin:20px 0 8px;font-size:17px}
+.settings-modal-body .settings-panel h3:first-child{margin-top:8px}
+.settings-modal-body .settings-signed-in{margin:4px 0 18px;color:var(--muted);font-size:14px}
+.settings-modal-body .settings-signed-in strong{color:var(--text)}
+.settings-modal-body .password-form{align-items:stretch;gap:12px;margin:12px 0 24px;padding:16px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--bg)}
+.settings-modal-body .password-form label{width:100%;font-size:13px;font-weight:650}
+.settings-modal-body .password-form input{width:100%;max-width:100%;min-width:0;border-radius:999px}
+.settings-modal-body .password-form .btn{align-self:flex-start}
+.settings-modal-body .password-form .msg{margin:0}
+.settings-modal-body .published-peer-row{gap:10px;flex-wrap:wrap}
+.settings-modal-body .published-peer-row .btn{min-height:38px}
+.account-admin-link{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;margin-top:16px}
+.settings-modal-loading{padding:24px}
+@media(max-width:600px){.account-settings-dialog{width:calc(100vw - 16px);max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);border-radius:15px}.account-settings-dialog #accountSettingsMount{max-height:calc(100dvh - 18px)}.settings-modal-head{padding:17px 18px 12px}.settings-modal-tabs{padding:12px 18px 10px}.settings-modal-body{padding:7px 18px 22px}.settings-modal-body .password-form{padding:14px}.settings-modal-description{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.account-settings-dialog::backdrop{backdrop-filter:none}}
+
+
+/* WASP v15.0.9 — single-row active-stream preview + 30 newest live songs. */
+.listened-tabs{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 16px}
+.listened-tabs a{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 18px;
+ border:1px solid var(--line2);border-radius:999px;color:var(--text);text-decoration:none;font-size:13px;font-weight:700}
+.listened-tabs a[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#151515}
+.live-preview,.live-full{padding:18px 20px;border-radius:16px;border:1px solid var(--line2);background:var(--panel)}
+.live-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.live-section-heading h2{margin:0 0 5px;font-size:22px;line-height:1.2}
+.live-section-heading p{margin:0;font-size:12px}
+.live-stats{display:flex;align-items:center;gap:9px;margin-left:auto}
+.live-badge,.live-listeners{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;font-weight:800;white-space:nowrap}
+.live-badge{min-height:26px;padding:0 12px;background:#075b28;color:#25f67b;font-size:12px}
+.live-listeners{min-height:28px;gap:7px;padding:0 12px;background:#d7192b;color:#fff;font-size:15px;font-variant-numeric:tabular-nums}
+.live-listeners svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.live-preview-grid{display:grid;grid-template-columns:repeat(var(--live-cols),minmax(0,1fr));gap:12px;align-items:start}
+.live-preview .tile,.live-full .tile{padding:8px;min-width:0}
+.live-preview .tile .art,.live-full .tile .art{border-radius:9px}
+.live-preview .tile b,.live-full .tile b{margin-top:8px}
+.live-track-status{display:flex;align-items:center;gap:5px;margin-top:4px;color:#19df74;font-size:12px;font-weight:700}
+.live-track-status img{width:18px;height:18px;object-fit:contain;animation:wasp-live-pulse 1.7s ease-in-out infinite}
+.live-track .muted{font-size:12px}
+.live-more-tile{display:flex;align-items:center;flex-direction:column;justify-content:center;min-width:0;height:100%;padding:8px 3px;
+ gap:10px;text-align:center;color:var(--text);text-decoration:none;font-size:12px}
+.live-more-circle{display:grid;place-items:center;width:min(100%,140px);aspect-ratio:1;border-radius:50%;background:#383633;color:#b9b9b9;font-size:24px;letter-spacing:3px}
+.live-more-tile:hover .live-more-circle{background:#484641;color:#fff}
+.live-more-tile b{font-size:12px;line-height:1.3}
+.live-empty{padding:18px 0 6px;margin:0}
+.recent-list-divider{height:1px;background:var(--line2);margin:20px 0 18px}
+.live-all-grid{gap:14px 10px}
+@media(max-width:760px){.live-preview,.live-full{padding:12px}.live-section-heading h2{font-size:19px}.live-preview-grid{gap:6px}.live-preview .tile,.live-full .tile{padding:4px}}
+@media(prefers-reduced-motion:reduce){.live-track-status img{animation:none}}
+
+/* WASP v16.0.4 — accessible, one-time mobile credential reveal. */
+.mobile-key-reveal{display:flex;align-items:center;flex-direction:column;gap:9px;text-align:center;padding:16px 8px;margin:14px auto;max-width:440px}
+.mobile-key-heading{font-size:13px;color:var(--muted);margin:0 0 4px}
+.mobile-key-pill{display:flex;align-items:center;justify-content:center;width:min(100%,345px);border:1px solid var(--line2);background:#302d29;border-radius:999px;padding:5px 7px 5px 20px;gap:12px}
+.mobile-key-value{flex:1;min-width:0;white-space:nowrap;font-size:clamp(18px,4vw,24px);font-weight:900;letter-spacing:.11em;text-align:center;color:var(--accent);user-select:all;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.mobile-key-copy{border:1px solid var(--line2);background:#44403a;color:var(--text);border-radius:50%;flex:0 0 38px;width:38px;height:38px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.mobile-key-copy:hover{background:var(--accent);color:#151515}
+.mobile-key-notice{min-height:20px;margin:0;color:var(--accent);font-size:12px;font-weight:650}
+.mobile-key-notice.err{color:var(--danger)}
+
+/* v17: lazy telemetry content never gets an inner scrollbar and never overlaps the fixed audio player. */
+.wasp-telemetry-frame{display:block;width:100%;border:0;overflow:hidden;background:transparent;min-height:250px}
+
+/* v17.0.2: scheduled maintenance manual status */
+.cron-progress{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}.cron-progress[hidden]{display:none}.cron-progress progress{accent-color:var(--accent,#c8f169);height:12px;min-width:180px;flex:1;max-width:420px}.cron-manual:disabled{opacity:.5;cursor:wait}
+
+/* v17.0.2: first-party source provenance, never an exposed peer address */
+.source-icons{display:inline-flex;gap:2px;align-items:center;vertical-align:middle;margin-right:5px;white-space:nowrap}.source-location{display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center;color:var(--accent,#C8F169)}.source-location.peer{color:#79c6e8}.source-location svg{width:100%;height:100%}.tile b .source-location,.hero h1 .source-location{width:16px;height:16px}
+
+/* v17.0.2: account-owned Spotify recreation controls */
+.spotify-import-form,.spotify-import-status{background:var(--panel,#211f1e);border:1px solid var(--line2,#383535);border-radius:14px;padding:18px;margin:12px 0 24px;max-width:1000px}.spotify-import-form h3{margin:0 0 8px}.spotify-import-form p{line-height:1.5}.spotify-import-controls{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0}.spotify-import-controls input{min-width:230px;flex:1;border-radius:22px;padding:12px;background:var(--bg,#121111);border:1px solid var(--line2,#383535);color:inherit}.spotify-import-pending{display:block;color:var(--accent,#c8f169);font-size:12px;margin-top:4px}.spotify-import-status progress{width:100%;height:12px;accent-color:var(--accent,#c8f169)}.spotify-import-actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.spotify-peer{color:#79c6e8}.spotify-local{color:var(--accent,#c8f169)}
+
+/* v17.0.6 — Scoped admin metadata settings. */
+#netTelemetryPanel .card{max-width:900px;margin-right:auto;color-scheme:dark;min-width:0}
+.metadata-form{display:grid;gap:0;max-width:780px;min-width:0}
+.metadata-section{display:grid;gap:14px;padding:22px 0;border-top:1px solid var(--line2);min-width:0}
+.metadata-section:first-child{border-top:0;padding-top:10px}.metadata-section:last-child{padding-bottom:0}
+.metadata-section h3{font-size:17px;font-weight:750;margin:0}.metadata-section h3.metadata-lastfm{color:#ff6a64}.metadata-section h3.metadata-mb{color:#c4a8ee}
+.metadata-section p{margin:0;overflow-wrap:anywhere}
+.metadata-form .metadata-check{display:flex;align-items:flex-start;gap:10px;line-height:1.5;min-width:0;white-space:normal;font-weight:500}
+.metadata-check span{min-width:0;overflow-wrap:anywhere}.metadata-check input{flex:none;accent-color:var(--accent);width:18px;height:18px;margin:2px 0 0}
+.metadata-form .metadata-field{display:grid;gap:7px;min-width:0;color:var(--muted);font-size:14px;font-weight:600}
+.metadata-form .metadata-field input,.metadata-form .metadata-field select{width:100%;height:46px;min-width:0;padding:0 15px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);color:var(--text);font-size:15px;font-weight:400;color-scheme:dark}
+.metadata-form select option{background:var(--panel);color:var(--text)}
+.metadata-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-width:0}.metadata-actions button{max-width:100%;white-space:normal;padding-top:7px;padding-bottom:7px}
+.metadata-provider-status{font-size:13px;color:var(--muted);overflow-wrap:anywhere;min-width:0}.metadata-provider-status.ok{color:var(--accent)}.metadata-provider-status.err{color:var(--danger)}
+.metadata-progress{display:grid;gap:6px;font-size:14px}.metadata-progress progress{width:100%;height:12px;accent-color:var(--accent)}
+.metadata-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.metadata-metrics>div{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:12px;display:grid;gap:4px;overflow-wrap:anywhere}.metadata-metrics strong{font-size:25px;color:var(--accent);font-variant-numeric:tabular-nums}.metadata-metrics span{font-size:12px;color:var(--muted)}
+@media(max-width:600px){#netTelemetryPanel .card{padding:14px}.metadata-section{padding:18px 0}.metadata-metrics{grid-template-columns:1fr}.metadata-actions button{width:100%}}
+
+/* v17.0.7 — Coverage panel follows the approved reference: uncluttered rows, slim tracks, clear counts. */
+.metadata-coverage{display:grid;gap:18px;min-width:0;background:#1b1b1b;border:1px solid #40403e;border-radius:16px;padding:20px 16px;margin:8px 0 24px;color:#e7e7e7}
+.metadata-coverage h3{font-size:16px;font-weight:700;margin:0}.metadata-coverage p{margin:0;color:#bdbdbb;font-size:13px;line-height:1.45}
+.coverage-row{display:grid;gap:11px;min-width:0}.coverage-label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:14px}.coverage-label strong{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.coverage-row progress{display:block;width:100%;height:9px;appearance:none;border:0;border-radius:99px;overflow:hidden;background:#353535;color:#c7f36b}.coverage-row progress::-webkit-progress-bar{background:#353535;border-radius:99px}.coverage-row progress::-webkit-progress-value{background:#c7f36b;border-radius:99px}.coverage-row progress::-moz-progress-bar{background:#c7f36b;border-radius:99px}.coverage-row progress.coverage-origin::-webkit-progress-value{background:#76c9da}.coverage-row progress.coverage-origin::-moz-progress-bar{background:#76c9da}
+.coverage-enrichment{border-top:1px solid #40403e;padding-top:22px;display:grid;gap:16px}.metadata-form .coverage-priority{justify-content:space-between;align-items:center}.coverage-priority input{accent-color:#c7f36b}.coverage-scan.btn{width:100%;border-radius:99px;min-height:40px;white-space:normal}.metadata-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){.metadata-coverage{padding:16px 12px;gap:16px}.metadata-metrics{grid-template-columns:1fr}}
+
+.coverage-scan.btn{background:#2a2a29;color:#dededc;font-weight:650}.coverage-scan.btn:not(:disabled):hover,.coverage-scan.btn:focus-visible{background:var(--accent);color:#131211}.coverage-priority input{border-radius:50%}
+
+/* v18 request housekeeping */
+.request-housekeeping{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.request-pick{display:flex;align-items:center;gap:8px}.request-pick input{flex:0 0 auto;accent-color:var(--accent)}
+
+#routeStatus:not(:empty){display:block;font-size:10px;color:var(--accent);white-space:normal}
+
+/* v18.0.1 playlist recovery */
+.spotify-missing-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.spotify-missing-row>span{flex:1;min-width:130px}.spotify-missing-list{margin-top:12px}.spotify-missing-list summary{cursor:pointer}
+.owned-missing-track{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;padding:12px}.owned-recovery-actions{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}.owned-missing-track [data-recover-result]{flex-basis:100%;padding-left:20px}
+@media(max-width:700px){.owned-recovery-actions{margin-left:0}.spotify-missing-row>span{flex-basis:100%}}
+
+.spotify-supplement{margin-top:12px}.spotify-supplement summary{cursor:pointer}.spotify-supplement textarea{display:block;width:100%;margin:8px 0;resize:vertical;font:inherit}
+
+.owned-recovery-inputs{display:flex;flex-wrap:wrap;gap:6px}.owned-recovery-inputs input{max-width:160px;min-width:0}
+
+/* v18.0.5 — metadata-rich track rows share available horizontal space. */
+.row.track-detail-row,.track-column-head{display:grid;grid-template-columns:44px minmax(180px,2.4fr) minmax(105px,1.4fr) minmax(130px,1.6fr) minmax(45px,.55fr) minmax(100px,1.25fr) 60px;gap:12px;align-items:center;width:100%;}
+.row.track-detail-row{min-height:55px}
+.track-column-head{padding:6px 12px;color:var(--muted);font-size:11px;font-weight:650;border-bottom:1px solid var(--line);margin-bottom:5px}
+.row.track-detail-row .al,.row-artists,.row-genre,.row-year{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.row.track-detail-row .compact-artist{display:none}
+.row.track-detail-row .row-duration{text-align:right;white-space:nowrap}
+@media(max-width:1200px){
+ .row.track-detail-row,.track-column-head{grid-template-columns:38px minmax(125px,2fr) minmax(80px,1fr) minmax(115px,1.3fr) 50px;gap:8px}
+ .row.track-detail-row .row-year,.row.track-detail-row .row-genre{display:none}
+ .track-column-head span:nth-child(5),.track-column-head span:nth-child(6){display:none}
+}
+@media(max-width:760px){
+ .row.track-detail-row,.track-column-head{grid-template-columns:30px minmax(0,1fr) 48px;gap:7px;padding:7px 5px}
+ .row.track-detail-row .al,.row.track-detail-row .row-artists{display:none}
+ .row.track-detail-row .compact-artist{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis}
+ .track-column-head span:nth-child(3),.track-column-head span:nth-child(4){display:none}
+ .owned-track-line>.row.track-detail-row{grid-template-columns:30px minmax(0,1fr) 48px}
+}
+.playing-artists{display:block;color:var(--muted);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;font-size:12px}
+.playing-artists:hover,.playing-artists:focus-visible{color:var(--accent);text-decoration:underline}
+
+/* Playlist action controls now sit above the list, not beside the album art. */
+.owned-playlist-header .playlist-detail-hero{margin-bottom:20px}
+.playlist-draft-toolbar{position:sticky;top:92px;z-index:6;padding:12px 8px;margin-top:12px;background:var(--bg);border-block:1px solid var(--line)}
+.owned-playlist-header .playlist-draft-toolbar{position:static}
+.playlist-draft-toolbar .muted{margin-right:auto;order:-1}
+.playlist-duplicate-trigger{position:absolute;top:58px;left:calc(min(250px,60vw) + 12px);max-width:min(250px,calc(100vw - 325px));padding:0 12px;white-space:normal;line-height:1.2}
+.playlist-duplicate-panel{border:1px solid var(--line2);border-radius:13px;background:var(--panel);padding:16px;max-width:960px;margin:10px 0}
+.playlist-duplicate-panel[hidden]{display:none!important}
+.playlist-dup-title h3{margin:0}
+.playlist-dup-title p{margin:5px 0 12px}
+.playlist-dup-group{border-top:1px solid var(--line2);padding:12px 0;overflow-wrap:anywhere}
+.playlist-dup-group p{margin:5px 0 12px;font-size:12px}
+.playlist-dup-controls{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.playlist-dup-controls label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:12px;min-width:min(320px,100%)}
+.playlist-dup-controls select{padding:8px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--text);max-width:100%}
+@media(max-width:580px){.playlist-duplicate-trigger{position:static;display:block;max-width:100%;margin:8px 0 18px}.playlist-draft-toolbar{top:72px}.playlist-draft-toolbar .muted{flex-basis:100%}}
+
+/* Public HIVE Radio — virtual queue, never silently persisted. */
+.radio-page{width:100%;min-width:0;padding-bottom:26px}
+.radio-heading{display:flex;align-items:center;gap:24px;margin:4px 0 22px}
+.radio-logo{flex:0 0 110px;width:110px;height:110px;object-fit:contain;background:var(--panel);border-radius:16px;padding:12px}
+.radio-heading h1{font-size:clamp(24px,3vw,44px);margin:4px 0}
+.radio-heading p{margin:4px 0}
+.radio-builder{background:var(--panel);border:1px solid var(--line2);border-radius:18px;padding:20px;display:flex;flex-wrap:wrap;align-items:end;gap:15px;margin-bottom:22px}
+.radio-modes{display:flex;gap:7px;flex-wrap:wrap;flex:0 0 100%}
+.radio-mode{min-height:40px;border:1px solid var(--line2);border-radius:25px;background:transparent;color:var(--text);padding:0 16px;cursor:pointer}
+.radio-mode.on{background:var(--accent);border-color:var(--accent);color:#131211;font-weight:800}
+.radio-options{flex:1 1 300px;min-width:230px}
+.radio-field{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:650;color:var(--text);min-width:160px}
+.radio-field input,.radio-field select{border-radius:10px;background:var(--bg);border:1px solid var(--line2);color:var(--text);min-height:44px;padding:8px 12px;width:100%;max-width:100%}
+.radio-field[hidden]{display:none}
+.radio-count{flex:0 0 160px}
+.radio-hint{font-weight:400;margin:9px 0 0;font-size:12px}
+.radio-genres{border:0;padding:0;display:flex;gap:6px;flex-wrap:wrap;max-height:180px;overflow:auto;align-content:flex-start}
+.radio-genres legend{font-size:13px;font-weight:650;margin-bottom:8px}
+.radio-genres label{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line2);border-radius:18px;padding:7px 10px;font-size:12px;cursor:pointer}
+.radio-genres input{accent-color:var(--accent)}
+.radio-builder .msg{flex-basis:100%;margin:0;min-height:0}
+.radio-result-head{display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.radio-result-head h2{margin:0}
+.radio-result-head p{margin:4px 0 0}
+.radio-actions{display:flex;gap:8px;flex-wrap:wrap}
+.radio-output>.track-column-head{margin-top:10px}
+@media(max-width:700px){.radio-heading{gap:13px}.radio-logo{width:68px;height:68px;flex-basis:68px;padding:7px}.radio-builder{padding:14px}.radio-count{flex:1 1 140px}.radio-actions{width:100%}.radio-actions .btn{flex:1}}
+
+/* v18.0.6 · Radio builder polish: aligned control row, in-place genre chips,
+   and a compact artist listbox under the actual search field. */
+.radio-builder{align-items:flex-start}
+.radio-mode-row{display:flex;flex:0 0 100%;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+.radio-mode-row .radio-modes{flex:0 0 auto}
+.radio-selected-genres{display:flex;flex:1 1 240px;min-width:0;gap:6px;align-items:center;flex-wrap:wrap;max-height:92px;overflow-y:auto}
+.radio-selected-genres[hidden]{display:none}
+.radio-genre-chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:7px 10px;border:1px solid var(--accent);border-radius:20px;background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--text);font-size:12px;cursor:pointer}
+.radio-genre-chip span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.radio-chip-x{font-size:17px;font-weight:700;line-height:1;color:var(--accent)}
+.radio-genre-chip:hover{background:color-mix(in srgb,var(--accent) 23%,var(--panel))}
+.radio-builder .radio-generate{align-self:flex-start;margin-top:23px;white-space:nowrap}
+.radio-artist-picker{position:relative;min-width:0}
+.radio-artist-picker .radio-field{margin-bottom:7px}
+.radio-artist-picker input{display:block;width:100%;max-width:100%;min-height:44px;height:44px;padding:8px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line2);color:var(--text);font-size:13px}
+.radio-artist-suggestions{position:absolute;top:calc(100% + 5px);left:0;right:0;max-height:240px;overflow:auto;z-index:30;border:1px solid var(--line2);border-radius:12px;background:var(--panel);box-shadow:0 14px 32px #0008;padding:4px}
+.radio-artist-suggestions[hidden]{display:none}
+.radio-artist-option{display:block;width:100%;padding:11px 12px;text-align:left;background:transparent;border:0;border-radius:8px;color:var(--text);cursor:pointer;overflow-wrap:anywhere}
+.radio-artist-option:hover,.radio-artist-option[aria-selected="true"]{background:var(--accent);color:var(--bg)}
+@media(max-width:900px){.radio-options{flex:1 1 100%}.radio-count{flex:1 1 140px}.radio-custom{flex:1 1 140px}.radio-builder .radio-generate{margin-top:23px}}
+@media(max-width:540px){.radio-selected-genres{flex-basis:100%}.radio-builder .radio-generate{margin-top:0}.radio-builder .radio-field.radio-count{flex:1 1 100%}.radio-builder .radio-custom{flex:1 1 100%}}
+
+@media(min-width:901px){.radio-builder .radio-count{flex-basis:185px}}
+
+/* v18.0.7 genre paging: compact pill buttons, no vertical scroller. */
+.radio-genres{display:block;overflow:visible;max-height:none;width:100%;margin:0;min-width:0}
+.radio-genre-page{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;min-height:128px;overscroll-behavior:contain}
+.radio-genres .radio-genre-pill{display:inline-flex;position:relative;align-items:center;justify-content:center;gap:0;min-height:32px;padding:6px 10px;line-height:1.15;font-size:12px;border-radius:18px;white-space:normal;text-align:center;margin:0}
+.radio-genre-pill input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;margin:0}
+.radio-genre-pill.selected{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:700}
+.radio-genre-pill:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.radio-genre-pages{display:flex;justify-content:center;align-items:center;gap:8px;min-height:30px;margin-top:8px;flex-wrap:wrap}
+.radio-genre-dot{width:11px;height:11px;border-radius:50%;background:var(--line2);border:0;padding:0;cursor:pointer}
+.radio-genre-dot.on{background:var(--accent);outline:1px solid var(--accent)}
+.radio-genre-dot:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#uql a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+
+/* v18.0.7: one heart and a compact row of five rateable stars. */
+#bl,#bd{display:none!important}
+.rating-stars{display:inline-flex;align-items:center;gap:1px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.rate-star{background:none;border:0;padding:0 1px;min-width:21px;min-height:28px;color:var(--muted);font-size:23px;line-height:1;cursor:pointer}
+.rate-star.filled{color:#ffd143}
+.rate-star:hover,.rate-star:focus-visible{color:var(--accent);outline-offset:2px}
+.rating-avg{font-size:11px;color:var(--muted);margin-left:3px}
+.player-star-wrap{display:inline-flex;align-items:center}
+@media(max-width:600px){.rate-star{min-width:18px;font-size:20px}}
+
+/* v18.0.7 grouped admin telemetry / metadata controls */
+.metadata-subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0;border-bottom:1px solid var(--line2);padding-bottom:14px}
+.metadata-subtabs .btn[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:700}
+.metadata-subpane[hidden]{display:none!important}
+.metadata-subpane>.card{margin-bottom:16px}
+.metadata-subpane>button{margin:12px 6px 12px 0}
+/* v18.0.7 — playlist request review without modifying music files */
+.req-missing{max-height:340px;overflow-y:auto;padding:8px 10px 8px 18px}
+.req-missing li{padding:10px 4px;border-bottom:1px solid var(--line, #36332f)}
+.req-miss-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.req-miss-header>span{flex:1;min-width:160px}
+.req-match-results{padding:5px 0 0 10px}
+.req-match-search{display:flex;gap:8px;margin:8px 0;align-items:center;flex-wrap:wrap}
+.req-match-search input{min-width:175px;max-width:440px;flex:1}
+.req-candidate{display:flex;align-items:center;gap:8px;min-height:39px;margin:4px 0;padding:4px 6px;border-radius:8px;background:var(--card, #211f1d)}
+.req-candidate span{flex:1}.req-candidate small{display:block;opacity:.7;margin-top:2px}
+.req-reject,.req-accept{background:none;border:1px solid #59544e;border-radius:7px;cursor:pointer;min-width:34px;min-height:32px;font-size:17px}
+.req-reject:hover{border-color:#e46565;background:#63222255}.req-accept:hover{border-color:#a2d450;background:#43582255}
+.request-manual-add{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.request-manual-add label{font-size:13px}.request-manual-add input{min-width:130px;flex:1;max-width:280px}
+.request-skipped{margin:8px 0}.request-skipped>div{padding:4px 0}
+.metadata-global-footer{padding-top:16px;border-top:1px solid var(--line,#383632);margin-top:18px}
+
+/* v18.0.8: star icon is reserved for the Most starred navigation, not a sixth voting star. */
+.nav-item[href="#stars"] .nav-icon{object-fit:contain}
+
+/* v18.1.0 — local server announcements (same visual language as player cards) */
+.server-announcements{position:fixed;left:clamp(12px,16vw,270px);bottom:calc(var(--ph,76px) + 16px);z-index:5000;max-width:min(430px,calc(100vw - 24px));pointer-events:none}
+.wasp-announcement{--announcement-opacity:.87;--announcement-accent:var(--accent);pointer-events:auto;
+  background:rgba(27,25,23,var(--announcement-opacity));backdrop-filter:blur(8px);
+  border:1px solid var(--line);border-left:4px solid var(--announcement-accent);border-radius:10px;
+  padding:12px 14px;box-shadow:0 8px 30px #0008;color:var(--text);max-width:100%;min-width:250px;overflow-wrap:anywhere}
+.wasp-announcement[data-severity="maintenance"]{--announcement-accent:#e4a15e}
+.wasp-announcement[data-severity="warning"]{--announcement-accent:#e4b75b}
+.wasp-announcement[data-severity="critical"]{--announcement-accent:#ef7777}
+.wasp-announcement[data-severity="upload"]{--announcement-accent:#79c9c4}
+.wasp-announcement[data-severity="update"]{--announcement-accent:var(--accent)}
+.announcement-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:7px;color:var(--announcement-accent);font-size:14px}
+.announcement-heading strong{flex:1}.announcement-body{white-space:pre-wrap;font-size:13px;line-height:1.5;padding-top:9px}
+.announcement-close{border:0;background:transparent;color:var(--text);font-size:23px;line-height:18px;cursor:pointer;flex:none;padding:0 3px}
+.announcement-close:hover,.announcement-close:focus-visible{color:var(--announcement-accent)}
+.announcement-template-list{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.announcement-editor{display:flex;flex-direction:column;gap:8px;max-width:760px}
+.announcement-editor input:not([type="range"]),.announcement-editor textarea{width:100%;max-width:100%}
+.announcement-options{gap:24px;align-items:flex-end;flex-wrap:wrap;margin:8px 0}
+.announcement-options label{display:flex;flex-direction:column;gap:6px;min-width:150px}
+.announcement-options output{font-size:12px;color:var(--muted)}
+.announcement-preview-area{padding:16px;border:1px dashed var(--line);border-radius:12px;background:#151412}
+.announcement-preview-area .wasp-announcement{max-width:430px}
+.announcement-history-item{border-top:1px solid var(--line);padding:12px 0}
+.announcement-history-item strong,.announcement-history-item small{display:block}
+.announcement-history-item small{color:var(--muted);padding-top:3px}
+.announcement-history-item p{white-space:pre-wrap;margin:8px 0 0;font-size:13px}
+.telemetry-peer-choices{display:flex;flex-direction:column;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px}
+.telemetry-peer-choice{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
+.telemetry-peer-choice:last-child{border-bottom:0}
+.telemetry-peer-details{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.telemetry-peer-details small{color:var(--muted);font-size:11px}
+.telemetry-peer-choice input{margin-top:5px;accent-color:var(--accent)}
+@media(max-width:700px){.server-announcements{left:12px;bottom:calc(var(--ph,76px) + 12px)}.announcement-options{flex-direction:column;align-items:stretch}}
+
+.announcement-editor textarea{background:var(--panel);border:1px solid var(--line2);border-radius:12px;min-height:120px;padding:12px;color:var(--text);font:inherit;resize:vertical}
+.announcement-editor select{background:var(--panel);color:var(--text);border:1px solid var(--line2);padding:8px;border-radius:10px}
+.announcement-editor input[type=range]{accent-color:var(--accent)}
+
+/* v18.1.1: quiet opt-out for public announcement ding */
+.announcement-sound{background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:15px;padding:0 3px;line-height:18px;flex:none}
+.announcement-sound:hover,.announcement-sound:focus-visible{color:var(--accent)}
+
+/* v18.1.2 — compact administrator statistics, operations, logs */
+.users-summary{overflow:visible}
+.users-summary .users-fitted{width:100%;min-width:0;overflow:visible}
+.users-summary .users-fitted table{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:12px}
+.users-summary .users-fitted th{white-space:normal;padding:8px 5px;vertical-align:bottom}
+.users-summary .users-fitted td{padding:10px 5px;min-width:0;overflow-wrap:anywhere;vertical-align:middle}
+.users-summary .users-fitted th:first-child{width:17%}
+.users-summary .users-fitted th:nth-child(2){width:13%}
+.users-summary .users-fitted th:nth-child(3){width:14%}
+.users-summary .users-fitted th:nth-child(4){width:13%}
+.users-summary .users-fitted th:nth-child(5){width:14%}
+.users-summary .users-fitted th:nth-child(6){width:14%}
+.users-summary .users-fitted th:nth-child(7){width:15%}
+.users-summary .users-fitted .users-sort{white-space:normal;text-align:left;line-height:1.25;padding:3px 0;font-size:11px}
+.users-summary .users-fitted .users-sort-indicator{font-size:9px;margin-left:2px}
+.users-summary .users-fitted .users-name{white-space:normal;overflow-wrap:anywhere}
+.users-summary .users-fitted .users-subhead{font-size:10px;font-weight:500;color:var(--muted)}
+.users-summary .users-fitted .users-small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.users-summary .users-fitted [data-delete-user]{font-size:11px;min-height:30px;padding:3px 7px}
+.users-summary .users-fitted label.check{gap:3px;white-space:normal;font-size:11px}
+.users-summary .users-fitted time{font-size:11px}
+.ops-item{padding:13px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.ops-item small{display:block;color:var(--muted);margin-top:4px}
+.ops-item p{margin:5px 0}
+.ops-item progress{width:100%;accent-color:var(--accent);height:8px}
+.ops-state{font-size:11px;color:var(--muted);text-transform:capitalize;border:1px solid var(--line2);padding:3px 8px;border-radius:999px}
+.ops-state[data-state=running],.ops-state[data-state=complete]{color:var(--accent)}
+.ops-state[data-state=error],.ops-state[data-state=interrupted]{color:var(--danger)}
+.ops-toolbar{margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.ops-log-list{display:flex;flex-direction:column}
+.ops-log{display:grid;grid-template-columns:minmax(135px,1fr) minmax(80px,.6fr) minmax(175px,2fr) auto;gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line);font-size:12px}
+.ops-log code{overflow-wrap:anywhere;white-space:normal}
+.ops-log time,.ops-log span{color:var(--muted)}
+.ops-ok{color:var(--accent)}.ops-error{color:var(--danger)}
+@media(max-width:800px){
+ .users-summary .users-fitted table,.users-summary .users-fitted tbody{display:block;width:100%}
+ .users-summary .users-fitted thead{display:none}
+ .users-summary .users-fitted tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;border-bottom:1px solid var(--line);padding:12px 0}
+ .users-summary .users-fitted td{display:block;padding:3px 0!important;width:auto!important}
+ .users-summary .users-fitted td::before{content:attr(data-label);display:block;font-size:10px;color:var(--muted);margin-bottom:4px}
+ .users-summary .users-fitted td:first-child{grid-column:1/-1}
+ .ops-log{grid-template-columns:minmax(0,1fr) auto;gap:5px 12px}
+ .ops-log code{grid-column:1/-1}
+}
+
+/* v18.1.3 — admin-only GitHub release channels */
+.release-channel-options{display:flex;flex-wrap:wrap;gap:12px;border:0;margin:12px 0;padding:0}
+.release-channel-options legend{margin-bottom:8px}
+.release-channel-choice{display:flex;align-items:center;gap:12px;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;cursor:pointer;min-width:190px;background:var(--panel)}
+.release-channel-choice:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.release-channel-choice input{accent-color:var(--accent)}
+.release-channel-choice span{display:flex;flex-direction:column;gap:4px}
+.release-channel-choice small{color:var(--muted)}
+.release-check-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:18px 0;max-width:760px}
+.release-check-details>div{display:flex;min-width:0;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+.release-check-details a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.release-update-result{border:1px solid var(--line2);border-radius:12px;padding:12px 14px;max-width:760px;overflow-wrap:anywhere}
+.admin-release-alert{margin:14px 8px 4px;padding:11px 12px;border-radius:10px;border:1px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel));font-size:12px;line-height:1.4}
+.admin-release-alert strong{font-size:12px}
+.admin-release-alert p{margin:8px 0;line-height:1.45}
+.admin-release-alert a{color:var(--accent);font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.admin-release-channel{background:var(--accent);color:#121212;border-radius:30px;padding:3px 7px;font-weight:750;font-size:10px}
+.admin-release-dismiss{background:none;border:0;color:var(--muted);font:inherit;cursor:pointer;padding:0}
+.admin-release-dismiss:hover{color:var(--text)}
+@media(max-width:640px){.release-check-details{grid-template-columns:1fr}.release-channel-options{flex-direction:column}}
+/* WASP v18.1.5 — manual metadata bank review */
+.metadata-bank-panel { padding-bottom:14px }
+.metadata-bank-item { border:1px solid var(--border, #35342e); border-radius:12px; margin:10px 0; padding:14px; background:rgba(255,255,255,.02) }
+.metadata-bank-item p { line-height:1.6; overflow-wrap:anywhere }
+.metadata-bank-item input[type=text] { width:100%; min-height:36px }
+.metadata-source-list { margin:10px 0; max-height:270px; overflow:auto }
+.metadata-source-list .metadata-check { overflow-wrap:anywhere }
+#pcScanProgress, #metadataBankProgress { accent-color:#bbef6d }
+@media(max-width:650px) { #pcMetadataSourcePanel .form { flex-wrap:wrap } #pcMetadataSourcePanel .form input { width:100% } }
+
+/* v18.1.5a: explicit, selectable metadata source cards */
+.metadata-source-header {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.metadata-source-list {border:1px solid var(--line2);border-radius:12px;padding:8px;min-height:54px;max-width:100%;overflow-x:hidden}
+.metadata-source-list > p {padding:8px 10px;margin:0;line-height:1.5}
+.metadata-bank-source-choice {display:flex;align-items:center;gap:14px;padding:13px 14px;border-radius:9px;cursor:pointer;overflow-wrap:anywhere}
+.metadata-bank-source-choice+.metadata-bank-source-choice {border-top:1px solid var(--line2);border-radius:0}
+.metadata-bank-source-choice input {flex-shrink:0;accent-color:var(--accent)}
+.metadata-bank-source-choice span {display:flex;flex-direction:column;gap:4px;min-width:0}
+.metadata-bank-source-choice small {color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+@media(max-width:650px) {.metadata-source-header button {font-size:12px} .metadata-bank-source-choice{padding:12px 8px}}
+
+/* v18.1.5c — shared candidate search for local song requests and playlist entries */
+.reqdetail .req-match-entry{padding:8px 4px;border-top:1px solid var(--line,#35332f)}
+.req-match-results .muted{font-size:12px;line-height:1.5}
+@media(max-width:640px){.req-miss-header>span{flex-basis:100%}.req-match-search input{min-width:160px}}
+
+/* v18.1.5d: choose a saved playlist cover from one of its own tracks. */
+.playlist-cover-choice-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.playlist-cover-track-picker{margin-top:12px;display:flex;flex-direction:column;gap:9px}
+.playlist-cover-track-picker.hidden{display:none!important}
+.playlist-cover-track-picker label{font-size:12px;font-weight:600;color:var(--muted)}
+.playlist-cover-track-picker input[type=search]{width:100%;min-width:0;border:1px solid var(--line2);border-radius:9px;padding:10px 12px;color:var(--text);background:var(--bg);box-sizing:border-box}
+.playlist-cover-track-choices{max-height:240px;overflow-y:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.playlist-cover-track-option{display:flex;align-items:center;gap:8px;min-width:0;min-height:59px;border:1px solid var(--line2);border-radius:10px;text-align:left;padding:5px;color:var(--text);background:var(--bg);cursor:pointer}
+.playlist-cover-track-option img{width:45px;height:45px;object-fit:cover;flex:none;border-radius:6px;background:var(--panel)}
+.playlist-cover-track-option span{min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:3px}
+.playlist-cover-track-option b,.playlist-cover-track-option small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.playlist-cover-track-option small{color:var(--muted)}
+.playlist-cover-track-option.selected,.playlist-cover-track-option:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.playlist-edit-preview>img{width:100%;height:100%;object-fit:cover}
+@media(max-width:420px){.playlist-cover-track-choices{grid-template-columns:1fr}}
+
+/* v18.1.5e: progressive artist listing; accessible fallback for browsers without IntersectionObserver. */
+.artist-more-holder{display:flex;justify-content:center;padding:26px 12px 38px}
+.artist-more{min-width:180px}
+
+/* v18.2.0 — HIVE artist profile & discography */
+.artist-hero-banner{height:clamp(220px,31vw,380px);position:relative;overflow:hidden;border-radius:18px;background:linear-gradient(135deg,var(--panel),#151615 65%,#090a08);display:flex;align-items:end;margin:12px 0 0}
+.artist-hero-banner>img{position:absolute;width:100%;height:100%;object-fit:cover;object-position:center 40%;opacity:.45;filter:saturate(.88)}
+.artist-hero-gradient{position:absolute;inset:0;background:linear-gradient(0deg,rgba(7,8,7,.93),rgba(7,8,7,.1) 85%),linear-gradient(90deg,rgba(5,6,5,.56),transparent 72%)}
+.artist-banner-content{position:relative;z-index:1;padding:clamp(22px,3vw,44px);min-width:0}
+.artist-banner-content h1{font-size:clamp(38px,7vw,86px);line-height:1.08;letter-spacing:-.045em;margin:10px 0 12px;overflow-wrap:anywhere}
+.artist-banner-content h1 .source-icons svg{width:22px;height:22px}
+.artist-banner-content>span:last-child{font-size:14px;color:var(--text)}
+.artist-badge{border:1px solid var(--line2);border-radius:18px;padding:5px 12px;background:rgba(0,0,0,.6);font-size:12px;font-weight:750;color:var(--accent)}
+.artist-hero-actions{display:flex;align-items:center;gap:14px;padding:18px 4px}
+.artist-popular,.artist-discography,.artist-featured,.artist-about{margin:22px 0 34px}
+.artist-section-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 14px}
+.artist-section-head h2,.artist-about>h2{margin:0;font-size:23px;letter-spacing:-.015em}
+.artist-section-head .muted{font-size:12px}
+.artist-popular-row{display:flex;align-items:center;gap:12px;min-width:0;border-radius:8px}
+.artist-popular-row:hover{background:var(--panel)}
+.artist-popular-row .row{flex:1;min-width:0;background:transparent}
+.artist-popular-count{width:115px;text-align:right;color:var(--muted);font-size:12px;flex:none}
+.artist-popular-more{margin-top:12px}
+.artist-discography-count{color:var(--muted);font-size:12px}
+.artist-discography-all{color:var(--muted);text-decoration:none;font-size:13px;font-weight:650}
+.artist-discography-all:hover{color:var(--accent)}
+.artist-discography-controls{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin-bottom:14px}
+.artist-discography-tabs,.artist-discography-options,.artist-view-toggle{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.artist-discography-options>label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.artist-discography-options select{color:var(--text);background:var(--panel);border:1px solid var(--line2);padding:8px;border-radius:10px;max-width:150px}
+.artist-releases.grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:16px 10px}
+.artist-release-tile{background:transparent;border:1px solid transparent;cursor:pointer;font:inherit;text-align:left}
+.artist-release-tile.selected,.artist-release-tile:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.artist-release-tile .art{border-radius:10px}
+.artist-release-tile .muted{display:block;font-size:12px;margin-top:6px}
+.artist-release-list{display:flex;flex-direction:column;gap:16px}
+.artist-release-list-row{border:1px solid var(--line2);border-radius:14px;padding:16px;background:var(--panel)}
+.artist-release-list-head{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.artist-release-list-head>.art{width:100px;height:100px;flex:none}
+.artist-release-list-info{min-width:0;display:grid;gap:6px}
+.artist-release-list-info>strong{font-size:19px;overflow-wrap:anywhere}
+.artist-release-list-info small{display:block}
+.artist-release-songs .row{margin:0}
+.artist-release-expanded{border:1px solid var(--line2);border-radius:14px;margin-top:18px;padding:14px;background:var(--panel)}
+.artist-release-expanded>h3{margin:0 0 12px}
+.artist-release-expanded>h3>.muted{font-size:13px;font-weight:normal}
+.artist-release-expanded>.pill{margin-bottom:12px}
+.artist-featured .grid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:15px 9px}
+.artist-about{border-top:1px solid var(--line2);padding-top:22px}
+@media (max-width:640px){
+ .artist-hero-banner{height:230px;border-radius:12px}
+ .artist-banner-content{padding:22px}
+ .artist-banner-content h1{font-size:40px}
+ .artist-popular-count{width:78px;font-size:10px}
+ .artist-popular-row .row{grid-template-columns:30px minmax(0,1fr) 42px}
+ .artist-discography-controls{display:block}
+ .artist-discography-options{margin-top:12px}
+ .artist-releases.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .artist-release-list-head>.art{width:72px;height:72px}
+}
+
+/* v18.2.1: Artist biography, complete lineup and similar artists in hero. */
+.artist-hero-expanded{height:auto;min-height:340px;align-items:stretch;isolation:isolate}
+.artist-hero-expanded>.artist-hero-photo{inset:0;z-index:-2;object-position:center 35%;height:100%;cursor:zoom-in}
+.artist-hero-expanded>.artist-hero-gradient{z-index:-1}
+.artist-hero-expanded .artist-banner-content{width:100%;box-sizing:border-box;min-height:340px;display:flex;flex-direction:column;align-items:flex-start;justify-content:end;padding-top:70px}
+.artist-hero-expanded .artist-banner-counts{display:block;font-size:14px;line-height:1.6}
+.artist-image-expand{position:absolute;z-index:3;right:18px;top:17px;width:42px;height:42px;display:grid;place-items:center;border:1px solid #ffffff66;border-radius:50%;background:#05050599;color:white;cursor:zoom-in;font-size:23px}
+.artist-image-expand:hover,.artist-image-expand:focus-visible{outline:2px solid var(--accent)}
+.artist-hero-details{width:100%;max-width:100%;margin-top:15px;min-width:0}
+.artist-hero-details .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.artist-hero-details .tab{background:#131313b8;border:1px solid #ffffff3d;border-radius:30px;padding:9px 16px;min-height:35px;color:white;cursor:pointer}
+.artist-hero-details .tab[aria-pressed=true]{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+.artist-hero-details .apanel{margin:0;max-width:100%;min-height:45px;padding:12px 14px;border:1px solid #ffffff2a;border-radius:14px;background:rgba(13,14,13,.73);backdrop-filter:blur(7px)}
+.artist-hero-details .apanel>.bio{max-width:82ch;line-height:1.55;white-space:normal}
+.artist-hero-lineup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;width:100%;box-sizing:border-box}
+.artist-hero-lineup>.simtile{width:auto;min-width:0;max-width:100%;box-sizing:border-box;display:flex;flex-direction:row;align-items:center;gap:10px;padding:8px;background:#090a0975;border-radius:9px;text-align:left}
+.artist-hero-lineup>.simtile .art{flex:none;width:58px;height:58px;font-size:20px}
+.artist-hero-lineup>.simtile b{overflow-wrap:anywhere;max-width:100%}
+.artist-hero-lineup>.simtile .muted{font-size:12px}
+.artist-hero-credit{font-size:11px;margin:9px 2px 0;color:#ddd}
+.artist-hero-similar{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;width:100%}
+.artist-hero-similar .simtile{width:clamp(100px,10vw,132px);max-width:100%;box-sizing:border-box;background:#08090855}
+.artist-hero-similar .simtile .art{width:66px;height:66px;font-size:20px}
+.artist-hero-similar .artist-similar-more{border:1px dashed #ffffff77}
+.artist-inline-link{display:inline;color:var(--accent);text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;cursor:pointer;font-weight:550}
+.artist-inline-link:hover,.artist-inline-link:focus-visible{text-decoration-color:currentColor;outline-color:var(--accent)}
+.artist-separator{color:var(--muted)}
+.artist-image-dialog{max-width:min(93vw,1150px);max-height:91vh;border:1px solid #ffffff55;background:#0b0b0b;padding:0;border-radius:16px;color:white;box-shadow:0 20px 100px #000b;overflow:visible}
+.artist-image-dialog::backdrop{background:rgba(0,0,0,.85)}
+.artist-picture-frame{position:relative;line-height:0}
+.artist-picture-frame>img{display:block;width:auto;max-width:93vw;max-height:89vh;height:auto;object-fit:contain;border-radius:16px}
+.artist-picture-close{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:#000b;color:white;border:1px solid #fff9;font-size:30px;cursor:pointer;line-height:1;z-index:2}
+@media(max-width:640px){.artist-hero-expanded{min-height:310px;height:auto}.artist-hero-expanded .artist-banner-content{min-height:310px;padding:72px 14px 16px}.artist-hero-expanded .artist-banner-content h1{font-size:clamp(32px,8vw,48px)}.artist-hero-lineup{grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:8px}.artist-hero-lineup>.simtile .art{width:42px;height:42px}.artist-hero-details .apanel{padding:9px}.artist-hero-similar{gap:5px}.artist-hero-similar .simtile{width:calc(50% - 4px)}.artist-hero-similar .simtile .art{width:55px;height:55px}}
+
+/* v18.2.1 Spotify-guided collection assembly (administrator only). */
+.spotify-collection-tools{margin:14px 0 18px;border:1px solid var(--line2);border-radius:14px;padding:17px;min-width:0}
+.spotify-collection-tools h2{font-size:17px;margin:0 0 8px}
+.spotify-collection-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:8px;margin:10px 0}
+.spotify-result{border:1px solid var(--line2);border-radius:10px;display:flex;gap:11px;text-align:left;padding:9px;background:var(--panel);color:var(--text);cursor:pointer;min-width:0}
+.spotify-result:hover,.spotify-result:focus-visible{outline:2px solid var(--accent)}
+.spotify-result-art,.spotify-result-art img{width:55px;height:55px;border-radius:7px;object-fit:cover;flex:none}
+.spotify-result span:last-child{display:flex;min-width:0;flex-direction:column;gap:4px}
+.spotify-result b,.spotify-result small{white-space:normal;overflow-wrap:anywhere}
+.spotify-collection-summary{display:flex;flex-direction:column;gap:5px;padding:10px 0}
+.spotify-collection-summary a{color:var(--accent)}
+.spotify-collection-manifest{max-height:480px;overflow:auto;border:1px solid var(--line2);border-radius:12px}
+.spotify-manifest-row{padding:12px;border-bottom:1px solid var(--line2);min-width:0}
+.spotify-manifest-row:last-child{border-bottom:0}
+.spotify-manifest-title{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.spotify-manifest-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.spotify-manifest-actions select{min-width:140px;max-width:300px;flex:1;background:var(--panel);color:var(--text);border:1px solid var(--line2);padding:8px;border-radius:7px}
+.spotify-manifest-actions button{font-size:12px;min-height:36px}
+.spotify-source-success{color:var(--accent)}
+@media(max-width:500px){.spotify-manifest-actions>*{width:100%;max-width:100%!important}}
+
+/* Keep the background artist photo visible below the expandable info panel. */
+.artist-hero-expanded>.artist-hero-photo{z-index:0}
+.artist-hero-expanded>.artist-hero-gradient{z-index:1}
+.artist-hero-expanded .artist-banner-content{z-index:2}
+.spotify-manifest-actions .spotify-existing-search{min-width:180px;flex:1;max-width:300px;color:var(--text);background:var(--panel);border:1px solid var(--line2);padding:9px;border-radius:7px}
+/* Artist Popular rows must not overlap the right-side play-count column. */
+@media(max-width:1100px){
+ .artist-popular-row .row.track-detail-row{grid-template-columns:30px minmax(0,1fr) 52px!important;gap:7px;min-width:0}
+ .artist-popular-row .row.track-detail-row .al,.artist-popular-row .row.track-detail-row .row-artists,.artist-popular-row .row.track-detail-row .row-year,.artist-popular-row .row.track-detail-row .row-genre{display:none}
+ .artist-popular-row .row.track-detail-row .compact-artist{display:block;white-space:normal;overflow:visible;max-width:100%;line-height:1.35}
+ .artist-popular-row .row.track-detail-row .t{min-width:0;white-space:normal}
+ .artist-popular-row .artist-popular-count{width:74px;max-width:74px;text-align:right}
+}
+
+/* The overlay is visual only: clicks on uncovered hero photo open the full picture. */
+.artist-hero-expanded>.artist-hero-gradient{pointer-events:none}
+
+.spotify-attach-history summary{cursor:pointer;color:var(--text);font-weight:600;margin-bottom:9px}
+.spotify-attach-entry{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--line2);border-radius:9px;padding:9px 12px;margin-bottom:7px}
+.spotify-attach-entry small{display:block;margin-top:4px;overflow-wrap:anywhere}
+@media(max-width:500px){.spotify-attach-entry{flex-direction:column;align-items:stretch}}
+/* Let uncovered photographic areas be clicked without obstructing tabs or bio links. */
+.artist-hero-expanded .artist-banner-content{pointer-events:none}
+.artist-hero-expanded .artist-banner-content>*{pointer-events:auto}
+
+/* v18.2.2 artist header refinement: no redundant expand/close glyphs. */
+.artist-hero-expanded .artist-banner-counts{display:inline-flex;align-items:center;gap:11px;flex-wrap:wrap;color:var(--text);font-weight:600}
+.artist-hero-expanded .artist-banner-counts .source-icons{display:inline-flex;flex:none;align-items:center;gap:5px;vertical-align:middle}
+.artist-hero-expanded .artist-banner-counts .source-icons svg{width:15px;height:15px}
+.artist-hero-expanded .artist-banner-content h1{display:block}
+.artist-hero-expanded .artist-hero-photo:focus-visible{outline:3px solid var(--accent);outline-offset:-4px}
+.artist-hero-details .apanel{background:rgba(19,22,20,.91);border:1px solid rgba(205,230,200,.30);box-shadow:0 4px 30px rgba(0,0,0,.22)}
+.artist-hero-lineup>.simtile,.artist-hero-similar>.simtile{background:rgba(38,43,40,.88);border:1px solid rgba(210,235,207,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 3px 13px rgba(0,0,0,.20)}
+.artist-hero-lineup>.simtile:hover,.artist-hero-similar>.simtile:hover{background:rgba(50,58,48,.94);border-color:var(--accent)}
+.artist-picture-frame>img{border-radius:16px}
+.artist-hero-expanded .artist-hero-photo{cursor:zoom-in}
+
+/* v18.2.2: album-request-style dropdown and explicit assembly review */
+.spotify-collection-results{display:flex;flex-direction:column;max-height:365px;overflow-y:auto;gap:0;margin:5px 0;max-width:760px;border-radius:12px}
+.spotify-collection-results:empty{display:none}
+.spotify-collection-results .spotify-result{width:100%;border-radius:0;border-bottom:1px solid var(--line2);background:var(--panel);min-height:62px}
+.spotify-collection-results .spotify-result:hover,.spotify-collection-results .spotify-result:focus-visible{background:var(--panel2,var(--panel));outline:2px solid var(--accent);outline-offset:-2px}
+.spotify-draft-state{padding:10px 12px;border:1px solid var(--line2);border-radius:10px;color:var(--accent);font-size:13px;background:rgba(167,218,92,.06)}
+.spotify-unassigned-list{display:grid;gap:8px;padding:12px 0}
+.spotify-unassigned-item{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+.spotify-unassigned-item>span{overflow-wrap:anywhere;flex:1;min-width:175px}
+.spotify-unassigned-item select{max-width:290px;background:var(--panel);color:var(--text);border:1px solid var(--line2);border-radius:8px;padding:8px}
+.spotify-matched-badge{color:var(--accent);font-weight:650;font-size:12px}
+.spotify-draft-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line2);border-radius:8px;padding:10px;margin:6px 0;flex-wrap:wrap}
+.spotify-draft-history-row>span{min-width:160px;flex:1;overflow-wrap:anywhere}
+@media(max-width:560px){.spotify-unassigned-item{align-items:stretch}.spotify-unassigned-item select{width:100%;max-width:none}}
+
+/* v18.2.2b: album hearts and five-star ratings use existing WASP controls. */
+.album-page-actions,.artist-release-buttons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.album-page-actions .form{margin:0!important;display:inline-flex;align-items:center;flex-wrap:wrap}
+.album-rating,.album-rating .rcircles{display:inline-flex;align-items:center;gap:9px;margin:0}
+.album-rating .rating-stars{margin:0}
+.album-rating .rcircles .rc{display:inline-flex;align-items:center;gap:5px}
+.artist-release-expanded>.artist-release-buttons{margin-bottom:12px}
+.album-title-link{color:inherit;text-decoration:none}.album-title-link:hover,.album-title-link:focus-visible{text-decoration:underline;text-decoration-color:var(--accent,#c8f169)}
+#uql a{color:inherit;text-decoration:none;border-bottom:1px dotted var(--accent,#c8f169)}#uql a:hover{text-decoration:underline}
+@media(max-width:600px){.album-page-actions,.artist-release-buttons{gap:8px}.album-rating .rating-stars{flex-wrap:nowrap}}
+
+/* v18.3 — Recreate collections and opt-in RSS, isolated from the player */
+.spotify-collection-tools {max-width:none}
+.recreate-manifest-row {border:1px solid var(--line,#343434);border-radius:12px;padding:12px;margin:9px 0;background:#1a1a1a;display:grid;grid-template-columns:minmax(180px,1fr) minmax(250px,2fr);gap:12px;align-items:center}
+.recreate-manifest-row .muted {display:block;margin-top:5px;font-size:12px}
+.recreate-manifest-actions {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.recreate-manifest-actions input {min-width:140px;flex:1}
+.recreate-manifest-actions select {min-width:150px;max-width:340px}
+.recreate-manifest-row.is-matched {border-color:#44633b}
+.recreate-source-badge {display:inline-block;padding:3px 8px;border-radius:999px;background:#283721;color:#c5f477;font-size:11px}
+.spotify-draft-history-row {flex-wrap:wrap}
+.rss-settings-grid,.rss-editor-grid {display:grid;grid-template-columns:minmax(280px,1fr) minmax(340px,1.3fr);gap:22px}
+.rss-toggle-label {display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}
+.rss-toggle-label input {accent-color:#c6ef6b;width:19px;height:19px}
+.rss-alignment {display:flex;gap:8px;flex-wrap:wrap}
+.rss-alignment .tab[aria-pressed="true"] {background:#c4f06a!important;color:#111!important;border-color:#c4f06a!important}
+.rss-layout-preview,.rss-content-preview {min-height:110px;background:#131313;border:1px solid #444;border-radius:12px;padding:14px;overflow:hidden}
+.rss-tab-bar {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rss-tab-bar[data-position="center"]{justify-content:center}
+.rss-tab-bar[data-position="right"]{justify-content:flex-end;flex-direction:row-reverse}
+.rss-tab-button {padding:7px 15px;border:1px solid #515151;border-radius:999px;background:#1d1d1d;color:#ececec;cursor:pointer}
+.rss-tab-button[aria-selected="true"]{background:#c4f06a;border-color:#c4f06a;color:#111;font-weight:700}
+.rss-admin-tab {border:1px solid #383838;border-radius:12px;margin-bottom:9px;padding:12px;background:#191919}
+.rss-admin-tab.is-selected{border-color:#b9df63}
+.rss-admin-tab-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.rss-admin-tab label{display:block;color:#bababa;font-size:12px;margin:8px 0 4px}
+.rss-admin-tab input,.rss-admin-tab textarea{width:100%;box-sizing:border-box}
+.rss-admin-tab textarea{min-height:105px;resize:vertical}
+/* v18.3.0b: seamless RSS section; article surfaces appear only on interaction. */
+.rss-heading-label{display:block;font-size:14px;font-weight:650;margin:16px 0 7px}
+#rssHeading{display:block;box-sizing:border-box;width:min(100%,620px);max-width:100%;background:#161616;color:var(--text,#f4f4f4);border:1px solid #424242;border-radius:12px;padding:12px 16px;font:inherit}
+.rss-custom-heading{font-size:20px;line-height:1.3;margin:0 0 12px;font-weight:750;color:inherit}
+.rss-home-block{margin:26px 0 5px;background:transparent;border:0;border-radius:0;padding:0;width:100%;box-sizing:border-box;min-width:0}
+.rss-home-toolbar{display:flex;align-items:center;gap:12px;margin-bottom:9px}
+.rss-home-toolbar .rss-custom-heading{margin:0}
+.rss-home-spacer{flex:1}
+.rss-refresh-button{background:#202020;border:1px solid #424242;border-radius:999px;padding:8px 14px;color:#ddd;cursor:pointer;font-weight:600;font:inherit;white-space:nowrap}
+.rss-refresh-button:hover{border-color:#b8e86c;color:#c8ef7e}
+.rss-refresh-button:disabled{opacity:.45;cursor:default}
+.rss-home-body{min-height:75px}
+.rss-feed-status{font-size:11px;margin:10px 0 0}
+.rss-feed-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;align-items:stretch}
+.rss-feed-item{min-width:0;display:flex;flex-direction:column;background:transparent;border:1px solid transparent;border-radius:13px;overflow:hidden;min-height:210px;transition:background-color .15s ease,border-color .15s ease}
+.rss-feed-item:hover,.rss-feed-item:focus-within{background:#202020;border-color:#505050}
+.rss-feed-media{height:auto;aspect-ratio:16/10;overflow:hidden;background:transparent;display:flex;align-items:center;justify-content:center;position:relative}
+.rss-feed-media img{width:100%;height:100%;object-fit:cover;display:block}
+.rss-card-placeholder{font-size:44px;opacity:.3;color:#ddd}
+.rss-feed-info{padding:13px 14px 17px;min-width:0;flex:1}
+.rss-feed-item a{color:#f3f3f3;font-weight:730;text-decoration:none;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.rss-feed-item a:hover{text-decoration:underline;color:#c6ef6b}
+.rss-feed-item .rss-feed-date{display:block;font-size:11px;color:#a3a3a3;margin-top:7px}
+.rss-feed-item p.muted{font-size:12px;line-height:1.45;margin:9px 0 0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+@media(max-width:1100px){.rss-feed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:590px){.rss-feed-grid{grid-template-columns:minmax(0,1fr)}.rss-home-block{padding:0}.rss-feed-media{aspect-ratio:16/8}}
+@media(max-width:850px){.rss-settings-grid,.rss-editor-grid,.recreate-manifest-row{grid-template-columns:1fr}.rss-admin-main,.rss-admin-editor{padding:12px}.rss-tab-bar{overflow-x:auto;flex-wrap:nowrap}.rss-tab-button{white-space:nowrap}}
+.rss-embed-preview{display:block;width:100%;height:340px;background:#141414;border:0;border-radius:10px}
+@media(max-width:850px){.rss-settings-grid,.rss-editor-grid,.recreate-manifest-row{grid-template-columns:1fr}.rss-admin-main,.rss-admin-editor{padding:12px}.rss-tab-bar{overflow-x:auto;flex-wrap:nowrap}.rss-tab-button{white-space:nowrap}}
+/* RSS left/right angled tabs follow the three approved admin styles. */
+.rss-tab-bar[data-position="left"] .rss-tab-button {border-radius:2px 9px 0 0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 100%,0 100%);padding-right:22px}
+.rss-tab-bar[data-position="right"] .rss-tab-button {border-radius:9px 2px 0 0;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%);padding-left:22px}
+.rss-tab-bar[data-position="center"] .rss-tab-button {border-radius:999px}
+/* Keep the narrower RSS editor preview readable without changing Home's 4-up grid. */
+.rss-content-preview .rss-feed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:590px){.rss-content-preview .rss-feed-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* v18.3.0c — music folders, player playlist action, icon-only RSS tabs. */
+.collection-subtabs{margin-bottom:14px}
+.docker-folder-list{margin:16px 0}
+.docker-folder-row{display:flex;align-items:center;gap:12px;padding:12px 6px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+.docker-folder-row code{font-size:15px;color:var(--accent);flex:1;min-width:120px;overflow-wrap:anywhere}
+#playlistAdd svg{width:20px;height:20px;stroke:currentColor;fill:none}
+#playlistAdd{font-size:inherit;line-height:normal}
+.rss-admin-tab[draggable="true"]{cursor:grab}
+.rss-admin-tab.drag-over{border-color:#c4f06a;box-shadow:0 0 0 1px #c4f06a inset;background:#242424}
+.rss-admin-tab-head{justify-content:flex-start}
+.rss-admin-tab-head [data-rss-focus]{margin-right:auto;min-width:0;text-overflow:ellipsis;overflow:hidden}
+.rss-drag-handle{cursor:grab;user-select:none;touch-action:none;font-size:20px;color:#aaa;padding:5px 6px}
+.rss-admin-tab input[data-rss-code]{height:43px;padding:0 12px;border-radius:8px;font-size:14px}
+.rss-admin-tab input[data-rss-icon]{height:43px;padding:0 12px;border-radius:8px;font-size:14px}
+.rss-tab-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px}
+.rss-tab-icon{width:18px;height:18px;flex:0 0 18px;object-fit:contain;border-radius:3px}
+.rss-tab-button.rss-icon-only{width:42px;padding:6px!important;min-width:42px;clip-path:none!important;border-radius:10px!important}
+.rss-tab-button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rss-tab-button img{pointer-events:none}
+
+#rssTabsEditor textarea.rss-feed-code{height:46px;min-height:46px;max-height:46px;resize:none;border-radius:8px;padding:9px 12px;line-height:1.45;font-size:14px;box-sizing:border-box;overflow:auto;white-space:nowrap}
+#rssTabsEditor textarea.rss-feed-code.rss-expanded{height:235px;max-height:235px;min-height:235px;white-space:pre-wrap;resize:vertical}
+.rss-small-move{border:1px solid #555;border-radius:8px;padding:5px 9px;background:transparent;color:#eee;cursor:pointer;font-weight:700}
+.rss-small-move:hover:not(:disabled){border-color:#c4f06a;color:#c4f06a}
+.rss-small-move:disabled{opacity:.35;cursor:default}
+.rss-tab-button.rss-icon-only{position:relative;overflow:visible}
+.rss-tab-button.rss-icon-only::after{content:attr(data-title);position:absolute;z-index:35;top:calc(100% + 8px);left:50%;transform:translateX(-50%);padding:6px 10px;background:#222;border:1px solid #555;border-radius:6px;color:#fff;font-weight:600;font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .1s ease}
+.rss-tab-button.rss-icon-only:hover::after,.rss-tab-button.rss-icon-only:focus-visible::after{opacity:1}
+
+/* v18.3.0d: non-destructive local delists. Keep metadata and artist links. */
+.delisted-track{opacity:.43;filter:grayscale(.85);cursor:not-allowed!important;}
+.delisted-track:hover{background:transparent!important;}
+.delisted-label{display:inline-block;margin-left:.5rem;padding:2px 6px;border:1px solid var(--line2);border-radius:5px;font-size:10px;font-weight:600;color:var(--muted)}
+.delisted-track [data-artist-link]{pointer-events:auto;cursor:pointer;}
+
+.delists-entries{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;max-height:530px;overflow:auto;}
+.delist-entry{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.delist-entry:last-child{border-bottom:0}
+.delist-entry strong,.delist-entry span{display:block}
+.delist-entry .muted{font-size:12px;margin-top:4px}
+@media(max-width:650px){.delist-entry{align-items:flex-start;flex-direction:column}}
+
+/* v18.3.0e: dark, aligned delist autocomplete and individual search visibility. */
+.delists-add-form{display:grid;grid-template-columns:minmax(200px,245px) minmax(220px,1fr) minmax(220px,1fr) auto;align-items:end;gap:12px 14px;margin-top:14px;position:relative}
+.delists-add-form .delist-field{min-width:0;display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--muted)}
+.delists-add-form .delist-field.hidden{display:none}
+.delists-add-form:has(#delistsTitleWrap.hidden){grid-template-columns:minmax(200px,300px) minmax(220px,390px) auto 1fr}
+.delists-add-form select,.delists-add-form input[type=text]{box-sizing:border-box;width:100%;height:44px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);color:var(--text);padding:0 13px;font:inherit;outline:none}
+.delists-add-form select:focus,.delists-add-form input[type=text]:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 15%,transparent)}
+.delists-add-form option{background:#1c1c1c;color:#fff}
+.delists-add-form .delist-submit{height:44px;white-space:nowrap;align-self:end}
+.delist-combobox{display:block;position:relative;min-width:0}
+.delist-suggestions{position:absolute;z-index:60;top:calc(100% + 5px);left:0;width:max(100%,270px);max-width:min(450px,calc(100vw - 50px));max-height:310px;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:5px;box-shadow:0 12px 30px #000b}
+.delist-suggestions.hidden{display:none}
+.delist-suggestion{display:flex;flex-direction:column;text-align:left;align-items:flex-start;gap:4px;background:none;color:var(--text);font:inherit;border:0;border-radius:8px;padding:10px 12px;width:100%;cursor:pointer}
+.delist-suggestion:hover,.delist-suggestion:focus-visible{background:color-mix(in srgb,var(--accent) 14%,var(--panel));outline:1px solid var(--accent)}
+.delist-suggestion strong{font-size:13px}.delist-suggestion small{font-size:11px;color:var(--muted)}
+.delist-hide-check{grid-column:1/-1;justify-self:start;margin:2px 0 0;line-height:1.4}
+.delist-entry-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.delist-entry-actions .check{white-space:nowrap}
+.delist-entry-name{min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px){.delists-add-form,.delists-add-form:has(#delistsTitleWrap.hidden){grid-template-columns:repeat(2,minmax(0,1fr))}.delist-hide-check{grid-column:1/-1}}
+@media(max-width:600px){.delists-add-form,.delists-add-form:has(#delistsTitleWrap.hidden){grid-template-columns:minmax(0,1fr)}.delists-add-form .delist-submit{width:100%}.delist-hide-check{grid-column:1}.delist-suggestions{width:100%;max-width:100%}}
+
+/* v18.4 per-directory scan progress */
+.folder-scan-progress{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:180px}.folder-scan-progress progress{width:190px;max-width:100%;height:10px}.folder-scan-progress small{font-size:11px;color:var(--muted,#aaa)}
+
+.track-location-dialog{border:1px solid #373737;border-radius:16px;background:#211f1f;color:#f7f7f7;padding:0;width:min(860px,95vw);max-height:85vh}.track-location-dialog::backdrop{background:rgba(0,0,0,.74)}.track-location-content{padding:24px;overflow:auto;max-height:85vh}.track-location-path{font-family:monospace;overflow-wrap:anywhere;font-size:12px;margin-top:6px}.track-location-good{color:#b9e970}.track-location-bad{color:#f88}
+
+/* v18.4.0f: year-banded complete discography and accessible sort direction. */
+.artist-decade-section{margin:12px 0 28px;min-width:0}
+.artist-decade-heading{font-size:17px;font-weight:750;margin:4px 0 14px;padding-bottom:6px;border-bottom:1px solid var(--line2);color:var(--text)}
+.artist-decade-section .artist-releases{margin-top:0}
+.artist-sort-reverse{min-width:36px;font-size:15px;font-weight:750}
+/* Automatically reveal clipped Now Playing titles, pausing and showing the full
+   value beside the cursor on hover. */
+.player-title-window{display:block;min-width:0;overflow:hidden;max-width:100%;white-space:nowrap;cursor:default}
+.player-title-window #pt{display:inline-block;white-space:nowrap;max-width:none!important;overflow:visible;vertical-align:top}
+.player-title-window #pt.player-title-moving{animation:wasp-title-pan var(--title-duration,10s) ease-in-out infinite alternate}
+.player-title-window:hover #pt.player-title-moving{animation-play-state:paused}
+@keyframes wasp-title-pan{0%,11%{transform:translateX(0)}89%,100%{transform:translateX(var(--title-travel,0px))}}
+.player-title-follow-tip{position:fixed;z-index:2000;background:#262626;color:#fff;border:1px solid #6b6b6b;border-radius:7px;padding:7px 10px;box-shadow:0 4px 14px #0008;max-width:min(540px,85vw);font-size:12px;overflow-wrap:anywhere;pointer-events:none}
+.player-title-follow-tip[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.player-title-window #pt.player-title-moving{animation:none;overflow:hidden;max-width:100%!important;text-overflow:ellipsis}}
+
+/* Duplicate filename search distinguishes byte-unique files from removable copies. */
+.filename-unique{background:rgba(220,40,47,.10);border-left:3px solid #ed5050}
+.filename-unique td:first-child b{color:#ff7777}
+.filename-path,.filename-reason{display:block;overflow-wrap:anywhere;max-width:650px;margin-top:3px}
+.filename-copy td:first-child b{color:var(--text)}
+#duplicateFilenameResults table{width:100%;border-collapse:collapse}
+#duplicateFilenameResults th,#duplicateFilenameResults td{padding:10px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+
+/* v18.4.0g — explicit potential-match picker for Spotify playlist imports */
+.spotify-missing-item{border-bottom:1px solid var(--line)}
+.spotify-missing-item .spotify-missing-row{border-bottom:0}
+.spotify-potential-panel{margin:0 0 12px 12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#191919)}
+.spotify-potential-panel[hidden]{display:none}
+.spotify-potential-heading{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.spotify-potential-heading label{display:flex;flex:1;min-width:220px;flex-direction:column;gap:6px;font-size:12px}
+.spotify-potential-heading input{width:100%;min-width:0}
+.spotify-potential-result{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.spotify-potential-result span{flex:1;min-width:0}
+.spotify-potential-result small{display:block;color:var(--muted,#a5a5a5);margin-top:3px}
+@media(max-width:650px){.spotify-potential-result{flex-wrap:wrap}}
+
+/* v18.4.0h: administrator Spotify playlist recreation is a separate private
+   draft workflow, styled with the existing WASP theme. */
+#plAdminSpotifyUrl{height:48px;padding:0 18px;border-radius:24px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:inherit;min-width:0}
+.admin-spotify-draft{border:1px solid var(--line2);border-radius:14px;padding:18px;margin:12px 0;background:var(--bg)}
+.admin-spotify-draft > .form:first-child strong{font-size:16px;overflow-wrap:anywhere}
+.admin-spotify-draft button{min-height:38px;padding:7px 14px}
+.admin-spotify-missing-row{min-width:0}
+.admin-spotify-missing-row .admin-spotify-candidates{margin-top:8px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+.admin-spotify-candidates input{height:42px;min-width:0}
+.admin-spotify-candidate-list .form{gap:8px}
+.admin-spotify-candidate-list .form span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:650px){.admin-spotify-draft{padding:12px}.admin-spotify-candidate-list .form{align-items:flex-start}.admin-spotify-candidate-list .form button{flex-shrink:0}}
+
+/* v18.4.0k: compact browse navigation and progressive recent items */
+.browse-page-nav{display:flex;justify-content:center;align-items:center;gap:14px;flex-wrap:wrap;margin:24px auto 32px;}
+.browse-page-nav button:disabled{opacity:.4;cursor:not-allowed;}
+.browse-page-info{font-size:13px;text-align:center;}
+.browse-recent-more{margin:22px auto 30px;text-align:center;}
+
+/* v18.5.0c — theme-aligned playlist page numbers and edge navigation. */
+.browse-page-nav{display:flex;flex-direction:column;gap:11px;margin:24px auto 32px;text-align:center}
+.browse-page-controls{display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap}
+.browse-page-numbers{display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:wrap}
+.browse-page-number,.browse-page-edge{display:inline-grid;place-items:center;width:37px;height:37px;min-width:37px;padding:0;border:1px solid var(--line2);border-radius:50%;background:var(--panel);color:var(--text);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .16s,border-color .16s,color .16s}
+.browse-page-number:hover:not(:disabled),.browse-page-edge:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.browse-page-number.selected{background:var(--accent);border-color:var(--accent);color:#171717}
+.browse-page-ellipsis{color:var(--muted);font-weight:700;min-width:15px}
+.browse-page-controls .browse-prev,.browse-page-controls .browse-next{min-height:37px;padding:7px 15px}
+.browse-page-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media(max-width:620px){.browse-page-controls{gap:5px}.browse-page-number,.browse-page-edge{width:33px;height:33px;min-width:33px;font-size:12px}.browse-page-controls .browse-prev,.browse-page-controls .browse-next{padding:7px 10px;font-size:12px}}
+
+/* v18.5.0d hotfix — use the artwork itself as the live refresh control. */
+.live-refresh{appearance:none;display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;line-height:0;cursor:pointer}
+.live-refresh-icon{width:28px;height:28px;display:block;object-fit:contain;transform-origin:center center;transition:filter .15s}
+.live-refresh:hover:not(:disabled) .live-refresh-icon{filter:brightness(1.12)}
+.live-refresh:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+.live-refresh[aria-busy="true"]{cursor:progress}
+@media(prefers-reduced-motion:no-preference){.live-refresh[aria-busy="true"] .live-refresh-icon{animation:wasp-live-refresh-spin 1.25s linear infinite}}
+@keyframes wasp-live-refresh-spin{to{transform:rotate(360deg)}}
+
+/* v18.5.0d hotfix 3: silent catalogue refresh in Recently Added subtabs. */
+.recent-catalogue-refresh{appearance:none;display:inline-grid;place-items:center;flex:0 0 40px;width:40px;height:40px;padding:5px;margin:0 0 0 2px;border:0;background:none;box-shadow:none;cursor:pointer;color:var(--text)}
+.recent-catalogue-refresh img{width:28px;height:28px;display:block;object-fit:contain;transform-origin:center center;transition:filter .15s}
+.recent-catalogue-refresh:hover:not(:disabled) img{filter:brightness(1.15)}
+.recent-catalogue-refresh:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:50%}
+.recent-catalogue-refresh[aria-busy="true"]{cursor:progress}
+@media(prefers-reduced-motion:no-preference){.recent-catalogue-refresh[aria-busy="true"] img{animation:wasp-live-refresh-spin 1.25s linear infinite}}
+
+/* v18.6 — per-song anonymous concurrent listeners; no extra card/tiles. */
+.live-track-count{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;color:var(--text,#eee);font-weight:700}
+.live-track-count svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* v18.7.0 — Master action adjacent to duplicate cleanup, no layout overhaul. */
+.duplicate-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.duplicate-actions .btn{white-space:nowrap;min-height:38px;padding:0 13px}
+.duplicate-master-button[aria-current="true"]{opacity:1;background:var(--accent);color:#131211;border-color:var(--accent);cursor:default;filter:none}
+.duplicate-master-flag{display:inline-block;margin-left:9px;color:var(--accent);font-weight:700;font-size:12px}
+
+/* v18.7.0a — selectable exact-hash groups with individual/bulk master consolidation. */
+.duplicate-group-heading{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.duplicate-group-heading .btn{min-height:32px;padding:0 12px}
+.duplicate-select{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text,#ddd);cursor:pointer}
+.duplicate-select input{accent-color:var(--accent);width:16px;height:16px}
+.duplicate-select:has(input:disabled){opacity:.45;cursor:default}
+
+/* v18.7.0b: compact opt-in recycle storage controls */
+.duplicate-recycle-toggle{display:inline-flex;align-items:center;gap:9px;margin:12px 0}
+.duplicate-recycle-table{width:100%;min-width:750px}
+.duplicate-recycle-table th button{font:inherit;font-weight:700;color:inherit;background:transparent;border:0;cursor:pointer;padding:6px 0}
+.duplicate-recycle-table th button:hover,.duplicate-recycle-table th button:focus-visible{color:var(--accent,#c8f169)}
+.duplicate-recycle-table td{vertical-align:middle;overflow-wrap:anywhere}
+.duplicate-recycle-pages{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:12px}
+
+/* === WASP v18.8 — Mobile Browser Improvement ===
+   Desktop sidebar and full-width page layouts are intentionally unchanged. */
+.mobile-nav-toggle,.mobile-nav-close{display:none}
+@media(max-width:760px){
+  /* One compact sticky header: burger · search · account. */
+  .app{display:block;min-width:0}
+  .app>.main{padding:10px 12px 22px;min-width:0}
+  .app>.main>.stick{padding:6px 0 7px;margin:0 0 12px;top:0;z-index:12}
+  .app .stick .top{display:flex;align-items:center;flex-wrap:nowrap;gap:7px;margin:0 0 8px;min-width:0}
+  .app .stick #q{flex:1 1 0!important;width:0!important;max-width:none!important;min-width:0!important;height:44px;padding:0 12px;font-size:13px;border-radius:24px;text-overflow:ellipsis}
+  .app .stick #q::placeholder{font-size:12px}
+  .app .stick .account-menu{margin-left:0!important;min-width:unset;flex:none}
+  .app .stick .account-menu #gear{padding:4px;min-height:42px;min-width:42px;gap:5px}
+  .app .stick .account-menu .whoami{font-size:12px}
+  .app .stick .account-menu #gear svg{width:19px;height:19px}
+  .mobile-nav-toggle{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:44px;height:44px;padding:10px;background:transparent;color:var(--text);border:0;border-radius:10px;cursor:pointer}
+  .mobile-nav-toggle span{display:block;width:24px;height:2px;background:currentColor;border-radius:2px}
+  .mobile-nav-toggle:hover,.mobile-nav-toggle:focus-visible{background:var(--panel);color:var(--accent)}
+  /* Menu lives in the existing sidebar, opened above the fixed player. */
+  .app>.side{display:none;position:fixed;inset:0 0 var(--ph,155px);z-index:19;width:100%;height:auto;max-height:none;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#151514;border:0;padding:16px max(14px,env(safe-area-inset-right)) 18px max(14px,env(safe-area-inset-left));box-shadow:0 12px 36px #000b}
+  body.mobile-nav-open{overflow:hidden}
+  body.mobile-nav-open .app>.side{display:flex;flex-direction:column}
+  .app>.side .side-nav-controls{display:none}
+  .mobile-nav-close{display:grid;place-items:center;align-self:flex-end;flex:none;width:44px;height:44px;background:transparent;border:0;color:var(--text);font-size:36px;line-height:1;border-radius:9px;cursor:pointer;margin:0 0 8px}
+  .mobile-nav-close:hover,.mobile-nav-close:focus-visible{color:var(--accent);background:var(--panel)}
+  .app>.side #nav{order:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 5px;overflow:visible;align-items:start;padding:0 0 28px;min-width:0;flex:none}
+  .app>.side #nav .nav-item{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;width:100%;min-width:0;min-height:98px;height:auto;margin:0;padding:5px 2px 8px;white-space:normal;text-align:center;color:var(--text);border-radius:12px;background:transparent;box-shadow:none}
+  .app>.side #nav .nav-item[aria-current=page]{color:var(--text);background:transparent;box-shadow:none}
+  .app>.side #nav .nav-icon-frame{display:grid;place-items:center;width:49px;height:49px;border-radius:12px;border:1px solid var(--line2);background:#232321;position:relative}
+  .app>.side #nav .nav-item[aria-current=page] .nav-icon-frame{border-color:var(--accent);background:#29301d}
+  .app>.side #nav .nav-item:hover .nav-icon-frame{border-color:var(--accent)}
+  .app>.side #nav .nav-icon{display:block;width:28px;height:28px;object-fit:contain;filter:brightness(0) invert(.86)}
+  .app>.side #nav .nav-icon.nav-icon-color{filter:none}
+  .app>.side #nav .nav-label{display:block;max-width:100%;font-size:12px;line-height:1.22;font-weight:700;overflow-wrap:normal;white-space:normal;text-align:center;text-wrap:balance}
+  .app>.side #nav .nav-notice-dot.notice-expanded{display:none}
+  .app>.side #nav .nav-notice-dot.notice-compact{display:block;position:absolute;right:1px;top:1px}
+  /* Existing site brand and administrator BBCode credits move below navigation. */
+  .app>.side #brand{order:2;display:flex!important;align-items:center;justify-content:center;gap:9px;min-height:42px;margin:auto 0 0;padding:12px 6px 3px;font-size:14px;text-align:center;color:var(--text)}
+  .app>.side #brand .brand-image{max-width:150px;max-height:34px}
+  .app>.side #brand .brand-icon,.app>.side #brand .brand-image{display:none}
+  .app>.side #brand .mini-brand-icon{display:block;order:-1;width:30px;height:30px;object-fit:contain}
+  .app>.side #sidebarFooter{order:3;margin:0;padding:0 0 5px;text-align:center}
+  .app>.side .sidebar-release{max-width:min(95%,370px);margin:3px auto 8px}
+  .app>.side #sidebarCredits{display:block;max-width:100%;padding:10px 7px 0;margin:0 auto;text-align:center}
+  .app>.side #sidebarCredits[hidden]{display:none}
+  /* Three-column artist, playlist and discography browsing. */
+  #list .artist-progressive-grid,
+  #list .browse-page-grid,
+  #list .mobile-playlist-grid,
+  #list .artist-releases.grid,
+  #list .artist-featured .grid,
+  #list .my-playlists-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 6px}
+  #list .artist-progressive-grid>.tile,
+  #list .browse-page-grid>.tile,
+  #list .mobile-playlist-grid>.tile,
+  #list .artist-releases.grid>.tile,
+  #list .artist-featured .grid>.tile,
+  #list .my-playlists-grid>.tile{min-width:0;padding:3px}
+  #list .artist-progressive-grid .tile .art,
+  #list .browse-page-grid .tile .art,
+  #list .mobile-playlist-grid .tile .art{width:100%;height:auto;aspect-ratio:1}
+  #list .artist-progressive-grid .tile b,
+  #list .browse-page-grid .tile b,
+  #list .mobile-playlist-grid .tile b,
+  #list .artist-releases.grid .tile b,
+  #list .artist-featured .grid .tile b,
+  #list .my-playlists-grid .tile b{margin-top:6px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #list .artist-progressive-grid .tile .muted,
+  #list .browse-page-grid .tile .muted,
+  #list .mobile-playlist-grid .tile .muted,
+  #list .artist-releases.grid .tile .muted,
+  #list .artist-featured .grid .tile .muted,
+  #list .my-playlists-grid .tile .muted{font-size:10px;line-height:1.35;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px}
+  #list .pltile .fabcell{width:44%;height:44%}
+  #list .pltile .fab{opacity:1;transform:none;width:70%}
+  #list .hrow .tile{width:calc((100vw - 44px)/3);padding:3px;min-width:0}
+  #list .hrow{gap:7px}
+  #list .hrow .tile b{font-size:12px;margin-top:7px}
+  #list .hrow .tile .muted{font-size:10px}
+}
+@media(max-width:370px){
+  .app>.side #nav{gap:11px 2px}
+  .app>.side #nav .nav-label{font-size:11px}
+  .app .stick #q{padding:0 9px;font-size:12px}
+  .app .stick .account-menu .whoami{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.mobile-nav-toggle span{transition:none}}
+
+/* WASP v18.8.0c — mobile-only browser refinements. Desktop stays unchanged. */
+.mobile-reaction-handle,.mobile-panel-close{display:none}
+@media(max-width:760px){
+  /* Compact cards across discovery, listening, reaction and playlist grids. */
+  #list .grid.s,#list .grid:not(.artist-hero-lineup),
+  #list .browse-recent-grid,#list .artist-progressive-grid,#list .live-all-grid,
+  #list #recentListeningMount>.grid,
+  #list .live-preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:12px 6px}
+  #list .grid>.tile,#list .browse-recent-grid>.tile,
+  #list .live-preview-grid>.tile,#list .live-all-grid>.tile{min-width:0;padding:3px}
+  #list .grid>.tile .art,#list .live-preview-grid>.tile .art{width:100%;height:auto;aspect-ratio:1}
+  #list .grid>.tile b,#list .live-preview-grid>.tile b,#list .live-all-grid>.tile b{
+    font-size:12px;line-height:1.24;white-space:normal;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:6px
+  }
+  #list .grid>.tile .muted,#list .live-preview-grid>.tile .muted,#list .live-all-grid>.tile .muted{
+    font-size:10px;line-height:1.3;white-space:normal;overflow-wrap:anywhere;
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+  }
+  #list .live-track-status{font-size:10px;gap:2px;flex-wrap:wrap}
+  #list .live-track-status img{width:14px;height:14px}
+  #list .live-track-count{font-size:10px}
+  #list .live-mobile-view-all{display:block;text-align:center;margin-top:12px;padding:10px 0;color:var(--accent);font-size:13px;font-weight:750}
+  /* Player title retains the full width and scrolls when its text overflows. */
+  .player{overflow:visible}
+  .player .p-left{min-width:0;width:100%;max-width:100%;overflow:hidden;justify-self:stretch}
+  .player .p-left .info{flex:1 1 0;min-width:0;width:100%;max-width:100%;overflow:hidden}
+  .player .p-left .info .txt{flex:1 1 0;min-width:0;max-width:100%;overflow:hidden;text-overflow:clip}
+  .player .p-left .player-title-window{width:100%;max-width:100%;overflow:hidden}
+  .player .p-left #pt{font-size:13px}
+  .player .p-left #pa{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* Mobile reactions are an overlay tray; v18.8.0c arrow controls are defined below. */
+  .mobile-reaction-handle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    position:absolute;z-index:26;left:50%;top:-19px;transform:translateX(-50%);
+    width:86px;height:28px;padding:5px;border:1px solid var(--line2);border-bottom:0;
+    border-radius:13px 13px 0 0;background:var(--panel);color:var(--text);cursor:pointer;touch-action:pan-y}
+  .mobile-reaction-handle span{display:block;width:30px;height:2px;border-radius:2px;background:var(--text)}
+  .player .p-left .reacts{display:none}
+  .player.mobile-reactions-open .p-left .reacts{
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;position:absolute;
+    z-index:25;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);
+    padding:13px 10px;width:min(96vw,420px);max-width:calc(100vw - 16px);
+    border:1px solid var(--line2);border-radius:14px;background:#292725;box-shadow:0 -12px 30px #0009
+  }
+  .player.mobile-reactions-open .mobile-reaction-handle{background:#292725;border-color:var(--accent)}
+  .player .reacts .rate-star{min-width:21px}
+  /* Native volume range is vertical and floats immediately above the icon. */
+  .player .vol{position:relative;flex:none}
+  .player .vol .volume-slider-wrap{display:none}
+  .player.mobile-volume-open .vol .volume-slider-wrap{
+    display:grid;place-items:center;position:absolute;right:-4px;bottom:calc(100% + 8px);
+    width:54px;height:166px;border:1px solid var(--line2);border-radius:14px;
+    background:#292725;box-shadow:0 -10px 25px #0009;z-index:28
+  }
+  .player.mobile-volume-open .vol input#vol{
+    display:block!important;position:static;width:28px!important;height:135px;
+    writing-mode:vertical-lr;direction:rtl;accent-color:var(--accent);margin:0;touch-action:none
+  }
+  /* Both panels cover the entire browser content above the persistent player. */
+  body.q-open .main,body.ly-full .main{padding-right:12px}
+  #upnext,#lyrics,#lyrics.full,body.up-open #lyrics.full{
+    position:fixed;inset:0 0 var(--ph,155px) 0;right:0;left:0;top:0;bottom:var(--ph,155px);
+    width:100%;max-width:none;height:auto;border:0;border-radius:0;
+    background:var(--bg);z-index:18;overflow-y:auto;overscroll-behavior:contain;padding:20px 14px 24px
+  }
+  #upnext .uph,#lyrics .uph{display:flex;align-items:center;justify-content:space-between;
+    gap:14px;position:sticky;top:-20px;padding:12px 0;background:var(--bg);z-index:1;
+    border-bottom:1px solid var(--line2);margin-bottom:12px}
+  #upnext .uph b,#lyrics .uph b{font-size:20px}
+  #upnext .uht,#lyrics .uht{flex:1;min-width:0}
+  #upnext .mobile-panel-close{display:grid;place-items:center;font-size:32px;line-height:1}
+  #lyrics.full .lybody{padding:10px 0;text-align:center}
+  #lyrics.full .ly{font-size:20px}
+  #lyrics.full .ly.now{font-size:23px}
+}
+@media(max-width:370px){
+  #list .grid.s,#list .grid,#list .live-preview-grid{gap:10px 4px}
+  #list .grid>.tile,#list .live-preview-grid>.tile{padding:2px}
+}
+@media(prefers-reduced-motion:reduce){.player-title-window #pt.player-title-moving{animation:none}}
+
+
+/* WASP v18.8.0c — mobile music-player controls only. Everything here is
+   scoped to the 760px browser breakpoint; desktop player styles are untouched. */
+@media(max-width:760px){
+  /* Row 1: art, title/artist and volume. Row 2: six primary buttons.
+     Row 3: seek bar. Keep the existing nodes and event listeners. */
+  #player.player{
+    display:grid;grid-template-areas:none;
+    grid-template-columns:repeat(6,minmax(0,1fr));
+    grid-template-rows:minmax(58px,auto) 54px auto;
+    gap:5px 2px;align-items:center;
+    padding:12px max(9px,env(safe-area-inset-right)) 9px max(9px,env(safe-area-inset-left));
+  }
+  #player .p-left{grid-area:auto;grid-row:1;grid-column:1/6;display:flex;
+    align-items:center;min-width:0;width:100%;height:100%;max-width:100%;overflow:hidden}
+  #player .p-left .info{display:flex;align-items:center;gap:12px;
+    flex:1 1 auto;min-width:0;width:100%;height:100%;max-width:100%;overflow:hidden}
+  #player .p-left #pc{display:flex;align-items:center;flex:none}
+  #player .p-left #pc .art.lg{width:56px;height:56px;border-radius:9px}
+  #player .p-left .info .txt{display:flex;flex-direction:column;justify-content:center;
+    flex:1 1 auto;min-width:0;max-width:100%;line-height:1.26;overflow:hidden;
+    text-overflow:clip;white-space:nowrap}
+  #player .p-left .info .txt>br{display:none}
+  #player .p-left .player-title-window{width:100%;min-width:0;max-width:100%;overflow:hidden}
+  #player .p-left #pt{font-size:clamp(13px,3.9vw,16px);font-weight:850;line-height:1.4;
+    white-space:nowrap;max-width:none!important;overflow:visible}
+  #player .p-left #pa{font-size:12px;margin:2px 0 0;line-height:1.4;
+    display:block;width:100%;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #player .p-left #pa:focus-visible{color:var(--accent);text-decoration:underline}
+  #player .p-mid,#player .p-mid .ctl,#player .p-right{display:contents;grid-area:auto}
+  #player .p-mid .ctl .shufwrap{grid-column:1;grid-row:2;justify-self:center}
+  #player .p-mid .ctl #prev{grid-column:2;grid-row:2;justify-self:center}
+  #player .p-mid .ctl #pp{grid-column:3;grid-row:2;justify-self:center;
+    width:52px;height:52px;border-radius:50%}
+  #player .p-mid .ctl #next{grid-column:4;grid-row:2;justify-self:center}
+  #player .p-right #lybtn{grid-column:5;grid-row:2;justify-self:center}
+  #player .p-right #qbtn{grid-column:6;grid-row:2;justify-self:center}
+  #player .p-right .vol{grid-column:6;grid-row:1;justify-self:center;align-self:center}
+  #player .p-mid .seek{grid-column:1/-1;grid-row:3;max-width:none;
+    justify-self:stretch;min-width:0;width:100%;margin-top:3px;gap:8px}
+  #player .p-mid .seek .muted{font-size:12px;white-space:nowrap}
+  #player .p-mid .seek #seek{min-width:0}
+  #player .ib:not(.react){max-width:100%}
+  #player .mobile-reaction-handle{top:-19px}
+  /* Reparented on mobile to the player element so the opened tray is never
+     clipped by the small, overflow-hidden song-title box. */
+  #player #playerReactions{display:none}
+  #player.mobile-reactions-open #playerReactions{display:flex;position:absolute;
+    z-index:25;left:8px;right:8px;bottom:calc(100% + 8px);top:auto;
+    transform:none;width:auto;max-width:none;
+    align-items:center;justify-content:space-evenly;flex-wrap:wrap;
+    column-gap:7px;row-gap:10px;padding:15px 9px 12px;
+    border:1px solid var(--line2);border-radius:15px;background:#292725;
+    box-shadow:0 -12px 30px #0009}
+  #player #playerReactions #bl,#player #playerReactions #bd{display:none}
+  #player #playerReactions #bh{flex:none;min-width:48px;padding:0 3px}
+  #player #playerReactions #playerStars{flex:0 1 auto;min-width:0}
+  #player #playerReactions #rep,#player #playerReactions #playlistAdd{
+    flex:none;display:grid;place-items:center;width:42px;height:42px;min-width:0}
+  #player #playerReactions #repT{top:0;right:0}
+  /* The drawer contains only reactions, repeat and Add to Playlist. */
+  #player #playerReactions .tip::after{display:none}
+  /* Lyric/queue windows are dismissed by their icon in the persistent player;
+     remove the unnecessary title/close bar, highlighted in user screenshots. */
+  #upnext .uph,#lyrics .uph{display:none!important}
+  #upnext,#lyrics,#lyrics.full{padding-top:max(22px,env(safe-area-inset-top))}
+  #upnext #uplist{padding-top:6px}
+  #lyrics.full .lybody{padding:18px 0;text-align:center}
+  /* The volume control remains above its icon; visually reflect zero volume. */
+  #player.mobile-volume-open .vol .volume-slider-wrap{right:-4px;bottom:calc(100% + 9px)}
+  /* Touchscreens shouldn't render hover tooltip bubbles atop player panels. */
+  #player .tip:hover::after{opacity:0}
+}
+@media(max-width:370px){
+  #player.player{gap:4px 0}
+  #player .p-left .info{gap:8px}
+  #player .p-left #pc .art.lg{height:50px;width:50px}
+  #player .p-left #pt{font-size:13px}
+  #player .ib:not(.react){width:42px;height:42px}
+  #player .p-mid .ctl #pp{width:50px;height:50px}
+}
+
+/* WASP v18.8.0c — Mobile-only dual-arrow player collapse / options controls.
+   Desktop markup, control positions and styling remain untouched. */
+.mobile-player-handles,.mobile-player-toggle{display:none}
+@media(max-width:760px){
+  #player .mobile-player-handles{
+    display:flex;position:absolute;z-index:31;left:50%;top:-24px;
+    transform:translateX(-50%);align-items:center;justify-content:center;
+    gap:12px;pointer-events:auto
+  }
+  #player .mobile-player-toggle,#player .mobile-reaction-handle{
+    display:grid;position:static;inset:auto;transform:none;
+    place-items:center;width:48px;height:39px;min-width:48px;padding:5px;
+    background:#171716;border:1px solid var(--line2);border-radius:15px;
+    color:var(--text);cursor:pointer;touch-action:manipulation
+  }
+  #player .mobile-player-toggle svg,#player .mobile-reaction-handle svg{
+    display:block;width:28px;height:28px;fill:none;stroke:currentColor;
+    stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round
+  }
+  #player .mobile-player-toggle:focus-visible,#player .mobile-reaction-handle:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px
+  }
+  /* A single down arrow is centered until a song has been selected. */
+  #player:not(.mobile-track-ready) #mobileReactionHandle,
+  #player #mobileReactionHandle[hidden]{display:none!important}
+  #player.mobile-reactions-open #mobileReactionHandle{background:#292725;border-color:var(--accent)}
+  /* Initial/empty state: keep transport/seek accessible but tuck away
+     unused artwork, title, artist and volume controls. */
+  #player.mobile-player-idle:not(.mobile-player-collapsed){grid-template-rows:54px auto}
+  #player.mobile-player-idle .p-left,#player.mobile-player-idle .vol{display:none!important}
+  #player.mobile-player-idle:not(.mobile-player-collapsed) .p-mid .ctl .shufwrap,
+  #player.mobile-player-idle:not(.mobile-player-collapsed) .p-mid .ctl #prev,
+  #player.mobile-player-idle:not(.mobile-player-collapsed) .p-mid .ctl #pp,
+  #player.mobile-player-idle:not(.mobile-player-collapsed) .p-mid .ctl #next,
+  #player.mobile-player-idle:not(.mobile-player-collapsed) .p-right #lybtn,
+  #player.mobile-player-idle:not(.mobile-player-collapsed) .p-right #qbtn{grid-row:1}
+  #player.mobile-player-idle:not(.mobile-player-collapsed) .p-mid .seek{grid-row:2}
+  /* Collapse leaves only the arrow controls at the bottom of the viewport,
+     making browsing space usable without stopping or pausing playback. */
+  #player.player.mobile-player-collapsed{
+    display:flex;height:45px;min-height:45px;padding:0!important;gap:0;
+    background:transparent;border:0;box-shadow:none;pointer-events:none
+  }
+  #player.mobile-player-collapsed>.p-left,
+  #player.mobile-player-collapsed>.p-mid,
+  #player.mobile-player-collapsed>.p-right{display:none!important}
+  #player.mobile-player-collapsed .mobile-player-handles{
+    top:2px;pointer-events:auto
+  }
+  /* The right-side arrow can still display song options even while collapsed. */
+  #player.mobile-player-collapsed.mobile-reactions-open #playerReactions{display:flex;pointer-events:auto}
+}

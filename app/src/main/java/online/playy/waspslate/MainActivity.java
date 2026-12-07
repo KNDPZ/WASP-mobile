@@ -1,0 +1,570 @@
+package online.playy.waspslate;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.DownloadManager;
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.net.http.SslError;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SslErrorHandler;
+import android.webkit.URLUtil;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * WASP Slate: the current WASP frontend is bundled locally and served to the
+ * WebView on the selected server's origin. The backend and media stay remote.
+ * All server/account management screens are Android-native and work offline.
+ */
+public final class MainActivity extends Activity {
+    private static final int BG = Color.rgb(18,18,20);
+    private static final int SURFACE = Color.rgb(35,36,34);
+    private static final int ELEVATED = Color.rgb(48,51,45);
+    private static final int ACCENT = Color.rgb(206,243,120);
+    private static final int WHITE = Color.rgb(245,245,241);
+    private static final int MUTED = Color.rgb(166,168,161);
+    private static final int DANGER = Color.rgb(244,154,148);
+    private static final int PICK_FILE=4102;
+    private static final String PREFS="wasp_slate_prefs";
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private final ExecutorService worker=Executors.newSingleThreadExecutor();
+
+    private FrameLayout root, overlay;
+    private LinearLayout base, banner;
+    private WebView web;
+    private ValueCallback<Uri[]> fileCallback;
+    private ServerRegistry servers;
+    private StaticWaspAssets assets;
+    private volatile String activeOrigin="";
+    private boolean destroyed=false;
+    private enum Section { HOME, GENERAL, SERVERS, ACCOUNTS }
+    private Section section=Section.HOME;
+
+    @Override public void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+        servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
+        assets=new StaticWaspAssets(this);
+        root=new FrameLayout(this);root.setBackgroundColor(BG);
+        if(Build.VERSION.SDK_INT>=30){
+            root.setOnApplyWindowInsetsListener((v,insets)->{
+                android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars());
+                root.setPadding(b.left,b.top,b.right,b.bottom);return insets;
+            });
+        }else root.setFitsSystemWindows(true);
+        setContentView(root);
+        base=new LinearLayout(this);base.setOrientation(LinearLayout.VERTICAL);
+        root.addView(base,new FrameLayout.LayoutParams(-1,-1));
+        banner=new LinearLayout(this);banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.setOrientation(LinearLayout.HORIZONTAL);banner.setPadding(dp(10),dp(6),dp(10),dp(6));
+        banner.setBackgroundColor(ELEVATED);banner.setVisibility(View.GONE);
+        base.addView(banner,new LinearLayout.LayoutParams(-1,-2));
+        createWebView();
+        overlay=new FrameLayout(this);overlay.setBackgroundColor(BG);
+        overlay.setVisibility(View.GONE);root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
+        // Cold starts prefer Main, even if a different server was used temporarily.
+        ServerRegistry.Entry start=servers.main();
+        if(start==null){showSection(Section.HOME);}else{servers.activate(start);openServer(start);}
+    }
+
+    private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private GradientDrawable shape(int color,int radius){
+        GradientDrawable s=new GradientDrawable();s.setColor(color);s.setCornerRadius(dp(radius));return s;
+    }
+    private TextView text(String value,float size,int color,boolean bold){
+        TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-rounded",Typeface.BOLD));
+        else v.setTypeface(Typeface.create("sans-serif-rounded",Typeface.NORMAL));
+        return v;
+    }
+    private LinearLayout column(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.VERTICAL);return v;}
+    private LinearLayout row(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.HORIZONTAL);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
+    private void space(LinearLayout parent,int size){View v=new View(this);parent.addView(v,new LinearLayout.LayoutParams(1,dp(size)));}
+    private Button button(String label,boolean important){
+        Button b=new Button(this);b.setAllCaps(false);b.setText(label);b.setTextSize(14);
+        b.setTypeface(Typeface.create("sans-serif-rounded",Typeface.BOLD));
+        b.setTextColor(important?BG:WHITE);b.setBackground(shape(important?ACCENT:SURFACE,16));
+        b.setMinHeight(dp(48));b.setElevation(0);b.setPadding(dp(9),0,dp(9),0);
+        return b;
+    }
+    private void fullButton(LinearLayout parent,String name,boolean important,Runnable action){
+        Button b=button(name,important);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(55));lp.bottomMargin=dp(11);
+        parent.addView(b,lp);b.setOnClickListener(v->action.run());
+    }
+    private void smallButton(LinearLayout parent,String label,boolean important,Runnable action){
+        Button b=button(label,important);b.setTextSize(12);b.setMinHeight(dp(39));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(43),1);p.rightMargin=dp(6);
+        parent.addView(b,p);b.setOnClickListener(v->action.run());
+    }
+    private void heading(LinearLayout parent,String value){
+        TextView h=text(value,25,WHITE,true);parent.addView(h,new LinearLayout.LayoutParams(-1,-2));space(parent,14);
+    }
+    private void subtitle(LinearLayout parent,String value){
+        TextView t=text(value,13,MUTED,false);t.setLineSpacing(dp(3),1);
+        parent.addView(t,new LinearLayout.LayoutParams(-1,-2));space(parent,20);
+    }
+    private LinearLayout card(LinearLayout parent){
+        LinearLayout c=column();c.setPadding(dp(14),dp(15),dp(14),dp(14));c.setBackground(shape(SURFACE,17));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);
+        parent.addView(c,lp);return c;
+    }
+    private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
+    private void showSection(Section newSection){
+        section=newSection;renderSection();
+        if(newSection==Section.ACCOUNTS)refreshAccounts();
+    }
+    private void closeSettings(){
+        if(servers.isEmpty()){showSection(Section.HOME);return;}
+        section=Section.HOME;overlay.setVisibility(View.GONE);
+    }
+    private void renderSection(){
+        overlay.removeAllViews();overlay.setVisibility(View.VISIBLE);
+        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
+        scroll.setVerticalScrollBarEnabled(false);
+        overlay.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout page=column();page.setPadding(dp(22),dp(27),dp(22),dp(22));
+        scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+        if(section==Section.HOME){renderWelcome(page);return;}
+        TextView h=text("Mobile settings",30,WHITE,true);page.addView(h);space(page,20);
+        LinearLayout tabs=row();tabs.setPadding(0,0,0,dp(8));page.addView(tabs);
+        tab(tabs,"General",Section.GENERAL);tab(tabs,"Servers",Section.SERVERS);tab(tabs,"Accounts",Section.ACCOUNTS);
+        space(page,20);
+        if(section==Section.GENERAL)renderGeneral(page);
+        else if(section==Section.SERVERS)renderServers(page);
+        else renderAccounts(page);
+        space(page,14);fullButton(page,"Back to WASP",false,this::closeSettings);
+    }
+    private void tab(LinearLayout parent,String label,Section target){
+        Button b=button(label,section==target);b.setTextSize(12);b.setMinHeight(dp(39));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(42),1);lp.rightMargin=dp(6);
+        parent.addView(b,lp);b.setOnClickListener(v->showSection(target));
+    }
+    private void renderWelcome(LinearLayout page){
+        space(page,25);
+        ImageView icon=new ImageView(this);icon.setImageResource(R.mipmap.ic_launcher);
+        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(96),dp(96));ip.gravity=Gravity.CENTER_HORIZONTAL;
+        page.addView(icon,ip);space(page,25);
+        TextView title=text("WASP Slate",35,WHITE,true);title.setGravity(Gravity.CENTER);page.addView(title);space(page,12);
+        TextView desc=text("Your WASP music player lives on your phone. Add your own music server to stream songs, sync playlists and sign in.",15,MUTED,false);
+        desc.setGravity(Gravity.CENTER);page.addView(desc);space(page,35);
+        fullButton(page,"Add your first server",true,()->showSection(Section.SERVERS));
+        subtitle(page,"No bundled music, public catalogue, or default server. This screen and server settings work without an internet connection.");
+    }
+    private void renderGeneral(LinearLayout page){
+        heading(page,"Server settings");
+        ServerRegistry.Entry active=servers.active();
+        subtitle(page,"Current server: "+(active==null?"None":active.url)+"\nApp version 0.2.0 · Bundled WASP v18.8.0c");
+        fullButton(page,"Server settings",true,()->showSection(Section.SERVERS));
+        fullButton(page,"Account management",true,()->showSection(Section.ACCOUNTS));
+        fullButton(page,"Reload WASP",true,()->{closeSettings();if(web!=null)web.reload();checkConnection();});
+        space(page,12);heading(page,"About");
+        subtitle(page,"The interface and navigation are installed on your device. Your configured server provides live songs, artwork, playlists, sessions and music streams. Internet access is required to retrieve that information.\n\nApp updates are intentionally excluded from this preview.");
+    }
+    private void renderServers(LinearLayout page){
+        heading(page,"Server settings");
+        subtitle(page,"Add as many WASP domains as you want. Main is the default every time the app opens. Fallback is available if Main is offline. You can switch to any server from the Server menu in the web player.");
+        fullButton(page,"+ Add server",true,()->editServerDialog(null));
+        if(servers.isEmpty()){subtitle(page,"No server addresses saved yet.");return;}
+        for(ServerRegistry.Entry s:servers.all()){
+            LinearLayout c=card(page);
+            TextView name=text(s.label.isEmpty()?host(s.url):s.label,18,WHITE,true);c.addView(name);
+            TextView domain=text(s.url,12,MUTED,false);c.addView(domain);space(c,7);
+            String type=servers.kind(s);
+            if(s.id.equals(servers.activeId))type+=" · ACTIVE";
+            TextView kind=text(type,12,ACCENT,true);c.addView(kind);space(c,11);
+            LinearLayout actions=row();c.addView(actions);
+            smallButton(actions,"Connect",true,()->{openServer(s);closeSettings();});
+            smallButton(actions,"Make main",false,()->{servers.makeMain(s);renderSection();updateWebMenu();});
+            if(!s.id.equals(servers.mainId))smallButton(actions,"Fallback",false,()->{servers.makeFallback(s);renderSection();updateWebMenu();});
+            space(c,7);
+            LinearLayout more=row();c.addView(more);
+            smallButton(more,"Edit",false,()->editServerDialog(s));
+            smallButton(more,"Remove",false,()->removeServer(s));
+        }
+    }
+    private String host(String url){Uri u=Uri.parse(url);return u.getAuthority()==null?url:u.getAuthority();}
+    private EditText input(String hint,String current){
+        EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(WHITE);
+        e.setHintTextColor(MUTED);e.setHint(hint);e.setText(current);
+        e.setTextSize(15);e.setPadding(dp(12),dp(9),dp(12),dp(9));
+        e.setBackground(shape(ELEVATED,10));return e;
+    }
+    private void editServerDialog(ServerRegistry.Entry existing){
+        LinearLayout form=column();form.setPadding(dp(19),dp(12),dp(19),dp(6));
+        TextView info=text("Server address (HTTPS or IP:port)",13,WHITE,true);form.addView(info);space(form,7);
+        EditText address=input("https://your-wasp.example",existing==null?"":existing.url);form.addView(address);
+        space(form,14);form.addView(text("Optional label",13,WHITE,true));space(form,7);
+        EditText label=input("Home, Bridge, Work…",existing==null?"":existing.label);form.addView(label);space(form,10);
+        CheckBox permitHttp=new CheckBox(this);permitHttp.setText("Allow insecure HTTP for this server");
+        permitHttp.setTextColor(MUTED);permitHttp.setTextSize(12);
+        permitHttp.setButtonTintList(ColorStateList.valueOf(ACCENT));
+        permitHttp.setChecked(existing!=null && ServerAddress.isHttp(existing.url));form.addView(permitHttp);
+        AlertDialog dialog=new AlertDialog.Builder(this)
+            .setTitle(existing==null?"Add WASP server":"Edit WASP server").setView(form)
+            .setPositiveButton("Save",null).setNegativeButton("Cancel",null).create();
+        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            final String url;
+            try{url=ServerAddress.normalize(address.getText().toString());}
+            catch(IllegalArgumentException e){address.setError(e.getMessage());return;}
+            if(ServerAddress.isHttp(url)&&!permitHttp.isChecked()){
+                address.setError("HTTP requires an explicit opt-in.");return;
+            }
+            Runnable save=()->{
+                try{
+                    if(existing==null){ServerRegistry.Entry added=servers.add(url,label.getText().toString());
+                        if(servers.all().size()==1)openServer(added);
+                        verifyServer(added);
+                    }else{
+                        boolean changedOrigin=!existing.url.equals(url);
+                        servers.edit(existing,url,label.getText().toString());
+                        if(changedOrigin&&existing.id.equals(servers.activeId))openServer(existing);
+                        verifyServer(existing);
+                    }
+                    dialog.dismiss();renderSection();updateWebMenu();
+                }catch(IllegalArgumentException e){address.setError(e.getMessage());}
+            };
+            if(ServerAddress.isHttp(url)){
+                new AlertDialog.Builder(this).setTitle("Unencrypted server")
+                    .setMessage("HTTP exposes passwords and session cookies to anyone who can observe this network. Avoid administrator logins. Continue?")
+                    .setPositiveButton("Save anyway",(d,w)->save.run())
+                    .setNegativeButton("Cancel",null).show();
+            }else save.run();
+        }));dialog.show();
+    }
+    private void verifyServer(ServerRegistry.Entry s){
+        worker.execute(()->{
+            ServerProbe.Result p=ServerProbe.check(s.url);
+            ui.post(()->{if(destroyed||servers.find(s.id)==null)return;
+                if(!p.reachable)toast(host(s.url)+" saved; unavailable for now.");
+                else if(!p.waspDetected){
+                    new AlertDialog.Builder(this).setTitle("Server not recognized as WASP")
+                        .setMessage(s.url+" responded, but did not identify itself as WASP. Only enter credentials on servers you trust.")
+                        .setPositiveButton("OK",null).show();
+                }
+            });
+        });
+    }
+    private void removeServer(ServerRegistry.Entry s){
+        new AlertDialog.Builder(this).setTitle("Remove server?")
+            .setMessage("Remove "+s.url+" from this device? Its local session cookie will be cleared, but the server may retain its session until expiry. Songs and server accounts are not deleted.")
+            .setPositiveButton("Remove",(d,w)->{
+                ServerSessionClient.forgetLocalSession(s.url);boolean wasActive=s.id.equals(servers.activeId);
+                servers.remove(s);
+                if(wasActive){ServerRegistry.Entry next=servers.main();if(next!=null)openServer(next);else{activeOrigin="";if(web!=null)web.loadUrl("about:blank");}}
+                renderSection();updateWebMenu();
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void renderAccounts(LinearLayout page){
+        heading(page,"Account management");
+        subtitle(page,"Each domain has its own WASP account session. Log in as a user on one server and as an administrator on another. Passwords aren't stored. Note: cookies are hostname-scoped, not port-scoped; use distinct hostnames when different ports require separate accounts.");
+        fullButton(page,"Refresh account statuses",false,this::refreshAccounts);
+        if(servers.isEmpty()){subtitle(page,"Add a domain under Server settings first.");return;}
+        for(ServerRegistry.Entry s:servers.all()){
+            LinearLayout c=card(page);
+            c.addView(text(s.label.isEmpty()?host(s.url):s.label,18,WHITE,true));
+            c.addView(text(s.url,12,MUTED,false));space(c,7);
+            String status=s.username.isEmpty()?"Not signed in (or not yet checked)":s.username+" · "+s.role;
+            c.addView(text(status,14,s.username.isEmpty()?MUTED:ACCENT,true));
+            if(s.checkedAt>0)c.addView(text("Last checked: "+android.text.format.DateFormat.format("MMM d, HH:mm",s.checkedAt),11,MUTED,false));
+            space(c,12);
+            LinearLayout line=row();c.addView(line);
+            smallButton(line,"Log in",true,()->loginDialog(s));
+            smallButton(line,"Log out",false,()->logoutDialog(s));
+            space(c,7);
+            LinearLayout more=row();c.addView(more);
+            smallButton(more,"Use server",false,()->{openServer(s);closeSettings();});
+            smallButton(more,"Account options",false,()->openAccountWebsite(s));
+        }
+    }
+    private void refreshAccounts(){
+        ArrayList<ServerRegistry.Entry> list=servers.all();
+        worker.execute(()->{
+            for(ServerRegistry.Entry s:list){
+                if(destroyed)break;
+                ServerSessionClient.SessionResult result=ServerSessionClient.me(s.url);
+                if(result.reachable&&result.success&&servers.find(s.id)!=null)
+                    servers.setProfile(s,result.authenticated?result.username:"",result.authenticated?result.role:"");
+            }
+            ui.post(()->{if(destroyed)return;updateWebMenu();if(section==Section.ACCOUNTS&&overlay.getVisibility()==View.VISIBLE)renderSection();});
+        });
+    }
+    private void loginDialog(ServerRegistry.Entry server){
+        LinearLayout form=column();form.setPadding(dp(18),dp(8),dp(18),dp(5));
+        form.addView(text(server.url,12,MUTED,false));space(form,10);
+        form.addView(text("Username or admin ID",12,WHITE,true));space(form,6);
+        EditText username=input("Username","");form.addView(username);space(form,12);
+        form.addView(text("Password",12,WHITE,true));space(form,6);
+        EditText password=input("Password","");
+        password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        form.addView(password);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Sign in · "+host(server.url))
+            .setView(form).setPositiveButton("Log in",null).setNegativeButton("Cancel",null).create();
+        dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String user=username.getText().toString().trim();String secret=password.getText().toString();
+            if(user.isEmpty()||secret.isEmpty()){toast("Enter username and password.");return;}
+            Runnable login=()->{
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                worker.execute(()->{
+                    ServerProbe.Result verified=ServerProbe.check(server.url);
+                    ServerSessionClient.SessionResult r=verified.reachable && verified.waspDetected
+                        ? ServerSessionClient.login(server.url,user,secret) : null;
+                    ui.post(()->{
+                        if(destroyed)return;
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        if(r==null){toast(verified.reachable
+                            ? "Login blocked: server was not recognized as WASP."
+                            : "Login blocked: server is not reachable.");return;}
+                        if(!r.success){toast(r.message);return;}
+                        password.setText("");
+                        servers.setProfile(server,r.username,r.role);
+                        dialog.dismiss();toast("Signed in to "+host(server.url)+" as "+r.username);
+                        if(server.id.equals(servers.activeId)&&web!=null)web.reload();
+                        updateWebMenu();if(section==Section.ACCOUNTS)renderSection();
+                    });
+                });
+            };
+            if(ServerAddress.isHttp(server.url)){
+                new AlertDialog.Builder(this).setTitle("Password over HTTP")
+                    .setMessage("This server is not encrypted. Your login could be intercepted. Do not sign in as administrator on HTTP.")
+                    .setPositiveButton("Continue anyway",(d,w)->login.run()).setNegativeButton("Cancel",null).show();
+            }else login.run();
+        }));dialog.show();
+    }
+    private void logoutDialog(ServerRegistry.Entry s){
+        new AlertDialog.Builder(this).setTitle("Log out of "+host(s.url)+"?")
+            .setMessage("This logs out only this server. Your other WASP account sessions remain signed in.")
+            .setPositiveButton("Log out",(d,w)->{
+                worker.execute(()->{
+                    ServerSessionClient.SessionResult r=ServerSessionClient.logout(s.url);
+                    ui.post(()->{
+                        if(destroyed)return;
+                        if(!r.success){
+                            new AlertDialog.Builder(this).setTitle("Server unavailable")
+                                .setMessage("Could not contact this server to revoke the session. Forget the local cookie anyway? The server session may remain valid until expiry.")
+                                .setPositiveButton("Forget local cookie",(d2,w2)->{finishLogout(s);})
+                                .setNegativeButton("Cancel",null).show();
+                        }else finishLogout(s);
+                    });
+                });
+            }).setNegativeButton("Cancel",null).show();
+    }
+    private void finishLogout(ServerRegistry.Entry s){
+        ServerSessionClient.forgetLocalSession(s.url);servers.setProfile(s,"","");
+        if(s.id.equals(servers.activeId)&&web!=null)web.reload();
+        updateWebMenu();if(section==Section.ACCOUNTS)renderSection();
+        toast("Local account cleared for "+host(s.url));
+    }
+    private void openAccountWebsite(ServerRegistry.Entry s){
+        openServer(s);closeSettings();
+        if(web!=null)web.loadUrl(s.url+"#settings");
+    }
+
+    private void createWebView(){
+        web=new WebView(this);web.setBackgroundColor(BG);web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        base.addView(web,new LinearLayout.LayoutParams(-1,0,1));
+        WebSettings settings=web.getSettings();
+        settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(true);settings.setMediaPlaybackRequiresUserGesture(false);
+        settings.setAllowFileAccess(false);settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);settings.setAllowContentAccess(true);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setSupportMultipleWindows(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
+        settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
+        if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
+        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.2.0");
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
+        web.setWebViewClient(new WebViewClient(){
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
+                return assets.intercept(activeOrigin,request.getUrl(),request.getMethod());
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
+                if(!request.isForMainFrame())return false;
+                Uri link=request.getUrl();
+                if("waspslate".equalsIgnoreCase(link.getScheme())){
+                    ui.post(()->handleNativeRoute(link));return true;
+                }
+                if("blob".equalsIgnoreCase(link.getScheme()))return false;
+                if(ServerAddress.isAllowedNavigation(activeOrigin,link.toString()))return false;
+                String scheme=link.getScheme();
+                if("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme)||
+                   "mailto".equalsIgnoreCase(scheme)||"tel".equalsIgnoreCase(scheme))openExternal(link);
+                return true;
+            }
+            @Override public void onPageFinished(WebView view,String url){
+                if(url!=null&&ServerAddress.isAllowedNavigation(activeOrigin,url)){
+                    CookieManager.getInstance().flush();updateWebMenu();
+                }
+            }
+            @Override public void onReceivedError(WebView v,WebResourceRequest r,WebResourceError err){
+                if(r.isForMainFrame())ui.post(()->showOfflineBanner("The server is unavailable; offline settings remain accessible."));
+            }
+            @Override public void onReceivedSslError(WebView v,SslErrorHandler handler,SslError err){
+                handler.cancel();ui.post(()->showOfflineBanner("Invalid TLS certificate. The app will not bypass HTTPS verification."));
+            }
+            @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){
+                base.removeView(web);web.destroy();web=null;
+                createWebView();ServerRegistry.Entry current=servers.active();
+                if(current!=null)openServer(current);else showSection(Section.HOME);
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient(){
+            @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> callback,FileChooserParams params){
+                if(fileCallback!=null)fileCallback.onReceiveValue(null);
+                fileCallback=callback;
+                try{startActivityForResult(params.createIntent(),PICK_FILE);return true;}
+                catch(ActivityNotFoundException e){fileCallback=null;callback.onReceiveValue(null);toast("No document picker is available.");return true;}
+            }
+            @Override public void onPermissionRequest(PermissionRequest request){ui.post(request::deny);}
+        });
+        web.setDownloadListener((url,agent,disposition,type,length)->{
+            Uri link=Uri.parse(url);if(!ServerAddress.isAllowedNavigation(activeOrigin,url)) {openExternal(link);return;}
+            if(Build.VERSION.SDK_INT<29){openExternal(link);return;}
+            try{
+                DownloadManager.Request request=new DownloadManager.Request(link);
+                request.setMimeType(type);request.addRequestHeader("User-Agent",agent);
+                String cookies=CookieManager.getInstance().getCookie(url);
+                if(cookies!=null)request.addRequestHeader("Cookie",cookies);
+                String name=URLUtil.guessFileName(url,disposition,type);
+                request.setTitle(name);request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name);
+                ((DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(request);
+            }catch(Exception e){openExternal(link);}
+        });
+    }
+    private void handleNativeRoute(Uri uri){
+        String action=uri.getHost();
+        if("settings".equals(action)){showSection(Section.GENERAL);return;}
+        if("accounts".equals(action)){showSection(Section.ACCOUNTS);return;}
+        if("servers".equals(action)){showSection(Section.SERVERS);return;}
+        if("switch".equals(action)){
+            String path=uri.getLastPathSegment();ServerRegistry.Entry next=servers.find(path);
+            if(next!=null){openServer(next);closeSettings();}
+        }
+    }
+    private void openServer(ServerRegistry.Entry target){
+        if(target==null)return;
+        servers.activate(target);activeOrigin=target.url;
+        banner.setVisibility(View.GONE);
+        web.stopLoading();
+        // Only origin + hash is used; all same-origin GET assets are loaded from the APK.
+        web.loadUrl(target.url+"#home");
+        updateWebMenu();checkConnection();
+    }
+    private void checkConnection(){
+        final String origin=activeOrigin;if(origin.isEmpty())return;
+        worker.execute(()->{
+            ServerProbe.Result probe=ServerProbe.check(origin);
+            ui.post(()->{
+                if(destroyed||!activeOrigin.equals(origin))return;
+                if(probe.reachable&&probe.waspDetected)banner.setVisibility(View.GONE);
+                else if(!probe.reachable)showOfflineBanner("Server offline — the installed WASP interface is still available.");
+                else showOfflineBanner("Server is reachable but wasn't verified as WASP.");
+            });
+        });
+    }
+    private void showOfflineBanner(String message){
+        if(servers.isEmpty())return;
+        banner.removeAllViews();banner.setVisibility(View.VISIBLE);
+        TextView messageView=text(message,11,WHITE,false);
+        banner.addView(messageView,new LinearLayout.LayoutParams(0,-2,1));
+        Button retry=button("Retry",false);retry.setTextSize(11);
+        banner.addView(retry,new LinearLayout.LayoutParams(dp(65),dp(39)));
+        retry.setOnClickListener(v->{if(web!=null)web.reload();checkConnection();});
+        ServerRegistry.Entry fallback=servers.fallback();
+        if(fallback!=null&&!fallback.id.equals(servers.activeId)){
+            Button use=button("Fallback",true);use.setTextSize(10);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(dp(75),dp(39));bp.leftMargin=dp(6);
+            banner.addView(use,bp);use.setOnClickListener(v->openServer(fallback));
+        }
+    }
+    private void updateWebMenu(){
+        if(web==null||activeOrigin.isEmpty())return;
+        try{
+            JSONObject payload=new JSONObject();JSONArray all=new JSONArray();
+            for(ServerRegistry.Entry s:servers.all()){
+                JSONObject entry=new JSONObject();entry.put("id",s.id);entry.put("label",s.label);
+                entry.put("host",host(s.url));entry.put("kind",servers.kind(s));
+                entry.put("username",s.username);entry.put("role",s.role);all.put(entry);
+            }
+            payload.put("servers",all);payload.put("active",servers.activeId);
+            web.evaluateJavascript("window.waspSlateUpdate && window.waspSlateUpdate("+payload.toString()+")",null);
+        }catch(Exception ignored){}
+    }
+    private void openExternal(Uri uri){
+        try{startActivity(new Intent(Intent.ACTION_VIEW,uri).addCategory(Intent.CATEGORY_BROWSABLE));}
+        catch(ActivityNotFoundException e){toast("No application can open this link.");}
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==PICK_FILE&&fileCallback!=null){
+            fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode,data));fileCallback=null;
+        }
+    }
+    @Override public void onBackPressed(){
+        if(overlay!=null && overlay.getVisibility()==View.VISIBLE){
+            if(section!=Section.GENERAL && section!=Section.HOME){showSection(Section.GENERAL);return;}
+            if(!servers.isEmpty()){closeSettings();return;}
+        }
+        if(web!=null&&web.canGoBack()&&!activeOrigin.isEmpty()){web.goBack();return;}
+        new AlertDialog.Builder(this).setTitle("Close WASP Slate?")
+            .setMessage("Leaving the application may stop audio playback.")
+            .setPositiveButton("Exit",(d,w)->finish()).setNegativeButton("Stay",null).show();
+    }
+    @Override protected void onPause(){super.onPause();CookieManager.getInstance().flush();}
+    @Override protected void onDestroy(){
+        destroyed=true;
+        if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
+        if(web!=null){web.destroy();web=null;}
+        worker.shutdownNow();super.onDestroy();
+    }
+}

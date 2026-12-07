@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · WASP</title>
+<link rel="icon" id="favicon" href="/wasp-icon.png">
+<link rel="stylesheet" href="/style.css?v=18.8.0c">
+</head>
+<body style="--ph:0px;padding-bottom:0">
+
+<div id="login" class="wrap narrow hidden">
+  <div class="top"><a class="brand" href="/">← Back to the site</a></div>
+  <section class="card" style="max-width:420px">
+    <h2>Log in</h2>
+    <form class="form" id="loginForm" style="flex-direction:column;align-items:stretch">
+      <label for="id" class="muted">ID</label>
+      <input id="id" type="text" autocomplete="username" required>
+      <label for="pw" class="muted">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <p class="msg err" id="loginMsg" role="alert"></p>
+  </section>
+</div>
+
+<div id="panel" class="app hidden">
+  <aside class="side">
+    <a class="brand" href="/" title="Back to the site">Admin</a>
+    <nav id="anav" aria-label="Admin sections"></nav>
+
+    <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+      <a class="nav-item" id="docsNav" href="#docs">Update documentations</a>
+      <a class="nav-item" href="/">View site</a>
+      <button class="nav-item" id="logout" type="button" style="width:100%;background:none;border:0;font:inherit;font-weight:600;cursor:pointer;text-align:left">Log out</button>
+    </div>
+    <div class="admin-release-alert hidden" id="adminReleaseAlert" aria-live="polite">
+      <div class="form" style="justify-content:space-between;align-items:center">
+        <strong id="adminReleaseAlertTitle">New WASP update available</strong>
+        <span class="admin-release-channel" id="adminReleaseAlertChannel">Stable</span>
+      </div>
+      <p class="muted" id="adminReleaseAlertInfo"></p>
+      <div class="form" style="gap:12px">
+        <a id="adminReleaseAlertLink" href="https://github.com/KNDPZ/WASP" target="_blank" rel="noopener noreferrer">See what's new</a>
+        <button class="admin-release-dismiss" id="adminReleaseDismiss" type="button">Dismiss</button>
+      </div>
+    </div>
+    <div class="admin-build" id="adminBuild" role="status">WASP · Checking version…</div>
+  </aside>
+
+  <div class="main">
+    <!-- Music collection -->
+    <section class="pane" id="s-collection">
+      <h1>Music collection</h1>
+      <div class="tabs collection-subtabs" id="collectionSubtabs" role="tablist" aria-label="Music collection view">
+        <button type="button" class="tab" id="collectionTabSongs" aria-selected="true">Songs</button>
+        <button type="button" class="tab hidden" id="collectionTabFolders" aria-selected="false">Music Folders</button>
+      </div>
+      <div id="collectionSongsPanel">
+      <div class="card hidden" id="pcMetadataSourcePanel">
+        <h2>Local Music Metadata Source <span class="muted">· Windows PC only</span></h2>
+        <p class="muted">Read Picard-corrected MP3 tags from your PC. This only builds a metadata catalogue; it does not upload, rename or delete audio, or add songs to the playable collection.</p>
+        <label for="pcMusicPath">Windows music folder</label>
+        <div class="form" style="gap:10px;align-items:center;margin-top:8px"><input id="pcMusicPath" type="text" style="flex:1;min-width:200px" placeholder="D:\MUSIC" autocomplete="off" spellcheck="false"><button class="btn" type="button" id="pcScanNow">Scan now</button></div>
+        <progress id="pcScanProgress" max="100" value="0" style="width:100%;margin-top:12px"></progress>
+        <p class="muted" id="pcScanProgressText" role="status" aria-live="polite">No scan started.</p>
+        <p class="msg" id="pcScanMessage" role="status"></p>
+      </div>
+      <div class="card">
+        <div class="form" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Songs <span class="muted" id="count"></span></h2><span class="form"><button class="btn ghost" id="refreshArt" type="button">Refresh artwork</button><button class="btn ghost" id="updateBios" type="button">Update artist bio</button></span></div>
+        <p class="msg" id="bioMsg" role="status"></p>
+        <label for="songQ" class="hidden">Search songs</label>
+        <input id="songQ" type="search" placeholder="Search songs" style="width:100%;max-width:360px;margin-bottom:12px">
+        <div style="overflow-x:auto"><table><thead><tr><th>Title</th><th>Artist</th><th>Album</th><th>Plays</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+        <nav class="pager" id="pager" aria-label="Song pages"></nav>
+      </div>
+      </div>
+      <div id="collectionFoldersPanel" class="hidden">
+        <div class="card">
+          <h2>Music Folders <span class="muted">· Docker only</span></h2>
+          <p class="muted">The default <code>/music</code> stays active. To add folders, first bind-mount the host directory to an additional container path in Portainer (for example, host <code>/data/music2</code> → container <code>/music2</code>, read-only). Then register that exact container path below. WASP cannot create a Docker mount.</p>
+          <div class="form" style="gap:10px;align-items:center"><label for="dockerMusicRoot">Container folder</label><input id="dockerMusicRoot" type="text" placeholder="/music2" autocomplete="off" spellcheck="false" style="flex:1;min-width:150px"><button class="btn" type="button" id="dockerMusicAdd" aria-label="Add a mounted music folder">＋ Add folder</button></div>
+          <p id="dockerMusicMessage" class="muted" role="status" aria-live="polite"></p>
+          <div id="dockerMusicRoots" class="docker-folder-list"></div>
+          <p class="muted">Use Refresh beside any folder to rescan it immediately and restore indexed records for unchanged on-disk files. Only registered, mounted folders are scanned; if downloads are stored elsewhere, bind-mount and register that directory first. New folders are also indexed in the background and on subsequent scanner cycles. Music is never moved, copied or deleted. Removing a folder from scanning does not delete existing indexed database records; unmounted files will not play.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Storage: SHA-256 duplicate review and safe cleanup -->
+    <section class="pane hidden" id="s-duplicates">
+      <h1>Duplicate management</h1>
+      <div class="tabs sub" role="tablist" aria-label="Duplicate management views">
+        <button type="button" class="tab active" id="duplicateExactTab" aria-selected="true">Exact duplicates</button>
+        <button type="button" class="tab" id="duplicateFilenameTab" aria-selected="false">File name</button>
+        <button type="button" class="tab" id="duplicateRecycleTab" aria-selected="false">Recycle Bin</button>
+      </div>
+      <section id="duplicateExactPanel">
+      <div class="card">
+        <h2>SHA-256 folder scan</h2>
+        <p class="muted">Hashes existing /music files read-only and compares them with web uploads. Exact file bytes only; no audio rewriting or renaming. Scheduled scans are configured under Network → Crons.</p>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="hashScanNow" type="button">Scan music folder now</button>
+          <button class="btn secondary" id="hashScanClear" type="button" title="Clear saved SHA-256 scan results only; MP3 files will not be deleted">Clear previous scan</button>
+          <button class="btn ghost" id="duplicateBulkConsolidate" type="button" disabled title="Select duplicate groups with Masters below, then preview their reference consolidation">Bulk consolidation (0)</button>
+        </div>
+        <p class="msg" id="hashScanMsg" role="status"></p>
+        <progress id="hashScanProgress" max="100" value="0" style="width:100%"></progress>
+        <p class="muted" id="hashScanState">Not scanned yet</p>
+      </div>
+      <div class="card">
+        <h2>Exact duplicates <span id="duplicateCount">0</span></h2>
+        <p class="muted">Only identical SHA-256 fingerprints are grouped. Delete is available only for unplayed, unreferenced copies in authorized writable storage, and WASP protects the last copy. The default /music folder is never deleted. Disabled buttons explain why.</p>
+        <p class="muted">Choose <b>Make Master</b> to protect the copy you want to retain, then select <b>Consolidate into Master</b> for one group or check multiple Master groups and click <b>Bulk consolidation</b>. Preview and confirm before changing references. Audio files will not be moved or deleted.</p>
+        <div id="duplicateList">Open this page to review duplicate groups.</div>
+        <p class="msg" id="duplicateMsg" role="status"></p>
+      </div>
+      </section>
+      <section id="duplicateRecyclePanel" hidden>
+        <div class="card">
+          <h2>Recycle Bin</h2>
+          <p class="muted">Recoverable cleanup for exact folder duplicates only. Disabled by default. Files are never removed when selecting a Master or consolidating references. Uploads are not eligible for folder recycling.</p>
+          <label class="duplicate-recycle-toggle"><input id="duplicateRecycleEnabled" type="checkbox"> <b>Enable Recycle Bin</b> (off by default)</label>
+          <p class="muted">Recycle storage is configured through the existing Portainer Stack: set <code>WASP_RECYCLE_FOLDER</code> to a writable host directory, mounted inside WASP as <code>/wasp-recycle</code>. To allow moving music, explicitly authorize a writable source using <code>WASP_RECYCLE_WRITABLE_ROOTS</code> and a corresponding read/write music bind. The current read-only music mounts remain protected.</p>
+          <p class="muted" id="duplicateRecycleStatus">Checking mounted recycle storage…</p>
+          <p class="msg" id="duplicateRecycleMsg" role="status"></p>
+        </div>
+        <div class="card">
+          <h2>Recycled files</h2>
+          <p class="muted">Only files deliberately moved here by WASP appear. Missing files are removed from the active list; an audit record is retained. Recovery never overwrites an occupied original path.</p>
+          <p class="muted" id="duplicateRecyclePending" hidden></p>
+          <div style="overflow-x:auto"><table class="duplicate-recycle-table"><thead><tr>
+            <th><button type="button" data-recycle-sort="title">Title</button></th>
+            <th><button type="button" data-recycle-sort="artist">Artist</button></th>
+            <th><button type="button" data-recycle-sort="size">Size</button></th>
+            <th><button type="button" data-recycle-sort="original_path">Original location</button></th>
+            <th><button type="button" data-recycle-sort="created_at">Date deleted</button></th>
+            <th>Recover</th>
+          </tr></thead><tbody id="duplicateRecycleRows"><tr><td colspan="6" class="muted">No recycled files.</td></tr></tbody></table></div>
+          <div class="duplicate-recycle-pages"><span id="duplicateRecyclePageInfo" class="muted"></span><button class="btn ghost" id="duplicateRecyclePrev" type="button" disabled>Previous</button><button class="btn ghost" id="duplicateRecycleNext" type="button" disabled>Next</button></div>
+        </div>
+      </section>
+      <section id="duplicateFilenamePanel" hidden>
+        <div class="card">
+          <h2>Search folder music by filename</h2>
+          <p class="muted">Search exact stored filenames, including (1), (2), (3). Red results have no verified identical SHA-256 copy and are never eligible for deletion. Only authorized writable mounts allow cleanup.</p>
+          <div class="form" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <input type="search" id="duplicateFilenameQuery" placeholder="Filename, e.g. (1)" aria-label="Search music file names" style="flex:1;min-width:220px">
+            <button class="btn ghost" type="button" id="duplicateFilenameSearch">Search file names</button>
+            <button class="btn danger" type="button" id="duplicateFilenameBulk" disabled>Bulk delete eligible results</button>
+          </div>
+          <p class="muted" id="duplicateFilenameSummary">Search filenames after a SHA-256 scan. Results are limited per page.</p>
+          <div id="duplicateFilenameResults"></div>
+          <button class="btn ghost" type="button" id="duplicateFilenameMore" hidden>Load more matches</button>
+          <p class="msg" id="duplicateFilenameMsg" role="status"></p>
+        </div>
+      </section>
+    </section>
+
+    <!-- Add music -->
+    <section class="pane hidden" id="s-add">
+      <h1>Add music</h1>
+      <div class="tabs sub" role="tablist" aria-label="Add music workflow">
+        <button type="button" class="tab" id="addTabUpload" role="tab" aria-selected="true" aria-controls="addUploadPanel">Upload music</button>
+        <button type="button" class="tab" id="addTabRecreate" role="tab" aria-selected="false" aria-controls="addRecreatePanel">Recreate playlist / album</button>
+      </div>
+      <div class="card" id="addUploadPanel" role="tabpanel" aria-labelledby="addTabUpload">
+        <fieldset><legend class="muted">Upload as</legend>
+          <label><input type="radio" name="mode" value="singles" checked> Singles</label>
+          <label><input type="radio" name="mode" value="playlist"> Playlist</label>
+          <label><input type="radio" name="mode" value="album"> Album</label>
+        </fieldset>
+        <p class="muted" id="hint" style="margin-top:0"></p>
+        <div id="plField" class="form hidden" style="margin-bottom:12px">
+          <label for="plName" class="muted">Playlist name</label>
+          <input id="plName" type="text" list="plList" maxlength="80" placeholder="New or existing playlist">
+          <datalist id="plList"></datalist>
+        </div>
+        <div id="alField" class="form hidden" style="margin-bottom:12px">
+          <label for="alName" class="muted">Album</label><input id="alName" type="text" maxlength="200" placeholder="From tags if blank">
+          <label for="alArtist" class="muted">Artist</label><input id="alArtist" type="text" maxlength="200" placeholder="From tags if blank">
+        </div>
+
+        <label class="drop" id="drop" for="files" style="display:block">Drop .mp3 files here, or click to choose<input id="files" type="file" accept=".mp3,audio/mpeg" multiple class="hidden"></label>
+        <p class="msg err" id="upMsg" role="alert"></p>
+        <div class="batch hidden" id="batch" aria-live="polite">
+          <div class="form" style="justify-content:space-between;margin-bottom:8px"><strong id="batchText"></strong><span class="muted" id="batchSub"></span></div>
+          <div class="bar big" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="batchBarWrap"><i id="batchBar"></i></div>
+          <p class="muted" id="batchSummary" style="margin:8px 0 0"></p>
+        </div>
+        <div id="queue"></div>
+      </div>
+      <div id="addRecreatePanel" class="card hidden" role="tabpanel" aria-labelledby="addTabRecreate">
+        <p class="muted">Reconstruct an album or playlist from existing music. This does not upload audio. The Upload music tab retains Singles / Playlist / Album uploads.</p>
+        <section id="spotifyCollectionTools" class="spotify-collection-tools" aria-label="Recreate playlist or album">
+          <h2>Find an album or recreate a playlist</h2>
+          <p class="muted">Search as you type, just like user album requests. Select a release or paste a public Spotify or Deezer playlist link. WASP checks its own songs and synced HIVE peers without uploading or downloading MP3s.</p>
+          <div class="form" style="gap:8px;margin-bottom:8px"><label for="recreateKind" class="muted">Recreate</label><select id="recreateKind"><option value="album">Album</option><option value="playlist">Playlist</option></select></div>
+          <div class="form" style="gap:8px"><label class="hidden" for="spotifyCollectionSearch">Album or playlist reference search</label><input id="spotifyCollectionSearch" type="search" maxlength="220" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="spotifyCollectionResults" aria-expanded="false" placeholder="Search album / playlist name or paste Spotify or Deezer playlist URL" style="flex:1;min-width:170px"><button type="button" class="btn ghost" id="spotifyCollectionSearchButton">Search</button></div>
+          <p class="msg" id="spotifyCollectionStatus" role="status" aria-live="polite"></p>
+          <div id="spotifyCollectionResults" class="spotify-collection-results" role="listbox" aria-label="Matching album or playlist references"></div>
+          <div id="spotifyCollectionSelected" class="hidden">
+            <div id="spotifyCollectionSummary" class="spotify-collection-summary"></div>
+            <p class="muted">Matches are found automatically from this server and synchronized HIVE peers. For uncertain or missing entries, manually search like Admin → Requests. No MP3 upload is needed; no existing audio is deleted.</p>
+            <div class="form" style="margin:12px 0;gap:10px;flex-wrap:wrap"><button type="button" class="btn" id="recreateRefresh">Refresh HIVE matches</button><span id="recreateProgress" class="muted" role="status"></span></div>
+            <p class="spotify-draft-state" id="spotifyDraftState" role="status"></p><button type="button" id="spotifyVerifySource" class="btn ghost hidden" style="margin-bottom:12px">I verified all source entries · Finish collection</button><div id="spotifyCollectionManifest" class="spotify-collection-manifest"></div>
+            <section id="spotifyUnmatchedFiles" class="hidden" aria-label="Unmatched upload review"></section>
+            <div class="form" style="margin-top:12px;gap:9px;flex-wrap:wrap">
+              <button type="button" class="btn hidden" id="spotifyUploadMatched" disabled>Review and upload approved MP3s</button>
+              <button type="button" class="btn ghost" id="spotifyCollectionClear">Close this draft</button>
+            </div>
+          </div>
+          <details id="spotifyDraftHistoryWrap" class="spotify-attach-history" style="margin-top:14px"><summary>Pending album / playlist assemblies</summary><div id="spotifyDraftHistory">Open to load saved drafts.</div><button type="button" class="btn ghost" id="spotifyDraftHistoryRefresh">Refresh drafts</button></details>
+          <details id="spotifyAttachmentHistoryWrap" class="spotify-attach-history" style="margin-top:14px">
+            <summary>Recent album attachments · Undo</summary>
+            <div id="spotifyAttachmentHistory" aria-live="polite"><p class="muted">Open to load recent album attachments.</p></div>
+            <button type="button" class="btn ghost" id="spotifyAttachmentHistoryRefresh">Refresh history</button>
+          </details>
+        </section>
+      </div>
+    </section>
+
+    <!-- Playlists -->
+    <section class="pane hidden" id="s-playlists">
+      <h1>Playlists</h1>
+      <div class="tabs sub" role="tablist" aria-label="Playlist administration">
+        <button class="tab" type="button" id="plTabServer" aria-controls="plServerPanel" aria-selected="true">Server playlists</button>
+        <button class="tab" type="button" id="plTabRecreate" aria-controls="plSpotifyPanel" aria-selected="false">Recreate a Spotify or Deezer playlist</button>
+      </div>
+      <div id="plServerPanel">
+      <div class="card">
+        <p class="muted" style="margin-top:0">By default a playlist shows a grid of its album covers. <b>View</b> lists its songs (click one to play it, remove it, or add more); <b>Change image</b> sets your own cover.</p>
+        <label for="plQ" class="hidden">Search playlists</label>
+        <input id="plQ" type="search" placeholder="Search playlists" style="width:100%;max-width:360px;margin-bottom:12px">
+        <div id="plPlayer" class="hidden" style="margin-bottom:12px"><div class="muted" id="plNow" style="margin-bottom:4px"></div><audio id="plAudio" controls preload="none" style="width:100%"></audio></div>
+        <div id="plRows" class="muted">No playlists yet.</div>
+        <nav class="pager" id="plPager" aria-label="Playlist pages"></nav>
+        <input id="plImg" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+        <p class="msg" id="plMsg" role="status"></p>
+      </div>
+      </div>
+      <div id="plSpotifyPanel" class="hidden">
+        <div class="card">
+          <h2>Recreate a Spotify or Deezer playlist</h2>
+          <p class="muted">Import a public Spotify or Deezer playlist to an administrator-owned private draft. Local playable songs are used first, then peers. You can keep any number of unfinished drafts while songs are added to the HIVE. <strong>Only Mark as done publishes the draft as a server playlist.</strong></p>
+          <form id="plAdminSpotifyForm" class="form" style="gap:10px;align-items:end;flex-wrap:wrap">
+            <label for="plAdminSpotifyUrl" style="display:block;flex:1;min-width:250px">Spotify or Deezer playlist URL
+              <input type="url" required maxlength="300" id="plAdminSpotifyUrl" placeholder="https://www.deezer.com/playlist/... or Spotify URL" style="display:block;width:100%;margin-top:6px"></label>
+            <button type="submit" class="btn" id="plAdminSpotifySubmit">Import as admin draft</button>
+          </form>
+          <p id="plAdminSpotifyMessage" class="msg" role="status" aria-live="polite"></p>
+        </div>
+        <div class="card">
+          <div class="form" style="justify-content:space-between;align-items:center"><h2>Unfinished administrator imports</h2><button type="button" class="btn ghost" id="plAdminSpotifyReload">Refresh drafts</button></div>
+          <div id="plAdminSpotifyDrafts" aria-live="polite">Open to load drafts…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Requests -->
+    <section class="pane hidden" id="s-requests">
+      <h1>Requests</h1>
+      <div class="tabs sub" role="tablist" aria-label="Request administration">
+        <button class="tab" id="reqTabQueue" type="button" role="tab" aria-controls="reqQueuePanel" aria-selected="true">Request queue</button>
+        <a class="tab" href="/#request/previous" target="_blank" rel="noopener">Previous requests</a>
+        <button class="tab" id="reqTabDMX" type="button" role="tab" aria-controls="reqDMXPanel" aria-selected="false">DMX</button>
+        <button class="tab" id="reqTabSpotify" type="button" role="tab" aria-controls="reqSpotifyPanel" aria-selected="false">Spotify settings</button>
+      </div>
+      <div id="reqQueuePanel" role="tabpanel" aria-labelledby="reqTabQueue">
+        <div class="card">
+          <p class="muted" style="margin-top:0">Individual songs can be reviewed with Find potential match across local music and connected HIVE peers; confirm the correct recording or reject a wrong version. A missing playlist entry can become an independent song request without altering the playlist. Refresh artists or albums to see song counts; mark them done manually. Refresh playlist requests to see matching and missing songs. Completed requests appear in Previous requests.</p>
+          <p class="msg" id="reqMsg" role="status"></p>
+          <div class="request-housekeeping" id="reqHousekeeping">
+            <button class="btn ghost" type="button" id="reqSelectAll">Select visible</button>
+            <button class="btn ghost" type="button" id="reqRefreshSelected" disabled>Refresh selected</button>
+            <button class="btn ghost" type="button" id="reqRemoveSelected" disabled>Remove selected</button>
+            <button class="btn ghost" type="button" id="reqRemoveRemote">Remove all HIVE requests</button>
+            <button class="btn ghost" type="button" id="reqRemoveAll">Remove all requests</button>
+          </div><p class="muted">HIVE removals are local only. Hide offline temporarily removes a verified offline origin’s request until it reconnects. Removing local requests cancels them across HIVE. Completed requests and music are preserved.</p>
+          <div id="reqRows" class="muted">The queue is empty.</div>
+        </div>
+      </div>
+      <div id="reqDMXPanel" class="hidden" role="tabpanel" aria-labelledby="reqTabDMX">
+        <div class="card">
+          <h2>DMX request push</h2>
+          <p class="muted">Configure a trusted DMX-WASP address on your local network. WASP sends new song, artist and album requests automatically when enabled. The receiver must implement <code>POST /api/wasp/requests/push</code>; until DMX-WASP is updated, attempts will report that the endpoint is unavailable rather than claiming a download succeeded.</p>
+          <form id="dmxSettingsForm" class="form" style="flex-direction:column;align-items:stretch;gap:12px">
+            <label for="dmxEndpoint">Local DMX-WASP address</label>
+            <input id="dmxEndpoint" type="url" autocomplete="off" spellcheck="false" placeholder="http://192.168.1.38:6596" style="width:100%" />
+            <label><input id="dmxEnabled" type="checkbox"> Automatically push WASP requests to DMX-WASP</label>
+            <div class="form"><button type="submit" class="btn">Save DMX settings</button><button id="dmxPushNow" class="btn ghost" type="button">Push pending requests now</button></div>
+          </form>
+          <p id="dmxPushStatus" class="msg" role="status" aria-live="polite"></p>
+          <p id="dmxPushDetails" class="muted"></p>
+        </div>
+      </div>
+      <div id="reqSpotifyPanel" class="hidden" role="tabpanel" aria-labelledby="reqTabSpotify">
+        <div class="card">
+          <h2>Spotify playlist search</h2>
+          <p class="muted">Enter your Spotify Developer app credentials to enable playlist search in <strong>Request → Make a request → Playlist</strong>. These settings apply only to this WASP server.</p>
+          <p class="muted hidden" id="spotifyHttpsWarning" role="alert" style="color:var(--danger)">You are using HTTP. Switch to HTTPS before entering a Spotify Client Secret so it cannot be intercepted in transit.</p>
+          <form id="spotifySettingsForm" class="spotify-config-form" autocomplete="off">
+            <label for="spotifyClientId">Spotify Client ID</label>
+            <input id="spotifyClientId" type="text" maxlength="128" required spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Your Spotify Client ID">
+            <label for="spotifyClientSecret">Spotify Client Secret</label>
+            <input id="spotifyClientSecret" type="password" maxlength="256" autocomplete="new-password" spellcheck="false" placeholder="Enter or replace the client secret">
+            <p class="muted" id="spotifySecretHint">The secret is encrypted on the server and is never displayed after saving.</p>
+            <div class="form spotify-actions">
+              <button class="btn" id="spotifyConfigSave" type="submit">Save credentials</button>
+              <button class="btn ghost" id="spotifyConfigDelete" type="button">Remove saved credentials</button>
+            </div>
+            <p class="msg" id="spotifyConfigMsg" role="status" aria-live="polite"></p>
+            <p class="muted" id="spotifyConfigState"></p>
+          </form>
+          <p class="muted spotify-config-footnote">Get credentials from the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">Spotify Developer Dashboard</a>. The client secret stays server-side, and Spotify's API policies still apply. The manual Spotify playlist link option works without credentials.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- General settings -->
+    <section class="pane hidden" id="s-settings">
+      <h1>General settings</h1>
+      <div class="tabs sub" role="tablist" aria-label="General settings sections">
+        <button class="tab" id="settingsTabGeneral" type="button" role="tab" aria-controls="settingsGeneralPanel" aria-selected="true">General</button>
+        <button class="tab" id="settingsTabUpdates" type="button" role="tab" aria-controls="settingsUpdatesPanel" aria-selected="false">Release Updates</button>
+        <button class="tab" id="settingsTabRSS" type="button" role="tab" aria-controls="settingsRSSPanel" aria-selected="false">RSS</button>
+      </div>
+      <div id="settingsGeneralPanel" role="tabpanel" aria-labelledby="settingsTabGeneral">
+      <div class="card">
+        <h2>Branding</h2>
+        <div class="form" style="flex-direction:column;align-items:stretch;max-width:520px">
+          <label for="siteName" class="muted">Server name (shown to other connected WASP servers; also used at top-left)</label>
+          <input id="siteName" type="text" maxlength="60" placeholder="WASP">
+          <label for="brandMode" class="muted">Top-left site name format</label>
+          <select id="brandMode"><option value="text">Text</option><option value="image">Custom image</option></select>
+          <div class="form" id="brandImageControls">
+            <img class="favprev hidden" id="brandPreview" alt="Current site name image">
+            <button class="btn ghost" id="brandImageBtn" type="button">Choose site name image</button>
+            <button class="btn ghost" id="brandImageRemove" type="button">Remove image</button>
+            <input id="brandImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden">
+          </div>
+          <span class="muted">PNG, JPEG, WebP or GIF, up to 1 MB. This image replaces the top-left text when Image is chosen.</span>
+          <label class="brand-icon-toggle" for="brandIconOn"><input id="brandIconOn" type="checkbox"> Show browser icon before site name</label>
+          <label for="tabTitle" class="muted">Browser tab name (local display only; not shown as the peer server name)</label>
+          <input id="tabTitle" type="text" maxlength="80" placeholder="Same as the site name if empty">
+          <span class="muted">Browser icon</span>
+          <div class="form">
+            <img class="favprev hidden" id="favPrev" alt="Current browser icon">
+            <span class="muted" id="favNone">No custom icon</span>
+            <button class="btn ghost" id="favBtn" type="button">Choose image</button>
+            <button class="btn ghost hidden" id="favRm" type="button">Remove</button>
+            <input id="favFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/x-icon,.ico" class="hidden">
+          </div>
+          <span class="muted">PNG, ICO, SVG, JPEG, WebP or GIF up to 512 KB. Square images look best.</span>
+          <div class="form"><button class="btn" id="brandSave" type="button">Save branding</button><span class="msg" id="brandMsg" role="status"></span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Sidebar credits and branding</h2>
+        <p class="muted">Optional credits, links or a small logo at the very bottom of the left sidebar. The footer grows upward only as you add content. Use BBCode instead of HTML or JavaScript; blank by default.</p>
+        <label class="check"><input type="checkbox" id="sidebarOn"> Show sidebar credits</label>
+        <label for="sidebarCode" class="muted">Sidebar credits (BBCode)</label>
+        <textarea class="code" id="sidebarCode" spellcheck="false" placeholder="Powered by WASP&#10;[b]Music powered by Docker[/b]&#10;[url=https://github.com/]View our repository[/url]"></textarea>
+        <p class="muted sidebar-help">Supported: <code>[b]bold[/b]</code>, <code>[i]italic[/i]</code>, <code>[u]underline[/u]</code>, <code>[url=https://example.com]link[/url]</code>, <code>[img]https://example.com/logo.png[/img]</code>, <code>[color=#C8F169]text[/color]</code> and <code>[center]text[/center]</code>. Only HTTPS or same-site links/images are accepted. HTML and scripts are never executed.</p>
+        <label class="muted" for="sidebarPreview">Live preview</label>
+        <div class="sidebar-credits-content sidebar-credits-preview" id="sidebarPreview" aria-live="polite"></div>
+        <div class="form"><button class="btn" id="sidebarSave" type="button">Save sidebar</button><span class="msg" id="sidebarMsg" role="status"></span></div>
+      </div>
+      <div class="card">
+        <h2>Featured Slides</h2>
+        <p class="muted" style="margin-top:0">Optional first-party feature slides appear at the top of Recently added &rsaquo; Songs. Add your own HTML, CSS and JavaScript carousel to highlight WASP features. Only administrators can change it. It runs in an isolated frame, so it cannot touch the rest of the site or your admin session. Links open in a new tab; add <code>target="_top"</code> to a link to stay in the app. When Featured Slides is disabled, the page looks as it did before.</p>
+        <div class="form" style="margin-bottom:12px">
+          <label class="check"><input type="checkbox" id="spOn"> Show featured slides on the front page</label>
+          <label for="spH" class="muted">Height (px)</label><input id="spH" type="number" min="60" max="1000" value="340">
+        </div>
+        <label for="spCode" class="muted">Featured slides code (HTML, CSS and JavaScript)</label>
+        <textarea class="code" id="spCode" spellcheck="false" placeholder="Paste or write your slides here"></textarea>
+        <div class="form" style="margin-top:12px">
+          <button class="btn" id="spSave" type="button">Save featured slides</button>
+          <button class="btn ghost" id="spPreviewBtn" type="button">Preview</button>
+          <button class="btn ghost" id="spSample" type="button">Insert sample slider</button>
+          <span class="msg" id="spMsg" role="status"></span>
+        </div>
+        <div id="spPrev" style="margin-top:16px"></div>
+      </div>
+      </div>
+      <div id="settingsUpdatesPanel" class="hidden" role="tabpanel" aria-labelledby="settingsTabUpdates">
+        <div class="card release-update-card">
+          <h2>GitHub release updates</h2>
+          <p class="muted">Choose which upstream WASP repository this server follows for update announcements. This is a notification setting only: your own fork, running deployment, music, settings and database are never modified.</p>
+          <fieldset class="release-channel-options"><legend class="muted">Update channel</legend>
+            <label class="release-channel-choice"><input type="radio" name="releaseChannel" value="stable" checked>
+              <span><b>Stable · Main</b><small>KNDPZ/WASP</small></span></label>
+            <label class="release-channel-choice"><input type="radio" name="releaseChannel" value="test">
+              <span><b>Test · Preview</b><small>kirbydepaz12/wasp-test</small></span></label>
+          </fieldset>
+          <p class="muted">Published GitHub Releases take priority. When there are no newer releases, new commits on the selected repository can also trigger an update notification. Notifications never trigger a download or redeploy.</p>
+          <div class="form" style="margin-bottom:10px">
+            <button class="btn" id="releaseSave" type="button">Save channel</button>
+            <button class="btn ghost" id="releaseCheck" type="button">Check now</button>
+          </div>
+          <p id="releaseSettingsMsg" class="msg" role="status"></p>
+          <div class="release-check-details">
+            <div><span class="muted">Installed version</span><strong id="releaseInstalled">Checking…</strong></div>
+            <div><span class="muted">Upstream repository</span><a id="releaseRepoLink" href="https://github.com/KNDPZ/WASP" target="_blank" rel="noopener noreferrer">KNDPZ/WASP</a></div>
+            <div><span class="muted">Latest upstream release</span><strong id="releaseLatestVersion">Checking…</strong></div>
+            <div><span class="muted">Latest upstream commit</span><a id="releaseLatestCommit" href="https://github.com/KNDPZ/WASP" target="_blank" rel="noopener noreferrer">Checking…</a></div>
+            <div><span class="muted">Last checked</span><span id="releaseLastChecked">—</span></div>
+          </div>
+          <div class="release-update-result" id="releaseResult" role="status">Checking GitHub…</div>
+          <section id="nativeUbuntuUpdater" class="hidden" aria-label="Native Ubuntu updater" style="margin-top:16px;border-top:1px solid var(--border,#444);padding-top:14px">
+            <h3>Native Ubuntu · Install from GitHub</h3>
+            <p class="muted">Only on an explicitly installed Ubuntu WASP application. Updates this Ubuntu installation from KNDPZ/WASP main, stages dependencies, checks health, and rolls back if startup fails. This does not update a home Docker WASP behind a reverse proxy.</p>
+            <div class="form" style="gap:10px;align-items:center"><button class="btn" id="nativeUbuntuApply" type="button">Update this Ubuntu WASP from GitHub</button><button class="btn ghost" id="nativeUbuntuRefresh" type="button">Refresh status</button></div>
+            <p class="msg" id="nativeUbuntuStatus" role="status" aria-live="polite"></p>
+          </section>
+          <p class="muted" style="font-size:12px">Checks are cached server-side for up to six hours. When an installed commit ID is unavailable, the first observed commit is used as a baseline; later commits generate alerts. A GitHub commit does not prove your deployment has changed. For accurate deployed-commit detection, build with a Git SHA or configure WASP_BUILD_SHA. See the release notes for limitations.</p>
+        </div>
+      </div>
+      <div id="settingsRSSPanel" class="hidden" role="tabpanel" aria-labelledby="settingsTabRSS">
+        <div class="card rss-admin-main">
+          <h2>RSS on Home</h2>
+          <label class="rss-toggle-label"><input type="checkbox" id="rssEnabled"> <strong>Enable RSS on Home</strong> <span id="rssEnabledStatus" class="muted">OFF by default</span></label>
+          <p class="muted">When disabled, nothing appears below Playlists on Home. Your saved RSS tabs and entries remain untouched.</p>
+          <label class="rss-heading-label" for="rssHeading">RSS section title <span class="muted">(optional — blank hides the heading on Home)</span></label>
+          <input id="rssHeading" type="text" maxlength="80" placeholder="News, Events, Music Updates…" autocomplete="off">
+          <div class="rss-settings-grid">
+            <div><h3>RSS tab position</h3><p class="muted">Choose the alignment of your tabs.</p>
+              <div id="rssPositionControls" class="tabs rss-alignment" role="group" aria-label="RSS tab position">
+                <button type="button" class="tab" data-rss-position="left">Left</button>
+                <button type="button" class="tab" data-rss-position="center">Center</button>
+                <button type="button" class="tab" data-rss-position="right">Right</button>
+              </div>
+              <button class="btn" type="button" id="rssSave" style="margin-top:16px">Save RSS settings and tabs</button>
+              <button class="btn ghost" type="button" id="rssReset">Discard unsaved changes</button>
+              <p id="rssSaveMsg" class="msg" role="status"></p>
+            </div>
+            <div><h3>Live Home preview</h3><p class="muted">Preview updates as you edit, before saving.</p><div id="rssLayoutPreview" class="rss-layout-preview"></div></div>
+          </div>
+        </div>
+        <div class="card rss-admin-editor">
+          <div class="form" style="align-items:center;gap:14px;flex-wrap:wrap"><h2 style="margin:0">RSS Tab Editor</h2><label class="rss-toggle-label" for="rssShowTitles"><input type="checkbox" id="rssShowTitles" checked> Show titles</label></div>
+          <p class="muted">Add, drag to reorder, and customize tabs. Unchecking Show titles uses pinned-tab-style icons; their names remain available on hover and keyboard focus. Each tab accepts a public HTTPS RSS/Atom feed URL or restricted static embed.</p>
+          <div class="rss-editor-grid">
+            <div><div id="rssTabsEditor" class="rss-tabs-editor"></div><button type="button" class="btn ghost" id="rssAddTab">＋ Add new tab</button></div>
+            <div><h3 id="rssContentTitle">Content preview</h3><p class="muted">This preview is isolated from the music player. Saved feeds can be refreshed without waiting for the cache.</p><button type="button" class="btn ghost" id="rssForceRefresh">Refresh published feed now</button><p id="rssRefreshMsg" class="muted" role="status"></p><div id="rssContentPreview" class="rss-content-preview"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Account settings -->
+    <section class="pane hidden" id="s-account">
+      <h1>Account settings</h1>
+      <div class="card" style="max-width:520px">
+        <p class="muted" style="margin-top:0">Signed in as <b id="adminAccountName">admin</b></p>
+        <form id="adminNameForm" class="form account-name-form">
+          <label>Change administrator username<input id="adminNewName" type="text" name="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" required autocomplete="off"></label>
+          <label>Current admin password<input id="adminNamePassword" type="password" name="password" autocomplete="current-password" required></label>
+          <button class="btn" type="submit">Save username</button>
+        </form>
+        <p class="muted">Changing the username does not grant administrator access to other accounts.</p>
+        <button class="linkrow" id="pwOpen" type="button" aria-haspopup="dialog">Change password <span aria-hidden="true">›</span></button>
+        <p class="msg" id="acctMsg" role="status"></p>
+      </div>
+    </section>
+
+    <!-- Network (peer-to-peer) -->
+    <section class="pane hidden" id="s-network">
+      <h1>Network, Metadata, Telemetry</h1>
+      <div class="tabs sub" role="tablist" aria-label="Network administration">
+        <button class="tab" id="netTabPeers" type="button" role="tab" aria-selected="true" aria-controls="netPeersPanel">Connected peers</button>
+        <button class="tab" id="netTabMobile" type="button" role="tab" aria-selected="false" aria-controls="netMobilePanel">Mobile Bridge</button>
+        <button class="tab" id="netTabTelemetry" type="button" role="tab" aria-selected="false" aria-controls="netTelemetryPanel">Telemetry</button>
+        <button class="tab" id="netTabCrons" type="button" role="tab" aria-selected="false" aria-controls="netCronsPanel">Crons</button>
+      </div>
+      <div id="netPeersPanel" role="tabpanel" aria-labelledby="netTabPeers">
+      <div class="card">
+        <h2>Share this library</h2>
+        <p class="muted" style="margin-top:0">When sharing is on, other music-app instances can add your link and stream songs from this library. Your files stay on this server; peers only read the catalogue and stream audio.</p>
+        <label class="check"><input type="checkbox" id="netShare"> Share this library on the network</label>
+        <div id="netShareBox" class="hidden" style="margin-top:14px">
+          <label class="muted" for="netLink">Your share link</label>
+          <div class="form" style="margin-top:6px">
+            <input id="netLink" type="text" readonly style="flex:1;min-width:200px" aria-label="Share link">
+            <button class="btn ghost" id="netCopy" type="button">Copy</button>
+          </div>
+          <p class="msg" id="netShareMsg" role="status"></p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="form" style="justify-content:space-between;margin-bottom:12px">
+          <h2 style="margin:0">Connected peers</h2>
+          <button class="btn" id="netAddBtn" type="button">+ Add peer</button>
+        </div>
+        <p class="muted" style="margin-top:0">Paste a share link from another instance. When connected, its songs appear in this library for everyone (played from that server).</p>
+        <div id="netAddForm" class="hidden" style="margin-bottom:16px;padding:14px;border:1px solid var(--line2);border-radius:12px">
+          <label for="netPeerUrl" class="muted">Peer link</label>
+          <div class="form" style="margin-top:6px">
+            <input id="netPeerUrl" type="url" placeholder="https://other-music-app.example" style="flex:1;min-width:200px" maxlength="300">
+            <button class="btn" id="netConnect" type="button">Connect</button>
+            <button class="btn ghost" id="netAddCancel" type="button">Cancel</button>
+          </div>
+          <p class="msg" id="netAddMsg" role="status"></p>
+        </div>
+        <div id="netPeers" class="muted">No peers yet.</div>
+        <div id="netSyncProgress" hidden style="margin-top:12px" role="status" aria-live="polite">
+          <label id="netSyncStatus" for="netSyncBar" class="muted">Syncing metadata…</label>
+          <progress id="netSyncBar" max="100" value="0" style="width:100%;height:15px;accent-color:var(--accent,#c8f169)"></progress>
+        </div>
+        <p class="msg" id="netMsg" role="status"></p>
+      </div>
+      </div>
+      <div id="netMobilePanel" class="hidden" role="tabpanel" aria-labelledby="netTabMobile">
+        <div class="card" id="mobileBridgeAdminPanel">
+          <h2>WASP Mobile Bridge <span class="muted">· v16.0.5 staging</span></h2>
+          <p class="muted">Optional Subsonic / OpenSubsonic compatibility. WASP keeps its own music library, peer network and player. Mobile clients use separate, revocable credentials.</p>
+          <label class="brand-icon-toggle"><input id="mobileBridgeToggle" type="checkbox"> Enable Mobile Bridge on this server</label>
+          <div class="form"><button type="button" id="mobileBridgeSave" class="btn">Save Mobile Bridge settings</button></div>
+          <p id="mobileBridgeAdminStatus" class="msg" role="status" aria-live="polite"></p>
+          <div class="form" style="gap:8px;flex-wrap:wrap" aria-live="polite">
+            <span id="mobileBridgeFeatureState" class="muted" style="padding:6px 12px;border:1px solid var(--line2);border-radius:20px">Bridge: checking…</span>
+            <span id="mobileBridgeEncryptionState" class="muted" style="padding:6px 12px;border:1px solid var(--line2);border-radius:20px">Encryption: checking…</span>
+            <span id="mobileBridgeApiState" class="muted" style="padding:6px 12px;border:1px solid var(--line2);border-radius:20px">Mobile API: checking…</span>
+          </div>
+          <hr style="border:0;border-top:1px solid var(--line2);margin:22px 0">
+          <h3>Mobile Bridge security</h3>
+          <p class="muted">WASP can generate and persist a secure server secret in its own database. No Cloudflare runtime secret is required. Back up your database and restrict who can read it: stored mobile secrets are less isolated than dedicated Worker secrets.</p>
+          <p id="mobileSecretState" role="status" aria-live="polite"><strong>Checking encryption setup…</strong></p>
+          <div id="mobileSecretSetup" class="form" style="flex-wrap:wrap;align-items:center">
+            <button class="btn" id="mobileSecretGenerate" type="button">Generate secure secret</button>
+            <button class="btn ghost" id="mobileSecretImportToggle" type="button" aria-expanded="false" aria-controls="mobileSecretImportForm">Use existing secret</button>
+          </div>
+          <form id="mobileSecretImportForm" class="hidden" autocomplete="off" style="max-width:550px;margin-top:12px">
+            <label for="mobileExistingSecret">Existing random hexadecimal secret (64–128 characters)</label>
+            <input id="mobileExistingSecret" type="password" minlength="64" maxlength="128" autocomplete="new-password" spellcheck="false" pattern="[a-fA-F0-9]{64,128}" placeholder="Paste a securely generated secret">
+            <div class="form" style="margin-top:8px"><button type="submit" class="btn">Store existing secret</button><button type="button" id="mobileSecretImportCancel" class="btn ghost">Cancel</button></div>
+          </form>
+          <div id="mobileSecretMigrateControls" class="hidden" style="margin-top:12px">
+            <p class="muted">An existing runtime secret is in use. Move it into WASP-managed storage to stop depending on the old environment variable without revoking device keys.</p>
+            <button id="mobileSecretMigrate" class="btn ghost" type="button">Move existing secret into WASP</button>
+          </div>
+          <div id="mobileSecretResetControls" class="hidden" style="margin-top:16px">
+            <p class="muted" style="color:var(--danger)"><strong>Resetting the secret immediately revokes all mobile app credentials</strong> on this server. Existing devices must generate new keys. No music, playlists or user accounts will be deleted.</p>
+            <button type="button" id="mobileSecretResetStart" class="btn ghost">Reset server secret…</button>
+            <form id="mobileSecretResetForm" class="hidden" style="max-width:500px;margin-top:12px" autocomplete="off">
+              <label for="mobileSecretResetWord">Type <strong>RESET</strong> to revoke all mobile credentials</label>
+              <input id="mobileSecretResetWord" type="text" autocomplete="off" spellcheck="false" placeholder="RESET">
+              <div class="form" style="margin-top:8px"><button class="btn danger solid" type="submit">Confirm reset</button><button class="btn ghost" id="mobileSecretResetCancel" type="button">Cancel</button></div>
+            </form>
+          </div>
+          <p id="mobileSecretFeedback" class="msg" role="status" aria-live="polite"></p>
+          <hr style="border:0;border-top:1px solid var(--line2);margin:22px 0">
+          <h3>Mobile connection address</h3>
+          <div class="form"><code id="mobileBridgeUrl" style="overflow-wrap:anywhere"></code><button class="btn ghost" type="button" id="mobileBridgeCopyUrl">Copy URL</button></div>
+          <p class="muted">Members can manage their individual device keys under Account settings → Mobile once the bridge is enabled and a secret is configured.</p>
+        </div>
+      </div>
+      <div id="netTelemetryPanel" class="hidden" role="tabpanel" aria-labelledby="netTabTelemetry">
+        <div class="card"><h2>HIVE telemetry synchronization</h2><p class="muted">Pull confirmed listening events from connected peers using the existing bounded synchronization job.</p><div class="peer-telemetry-pull" id="telemetryManualPull">
+          <div class="form" style="justify-content:space-between"><strong>Pull telemetry now</strong><button class="btn ghost" type="button" id="telemetrySelectAll">Select all peers</button></div>
+          <p class="muted">Select administrator-connected peers to import their confirmed listening events into this server's HIVE totals. Already imported plays are never counted twice. Automatic sharing and synchronization in Crons remain unchanged.</p>
+          <div id="telemetryPeerChoices" class="telemetry-peer-choices" aria-label="Connected peers">Open this tab to load peers.</div>
+          <div class="form" style="margin-top:12px"><button class="btn" type="button" id="telemetryPullSelected">Pull telemetry from selected peers now</button><button class="btn secondary" type="button" id="telemetryPullInteractions">Pull hearts and stars from selected peers</button><button class="btn ghost" type="button" id="telemetryRefreshPeers">Refresh peers</button><button class="btn ghost" type="button" id="telemetryRecalculate">Update current telemetry</button></div>
+          <progress id="telemetryPullProgress" max="100" value="0" style="width:100%;margin-top:8px" hidden></progress>
+          <p class="muted">Peer interaction import saves aggregate public counts only. Repeated pulls update snapshots instead of duplicating votes. No individual users or voter IDs are transferred.</p><p id="telemetryInteractionsStatus" class="msg" role="status"></p><p id="telemetryPullStatus" class="msg" role="status" aria-live="polite"></p><p id="telemetryRecalculateStatus" class="msg" role="status" aria-live="polite"></p>
+        </div></div>
+        <div class="card"><h2>Telemetry &amp; Metadata</h2><p class="muted">Enrich existing and new listening history in bounded batches. No metadata API is called when listeners open Telemetry. API keys stay on this server.</p>
+          <form id="metadataForm" class="metadata-form" autocomplete="off">
+            <section class="metadata-coverage" id="metadataCoverageCard" aria-labelledby="metadataCoverageTitle">
+              <h3 id="metadataCoverageTitle">Metadata coverage</h3>
+              <p class="muted">All retained listening history · local and synchronized peers</p>
+              <div class="coverage-row"><div class="coverage-label"><span>Album / track release year</span><strong id="metadataYearPercent">—</strong></div><progress class="coverage-year" id="metadataYearBar" max="100" value="0" aria-label="Release-year coverage"></progress><p class="muted" id="metadataYearCount">Coverage not loaded yet.</p></div>
+              <div class="coverage-row"><div class="coverage-label"><span>Artist country of origin</span><strong id="metadataOriginPercent">—</strong></div><progress class="coverage-origin" id="metadataOriginBar" max="100" value="0" aria-label="Artist-origin coverage"></progress><p class="muted" id="metadataOriginCount">Coverage not loaded yet.</p></div>
+              <div class="coverage-enrichment"><h3>Metadata enrichment</h3>
+                <p id="metadataRuntime" class="muted"></p><p id="metadataCloudWarning" class="muted hidden" style="color:#e6b36a">Cloudflare: enrichment and imports consume D1 reads and writes. Prefer verified metadata from a trusted Docker peer; local scanning is optional.</p>
+                <label class="metadata-check coverage-priority"><span>Prioritize frequently played music</span><input type="checkbox" id="metadataPriority" checked></label>
+                <button type="button" class="btn coverage-scan" id="metadataScan">Scan missing metadata</button>
+                <div id="metadataScanControls" class="metadata-actions hidden"><button class="btn ghost" type="button" id="metadataPause">Pause scan</button><button class="btn ghost" type="button" id="metadataStop">Stop scan</button></div>
+                <div id="metadataFileProgress" class="metadata-progress hidden"><label for="metadataFileBar">Local file metadata · read-only</label><progress id="metadataFileBar" max="100"></progress><span id="metadataFileText" class="muted" role="status"></span><button type="button" class="btn ghost" id="metadataRescanFiles">Full file rescan</button></div><div id="metadataScanProgress" class="metadata-progress hidden"><label for="metadataScanBar">Scan progress · processed jobs, not coverage</label><progress id="metadataScanBar" max="100"></progress><span id="metadataScanText" class="muted" role="status"></span></div>
+                <div id="metadataProgressWrap" class="metadata-progress hidden"><label for="metadataProgress">Current batch</label><progress id="metadataProgress" max="100"></progress><span id="metadataProgressText" class="muted"></span></div>
+                <p id="metadataCoverageStatus" class="muted" role="status" aria-live="polite">Runs one bounded batch using saved settings. Enable scheduled enrichment for continuous scanning.</p>
+              </div>
+            </section>
+            <section class="metadata-section hidden" id="metadataOfflinePanel">
+              <h3>HIVE Offline Metadata Engine</h3>
+              <p class="muted">Download official MusicBrainz artist and release-group data once. Match artist origins and album years on Docker without per-song API requests. No music is downloaded or changed. Genres and ambiguous matches may still need online providers.</p>
+              <p class="muted" id="metadataOfflineDisk">Recommended: at least 15–20 GiB free on the persistent Docker storage. The installer requires 10 GiB free to start.</p>
+              <div class="metadata-progress"><label for="metadataOfflineBar">Database download / indexing</label><progress id="metadataOfflineBar" max="100" value="0"></progress><span id="metadataOfflineText" role="status" class="muted">Checking database…</span></div>
+              <p id="metadataOfflineMatch" class="muted"></p>
+              <div class="metadata-actions"><button id="metadataOfflineDownload" type="button" class="btn">Download / update MusicBrainz</button><button id="metadataOfflineCancel" class="btn ghost" type="button" disabled>Cancel database update</button><button id="metadataOfflineRefresh" type="button" class="btn ghost">Refresh status</button></div>
+              <label class="metadata-check"><input type="checkbox" id="metadataOfflineFallback" checked><span>Use configured online providers for unresolved metadata after offline matching</span></label>
+              <p class="muted">Uncheck and save to focus on offline factual metadata first. Existing verified facts remain intact. After the database is ready, start or resume Scan missing metadata. A completed continuous scan automatically visits a new database snapshot.</p>
+              <p id="metadataOfflineError" class="msg" role="status"></p>
+            </section>
+            <section class="metadata-section">
+              <div id="metadataBankPanel" class="metadata-bank-panel">
+                <h3>Metadata · Pull from Sources</h3>
+                <p class="muted">Select an authorized source and manually import its Picard metadata. Each record is matched against tracks hosted on this server. No audio moves between WASP installations. Nothing is applied until reviewed.</p>
+                <div class="metadata-source-header"><strong>Authorized metadata sources</strong><button class="btn ghost" type="button" id="metadataBankSelectAll" disabled>Select all sources</button></div>
+                <div id="metadataBankSources" class="metadata-source-list" role="group" aria-label="Authorized metadata sources"><p class="muted">Loading configured metadata sources…</p></div>
+                <label class="metadata-check" style="margin:8px 0"><input type="checkbox" id="metadataBankFullSync"><span>Recheck entire source catalogue instead of resuming (use if the PC metadata source was rebuilt)</span></label>
+                <div class="metadata-actions"><button class="btn" type="button" id="metadataBankPull">Pull metadata from selected peers now</button><button class="btn ghost" type="button" id="metadataBankRefresh">Refresh sources</button></div>
+                <div class="metadata-actions"><button class="btn ghost" type="button" id="metadataBankFingerprint">Prepare local audio matches</button><button class="btn ghost" type="button" id="metadataBankRematch">Rematch staged metadata</button><button class="btn ghost" type="button" id="metadataBankPreview">Review metadata changes</button></div>
+                <progress id="metadataBankProgress" max="100" value="0" style="width:100%;margin-top:10px"></progress>
+                <p class="muted" id="metadataBankStatus" role="status" aria-live="polite">Only the selected metadata source is contacted. Previously imported plays and playlists are not changed.</p>
+                <div id="metadataBankReview" class="hidden" style="margin-top:14px">
+                  <h4>Review matching metadata</h4>
+                  <p class="muted" id="metadataBankReviewStats"></p>
+                  <div id="metadataBankRows"></div>
+                  <div class="metadata-actions"><button type="button" class="btn ghost" id="metadataBankNext">Next results</button><button type="button" class="btn" id="metadataBankApply">Apply selected verified metadata</button></div>
+                  <p class="muted">Only exact-audio matches or tracks explicitly assigned by the administrator may be applied. Existing metadata can change, but song IDs and audio objects remain untouched.</p>
+                  <div class="metadata-actions"><select id="metadataBankHistory" aria-label="Previous metadata batches"><option value="">Previous applied batches…</option></select><button type="button" class="btn ghost" id="metadataBankUndo">Undo selected metadata batch</button></div>
+                </div>
+              </div>
+              <hr style="margin:18px 0">
+              <h3>Preferred metadata provider</h3>
+              <label class="metadata-check"><input type="radio" name="metadata-preference" value="musicbrainz" checked><span>Prioritize MusicBrainz</span></label>
+              <label class="metadata-check"><input type="radio" name="metadata-preference" value="lastfm"><span>Prioritize Last.fm</span></label>
+            </section>
+            <section class="metadata-section">
+              <h3 class="metadata-lastfm">Last.fm</h3><p class="muted">Genres and tags. The shared secret is optional for read-only lookups.</p>
+              <label class="metadata-check"><input type="checkbox" id="metadataLastfm"><span>Enable Last.fm</span></label>
+              <label class="metadata-field">API key<input id="metadataKey" type="password" autocomplete="new-password" placeholder="Enter Last.fm API key" maxlength="200"></label>
+              <label class="metadata-field">Shared secret (optional)<input id="metadataSecret" type="password" autocomplete="new-password" placeholder="Blank keeps saved value" maxlength="200"></label>
+              <p class="muted" id="metadataCredentialState" role="status"></p>
+              <label id="metadataReplaceRow" class="metadata-check hidden"><input type="checkbox" id="metadataReplace"><span>Replace unreadable saved credentials with the entered API key and optional secret</span></label>
+              <div class="metadata-actions"><button type="button" class="btn ghost" data-metadata-test="lastfm">Test Last.fm</button><span id="metadataLastfmStatus" class="metadata-provider-status" role="status"></span></div>
+            </section>
+            <section class="metadata-section">
+              <h3 class="metadata-mb">MusicBrainz</h3><p class="muted">Public lookups for album release dates, recording metadata and artist origin. A valid contact identifies your installation.</p>
+              <label class="metadata-check"><input type="checkbox" id="metadataMusicbrainz"><span>Enable MusicBrainz</span></label>
+              <label class="metadata-field">Administrator contact email or URL<input id="metadataContact" type="text" maxlength="160" placeholder="admin@example.com" autocomplete="off"></label>
+              <div class="metadata-actions"><button type="button" class="btn ghost" data-metadata-test="musicbrainz">Test MusicBrainz</button><span id="metadataMusicbrainzStatus" class="metadata-provider-status" role="status"></span></div>
+            </section>
+            <section class="metadata-section">
+              <h3>Verification and sharing</h3>
+              <label class="metadata-check"><input type="checkbox" id="metadataEnabled"><span>Enable scheduled metadata enrichment</span></label>
+              <label class="metadata-check"><input type="checkbox" id="metadataFallback"><span>Use the other enabled provider for missing fields</span></label>
+              <label class="metadata-check"><input type="checkbox" id="metadataWikidata" checked><span>Use Wikidata factual fallback (requires a valid contact and fallback enabled)</span></label>
+              <label class="metadata-check"><input type="checkbox" id="metadataTrust"><span>Trust verified metadata from administrator-connected peers (not community peers)</span></label>
+              <label class="metadata-check hidden" id="metadataPeerTagsRow"><input type="checkbox" id="metadataPeerTags"><span>Read missing MP3 tags from trusted admin peers (Docker only; bounded byte ranges)</span></label>
+              <label class="metadata-field">Preferred metadata peer<select id="metadataPreferredPeer"><option value="">Rotate trusted admin peers</option></select></label>
+              <button class="btn ghost" type="button" id="metadataPull">Pull metadata from HIVE</button>
+              <label class="metadata-check"><input type="checkbox" id="metadataShareLastfm"><span>I have Last.fm redistribution permission; allow Last.fm metadata exchange</span></label>
+              <p class="muted">Leave Last.fm sharing off unless permitted by your agreement. Trusted peer data is reused locally and is not re-exported as locally verified.</p>
+              <label class="metadata-field">Synchronization interval<select id="metadataMinutes"><option value="5">Every 5 minutes</option><option value="10">Every 10 minutes</option><option value="15">Every 15 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every hour</option><option value="120">Every 2 hours</option></select></label>
+              <label class="metadata-field">Entities per batch<select id="metadataBatchSize"><option value="1">1 · Cloudflare Free recommended</option><option value="2">2</option><option value="3">3</option></select></label>
+              <div class="metadata-actions"><button class="btn" type="submit">Save settings</button><button class="btn ghost" type="button" id="metadataRun">Run batch now</button></div>
+              <p class="muted">Test entered or saved values. Enrichment uses saved settings only.</p>
+              <p id="metadataStatus" class="msg" role="status" aria-live="polite"></p>
+
+            </section>
+            <section class="metadata-section">
+              <h3>Verified metadata</h3>
+              <div class="metadata-metrics"><div><strong id="metadataVerifiedTracks">—</strong><span>Tracks with verified fields</span></div><div><strong id="metadataVerifiedArtists">—</strong><span>Artists with verified fields</span></div><div><strong id="metadataVerifiedAlbums">—</strong><span>Albums with verified fields</span></div><div><strong id="metadataVerifiedFields">—</strong><span>Verified fields</span></div></div>
+              <p id="metadataStats" class="muted"></p><p id="metadataLastError" class="msg err" role="status"></p>
+              <p class="muted">Sources: <a href="https://www.last.fm/api" target="_blank" rel="noopener">Last.fm</a> · <a href="https://musicbrainz.org" target="_blank" rel="noopener">MusicBrainz</a> · <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>. Unknown or ambiguous fields remain unknown.</p>
+            </section>
+          </form>
+        </div>
+      </div>
+      <div id="netCronsPanel" class="hidden" role="tabpanel" aria-labelledby="netTabCrons">
+        <div class="card">
+          <h2>Scheduled maintenance</h2>
+          <p class="muted">Enable jobs only when needed. Each schedule runs on this WASP server, using its saved timezone. Jobs update cached information and do not remove music or playlists.</p>
+          <p class="muted">The HIVE telemetry job appears first and is enabled automatically for new installations. Every job has a manual Run button with real progress.</p>
+          <form id="cronForm" autocomplete="off">
+            <label for="cronTimezone">Timezone</label>
+            <select id="cronTimezone" name="timezone" required></select>
+            <div id="cronJobs"></div>
+            <div class="form" style="margin-top:16px">
+              <button class="btn" type="submit" id="cronSave">Save schedules</button>
+            </div>
+            <p class="msg" id="cronMsg" role="status" aria-live="polite"></p>
+          </form>
+          <p class="muted">Daily jobs use a 24-hour time. Weekly jobs run on the chosen weekday at 00:00; monthly jobs run on days 1–30 at 00:00. Months without the selected day skip that month. Enabled jobs are checked every minute, with one execution per scheduled minute.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Admin-only release notes, supplied through authenticated API -->
+    <section class="pane hidden" id="s-docs">
+      <h1>Update documentations</h1>
+      <div class="card"><label for="docsSelect">Select release documentation</label>
+        <select id="docsSelect" style="width:100%;max-width:560px"></select>
+        <p class="msg" id="docsMsg" role="status"></p>
+      </div>
+      <article class="card markdown-view" id="docsBody" aria-label="Release documentation">Choose a release note.</article>
+    </section>
+
+    <!-- v18.1.2: administrator-only processes and actions log -->
+    <section class="pane hidden" id="s-processes">
+      <h1>Running processes</h1>
+      <div class="tabs sub" role="tablist" aria-label="Process monitoring">
+        <button class="tab active" id="opsTabRunning" type="button" role="tab" aria-controls="opsRunningPanel" aria-selected="true">Processes</button>
+        <button class="tab" id="opsTabLogs" type="button" role="tab" aria-controls="opsLogsPanel" aria-selected="false">Logs</button>
+      </div>
+      <section id="opsRunningPanel" role="tabpanel" aria-labelledby="opsTabRunning">
+        <div class="card">
+          <div class="form" style="justify-content:space-between;align-items:center"><h2 style="margin:0">WASP processes</h2><button type="button" class="btn ghost" id="opsRefresh">Refresh</button></div>
+          <p class="muted">Current and recently completed application operations: metadata scanning, file hashing, administrative requests, and manual Cron jobs. This is not an operating-system process list. Only tracked WASP jobs are shown; Cloudflare cannot expose host-level processes.</p>
+          <p class="muted" id="opsObserved"></p>
+          <div id="opsProcessList" aria-live="polite">Open this tab to load processes.</div>
+        </div>
+      </section>
+      <section class="hidden" id="opsLogsPanel" role="tabpanel" aria-labelledby="opsTabLogs">
+        <div class="card">
+          <h2>Administrative action logs</h2>
+          <p class="muted">Actions taken on this WASP server since installing this update. Logs record time, administrator, API action, and result. Passwords, session tokens, uploaded files, and request bodies are never recorded. These logs are not shared with HIVE peers.</p>
+          <div class="form ops-toolbar">
+            <button class="btn ghost" type="button" id="opsLogsRefresh">Refresh logs</button>
+            <button class="btn ghost" type="button" id="opsLogsDownload">Download logs (.txt)</button>
+            <button class="btn danger" type="button" id="opsLogsClear">Clear logs</button>
+          </div>
+          <p class="msg" id="opsLogsMessage" role="status"></p>
+          <div id="opsLogList" aria-live="polite"></div>
+          <button class="btn ghost hidden" id="opsLogsMore" type="button">Load older logs</button>
+        </div>
+      </section>
+    </section>
+
+    <!-- Danger -->
+    <section class="pane hidden" id="s-danger">
+      <h1>Danger</h1>
+      <div class="tabs sub" role="tablist" aria-label="Danger settings">
+        <button type="button" class="tab active" id="dangerTabDelists" aria-selected="true">Delists</button>
+        <button type="button" class="tab" id="dangerTabClean" aria-selected="false">Clean database</button>
+      </div>
+      <section id="dangerDelistsPanel">
+        <div class="card">
+          <h2>Local music delists</h2>
+          <p class="muted">Block streaming of specific songs or all songs credited to an artist on <strong>this WASP instance</strong>. Titles, albums, and artist pages remain browseable unless search is hidden below. Other HIVE servers retain their own hosting policies. This does not erase music or listening telemetry.</p>
+          <p class="muted">Each delist blocks playback. Choose <strong>Hide from search</strong> for a specific artist or song to return no results in this server's search while preserving other browsing and telemetry data.</p>
+          <p class="msg" id="delistsStatus" role="status" aria-live="polite"></p>
+          <form id="delistsAddForm" class="delists-add-form" autocomplete="off">
+            <label class="delist-field">Delist type<select id="delistsType"><option value="artist">Artist (all credited tracks)</option><option value="song">Song (specific recording title + artist)</option></select></label>
+            <label class="delist-field">Artist name
+              <span class="delist-combobox"><input type="text" id="delistsArtist" required maxlength="200" placeholder="Search artists…" autocomplete="off" aria-autocomplete="list" aria-controls="delistsArtistSuggestions" aria-expanded="false"><span id="delistsArtistSuggestions" class="delist-suggestions hidden" role="listbox"></span></span>
+            </label>
+            <label id="delistsTitleWrap" class="delist-field hidden">Song title
+              <span class="delist-combobox"><input type="text" id="delistsTitle" maxlength="200" placeholder="Search songs…" autocomplete="off" aria-autocomplete="list" aria-controls="delistsTitleSuggestions" aria-expanded="false"><span id="delistsTitleSuggestions" class="delist-suggestions hidden" role="listbox"></span></span>
+            </label>
+            <button type="submit" class="btn delist-submit">Add delist</button>
+            <label class="check delist-hide-check"><input type="checkbox" id="delistsHideSearch"> Hide from search (show no results on this WASP)</label>
+          </form>
+          <div class="form" style="justify-content:space-between;align-items:center;margin-top:20px"><h3 style="margin:0">Active delists</h3><button type="button" id="delistsRefresh" class="btn ghost">Refresh</button></div>
+          <div id="delistsEntries" class="delists-entries" aria-live="polite"><p class="muted">Loading delists…</p></div>
+        </div>
+      </section>
+      <section id="dangerCleanPanel" class="hidden">
+      <div class="card" style="max-width:520px;border-color:var(--danger)">
+        <h2>Clean database</h2>
+        <p class="muted" style="margin-top:0">Deletes every song, playlist, request, artwork file, play count and reaction. Your admin login, site name, browser icon and ad are kept.</p>
+        <button class="btn danger" id="cleanBtn" type="button">Clean database…</button>
+        <p class="msg" id="cleanMsg" role="status"></p>
+      </div>
+      </section>
+    </section>
+    <!-- Read-only registered user statistics -->
+    <section class="pane hidden" id="s-users">
+      <h1>Users &amp; Announcements</h1>
+      <div class="tabs sub" role="tablist" aria-label="User administration">
+        <button class="tab active" id="usersTabAccounts" type="button" role="tab" aria-selected="true" aria-controls="usersAccountsPanel">Registered accounts</button>
+        <button class="tab" id="usersTabAnnouncements" type="button" role="tab" aria-selected="false" aria-controls="usersAnnouncementsPanel">Announcements</button>
+      </div>
+      <div id="usersAccountsPanel" role="tabpanel" aria-labelledby="usersTabAccounts">
+      <div class="card users-summary">
+        <h2>Registered accounts</h2>
+        <p class="muted">Grant publishing permission per account (off by default). Submitted link addresses are not shown here—only counts and how many are online. Existing anonymous activity cannot always be attributed retroactively.</p>
+        <label class="check publish-global-label"><input type="checkbox" id="publishAllUsers" aria-label="Allow all users to publish WASP links"> Allow all registered users, including new accounts, to publish</label>
+        <p class="muted publish-global-note">Off by default. Individual user permissions override this setting; uncheck a user below to block that account.</p>
+        <label class="muted" for="usersSearch">Search username</label>
+        <input id="usersSearch" type="search" placeholder="Search registered users…" autocomplete="off" aria-label="Search usernames">
+        <p id="usersMsg" class="msg" role="status"></p>
+        <div id="usersList" aria-live="polite">Open this page to load users.</div>
+      </div>
+      </div>
+      <section id="usersAnnouncementsPanel" class="hidden" role="tabpanel" aria-labelledby="usersTabAnnouncements">
+        <div class="card">
+          <h2>Send an announcement to this server's users</h2>
+          <p class="muted">Announcements are available to all visitors, signed in or not, on this WASP server. They do not propagate through HIVE. Every message expires 10 minutes after being sent, including for visitors who arrive later; the popup displays for up to 30 seconds or until dismissed.</p>
+          <div class="announcement-template-list" id="announcementTemplates" aria-label="Announcement templates"></div>
+          <form id="announcementForm" class="announcement-editor" autocomplete="off">
+            <label for="announcementTitle">Title (required)</label><input id="announcementTitle" maxlength="100" required placeholder="Announcement title">
+            <label for="announcementBody">Message (required)</label><textarea id="announcementBody" maxlength="2000" rows="5" required placeholder="Message to your registered users"></textarea>
+            <div class="form announcement-options"><label for="announcementSeverity">Type <select id="announcementSeverity"><option value="info">Information</option><option value="update">Update</option><option value="maintenance">Maintenance</option><option value="upload">New uploads</option><option value="warning">Warning</option><option value="critical">Critical</option></select></label><label for="announcementOpacity">Opacity <input id="announcementOpacity" type="range" min="0.5" max="0.98" step="0.01" value="0.87"><output id="announcementOpacityValue">87%</output></label></div>
+            <h3>Live preview</h3><div class="announcement-preview-area"><div class="wasp-announcement" id="announcementLivePreview" data-severity="info"><div class="announcement-heading"><strong id="announcementPreviewTitle">Your announcement title</strong><span aria-hidden="true">×</span></div><div id="announcementPreviewBody" class="announcement-body">Your message appears here while you type.</div></div></div>
+            <div class="form" style="margin-top:16px"><button class="btn" id="announcementSend" type="submit">Send announcement to my users</button></div>
+            <p class="msg" id="announcementMessage" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+        <div class="card"><h2>Active announcements (last 10 minutes)</h2><div id="announcementHistory" class="muted">Open this tab to see announcements.</div></div>
+      </section>
+    </section>
+  </div>
+</div>
+
+<dialog id="deleteUserDlg" aria-labelledby="deleteUserTitle">
+  <form id="deleteUserForm" class="form" style="flex-direction:column;align-items:stretch">
+    <h2 id="deleteUserTitle">Delete user account</h2>
+    <p id="deleteUserDescription" class="muted">This permanently deletes the account, playlists, attributed reactions and submitted peers. Shared MP3 files remain.</p>
+    <label>Administrator password<input type="password" id="deleteUserPassword" autocomplete="current-password" required></label>
+    <label>Type <b>delete</b> to confirm<input type="text" id="deleteUserWord" autocomplete="off" required></label>
+    <p id="deleteUserMsg" class="msg err" role="alert"></p>
+    <div class="form" style="justify-content:flex-end"><button class="btn ghost" type="button" id="deleteUserCancel">Cancel</button><button class="btn danger" type="submit">Delete user</button></div>
+  </form>
+</dialog>
+
+<dialog id="pwDlg" aria-labelledby="pwT">
+  <form id="pwForm" class="form" style="flex-direction:column;align-items:stretch">
+    <h2 id="pwT" style="margin:0">Change password</h2>
+    <label for="cur" class="muted">Current password</label>
+    <input id="cur" type="password" autocomplete="current-password" required>
+    <label for="nw" class="muted">New password (8+ characters)</label>
+    <input id="nw" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="nw2" class="muted">Confirm new password</label>
+    <input id="nw2" type="password" autocomplete="new-password" minlength="8" required>
+    <p class="msg err" id="pwMsg" role="alert"></p>
+    <div class="form" style="justify-content:flex-end"><button class="btn ghost" type="button" id="pwCancel">Cancel</button><button class="btn" type="submit">Save password</button></div>
+  </form>
+</dialog>
+
+<dialog id="cleanDlg" aria-labelledby="cleanT">
+  <form id="cleanForm" class="form" style="flex-direction:column;align-items:stretch">
+    <h2 id="cleanT" style="margin:0;color:var(--danger)">Delete everything?</h2>
+    <p style="margin:0">This permanently deletes <b>every song</b> in storage, all playlists, the request queue, artwork, play counts, hearts, likes and dislikes. It cannot be undone.</p>
+    <label for="cPw" class="muted">Enter password</label>
+    <input id="cPw" type="password" autocomplete="current-password" required>
+    <label for="cWord" class="muted">Write “confirm” to continue</label>
+    <input id="cWord" type="text" autocomplete="off" required>
+    <p class="msg err" id="cMsg" role="alert"></p>
+    <div class="form" style="justify-content:flex-end"><button class="btn ghost" type="button" id="cCancel">Cancel</button><button class="btn danger solid" id="cGo" type="submit" disabled>Delete everything</button></div>
+  </form>
+</dialog>
+<script type="module" src="/admin.js?v=18.8.0c"></script>
+</body>
+</html>
