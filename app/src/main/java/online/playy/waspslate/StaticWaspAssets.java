@@ -21,9 +21,12 @@ public final class StaticWaspAssets {
     // is configured. No network request is allowed to leave this origin.
     public static final String OFFLINE_ORIGIN="https://appassets.androidplatform.net";
     private final Context context;
+    private final OfflineMusicStore offlineMusic;
+    private volatile boolean offlineLibraryEnabled=false;
     private final Set<String> paths;
-    public StaticWaspAssets(Context context){
+    public StaticWaspAssets(Context context,OfflineMusicStore store){
         this.context=context.getApplicationContext();
+        this.offlineMusic=store;
         Set<String> found=new HashSet<>();
         try{
             String[] names=context.getAssets().list("web");
@@ -33,6 +36,7 @@ public final class StaticWaspAssets {
         }catch(IOException ignored){}
         paths=Collections.unmodifiableSet(found);
     }
+    public void setOfflineLibraryEnabled(boolean enabled){offlineLibraryEnabled=enabled;}
     private static String mime(String p){
         if(p.endsWith(".html"))return "text/html";
         if(p.endsWith(".css"))return "text/css";
@@ -57,7 +61,7 @@ public final class StaticWaspAssets {
             return offline ? response("text/plain",403,"Network disabled in offline Slate") : null;
         String path=req.getPath();
         if(path==null||path.isEmpty()||"/".equals(path))path="/index.html";
-        if(offline && path.startsWith("/api/"))return offlineApi(path);
+        if(offline && path.startsWith("/api/"))return offlineApi(path,req);
         if(!paths.contains(path))
             return offline ? response("text/plain",404,"Not bundled on this device") : null;
         try {
@@ -81,7 +85,12 @@ public final class StaticWaspAssets {
     }
     // Local, empty, read-only responses: music, accounts and all real data stay
     // on the user's chosen server. No synthetic music, accounts or credentials.
-    private static WebResourceResponse offlineApi(String path){
+    private WebResourceResponse offlineApi(String path,Uri request){
+        if(offlineLibraryEnabled){
+            if(path.equals("/api/tracks"))return response("application/json",200,offlineMusic.waspTracks());
+            if(path.equals("/api/playlists"))return response("application/json",200,offlineMusic.waspPlaylists());
+            if(path.equals("/api/bio"))return response("application/json",200,offlineMusic.artistBiography(request.getQueryParameter("name")));
+        }
         if("/api/site".equals(path))return response("application/json",200,
                 "{\"name\":\"WASP\",\"ad\":{\"enabled\":false,\"html\":\"\",\"height\":340}}");
         if("/api/catalog-version".equals(path))return response("application/json",200,"{\"revision\":\"0\"}");

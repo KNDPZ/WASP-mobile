@@ -9,7 +9,7 @@
   if(!root||!btn||!drop)return;
   // The Android app serves this origin straight from the APK when the user
   // chooses Set up later. No default server and no online web resources.
-  if(location.origin==='https://appassets.androidplatform.net'){
+  if(location.origin==='https://appassets.androidplatform.net' && !new URL(location.href).searchParams.has('offline')){
     const banner=document.createElement('section');
     banner.className='slate-empty-banner';
     banner.setAttribute('aria-label','Offline WASP');
@@ -39,6 +39,34 @@
       close(){} addEventListener(){} removeEventListener(){}
     };
   }
+  // Offline mode uses exactly the installed WASP interface and its native
+  // catalogue adapter. Its data source is local; never fall through to a server.
+  if(location.origin==='https://appassets.androidplatform.net' && new URL(location.href).searchParams.has('offline')){
+    document.documentElement.classList.add('wasp-offline-source');
+    const oldFetch=window.fetch.bind(window);
+    window.fetch=(input,options)=>{
+      let target;try{target=new URL(typeof input==='string'?input:input.url,location.href)}catch(e){return Promise.reject(e)}
+      const method=String(options?.method||(typeof input==='object'?input.method:'GET')||'GET').toUpperCase();
+      if(target.origin!==location.origin)return Promise.reject(new Error('Offline mode cannot access network servers.'));
+      if(method!=='GET'&&method!=='HEAD')return Promise.resolve(new Response(
+        JSON.stringify({error:'Offline music is read only. Connect to your server to modify your online library.'}),
+        {status:503,headers:{'content-type':'application/json'}}));
+      return oldFetch(input,options);
+    };
+    // Also prevent legacy XHR, WebSockets and EventSource connections: only
+    // app-bundled same-origin GETs and native encrypted-audio reads are allowed.
+    const NativeXHR=window.XMLHttpRequest;
+    window.XMLHttpRequest=class OfflineXMLHttpRequest extends NativeXHR {
+      open(method,url,...rest){
+        let target;try{target=new URL(url,location.href);}catch{throw new Error('Invalid offline resource');}
+        if(target.origin!==location.origin||!['GET','HEAD'].includes(String(method).toUpperCase()))
+          throw new Error('Offline mode blocks network requests.');
+        return super.open(method,url,...rest);
+      }
+    };
+    window.WebSocket=class OfflineWebSocket {constructor(){throw new Error('Offline mode blocks network sockets.');}};
+    window.EventSource=class OfflineEventSource {close(){} addEventListener(){} removeEventListener(){}};
+  }
   function close(){drop.hidden=true;btn.setAttribute('aria-expanded','false');}
   function nativeAction(value){window.location.href='waspslate://'+value;}
   btn.addEventListener('click',e=>{e.stopPropagation();drop.hidden=!drop.hidden;btn.setAttribute('aria-expanded',String(!drop.hidden));});
@@ -65,10 +93,17 @@
       entry.addEventListener('click',()=>{close();if(s.id!==payload.active)nativeAction('switch/'+encodeURIComponent(s.id));});
       drop.appendChild(entry);
     }
-    const local=document.createElement('button');local.type='button';local.className='slate-server-action';
-    local.innerHTML='<img src="/micro-sd-card.png" width="18" height="18" alt="" style="vertical-align:middle;margin-right:8px">Use downloaded music (offline)';
-    local.addEventListener('click',()=>{close();nativeAction('local');});drop.appendChild(local);
+    const local=document.createElement('button');local.type='button';
+    // Use the same selectable entry/card style in online and Offline mode.
+    local.className='slate-server-entry slate-local-entry';
+    local.setAttribute('role','menuitem');local.setAttribute('aria-current',String(Boolean(payload.offlineMode)));
+    const title=document.createElement('strong');
+    const icon=document.createElement('img');icon.src='/micro-sd-card.png';icon.alt='';icon.width=18;icon.height=18;icon.className='slate-offline-icon';
+    title.append(icon,document.createTextNode('Offline mode'));local.append(title);
+    local.append(cell('slate-url','Downloaded music · Stored on this phone'));
+    if(payload.offlineMode)local.append(cell('slate-active','● Selected source'));
+    local.addEventListener('click',()=>{close();if(!payload.offlineMode)nativeAction('local');});drop.appendChild(local);
     const settings=document.createElement('button');settings.type='button';settings.className='slate-server-action';settings.textContent='Manage servers & accounts';settings.addEventListener('click',()=>{close();nativeAction('settings');});drop.appendChild(settings);
-    btn.firstChild.textContent='Server ';
+    btn.firstChild.textContent=payload.offlineMode?'Offline ':'Server ';
   };
 })();

@@ -65,6 +65,65 @@ final class OfflineMusicStore {
     File directory(){return root;}
     synchronized String snapshot(){return catalogue.toString();}
     synchronized int count(){return catalogue.optJSONArray("songs").length();}
+    // Expose on-device recordings in the same JSON shape as WASP /api/tracks.
+    // Never include a remote origin or a remote media URL: the WASP player
+    // resolves these IDs exclusively through the local encrypted-audio bridge.
+    synchronized String waspTracks(){
+        JSONArray result=new JSONArray(),saved=catalogue.optJSONArray("songs");
+        if(saved==null)return "[]";
+        for(int i=0;i<saved.length();i++){
+            JSONObject item=saved.optJSONObject(i);if(item==null)continue;
+            String uid=item.optString("uid","");
+            if(pathId(uid).isEmpty()||!new File(root,uid+".wasp").isFile())continue;
+            try{
+                JSONObject row=new JSONObject();
+                row.put("id",uid);row.put("title",item.optString("title","Untitled song"));
+                row.put("artist",item.optString("artist","Unknown artist"));
+                row.put("album",item.optString("album",""));
+                row.put("genre",item.optString("genre",""));
+                row.put("year",item.optString("year",""));
+                row.put("duration",item.optDouble("duration",0));
+                row.put("plays",0);row.put("hearts",0);
+                row.put("offline_download",true);row.put("local_uid",uid);
+                row.put("source","On this phone");
+                result.put(row);
+            }catch(Exception ignored){}
+        }
+        return result.toString();
+    }
+    synchronized String waspPlaylists(){
+        JSONArray result=new JSONArray(),saved=catalogue.optJSONArray("playlists");
+        if(saved==null)return "[]";
+        for(int i=0;i<saved.length();i++){
+            JSONObject pl=saved.optJSONObject(i);if(pl==null)continue;
+            try{
+                JSONObject row=new JSONObject();
+                row.put("id",pl.optString("id"));row.put("name",pl.optString("name","Downloaded playlist"));
+                JSONArray valid=new JSONArray(),uids=pl.optJSONArray("songs");
+                if(uids!=null)for(int j=0;j<uids.length();j++){
+                    String uid=uids.optString(j);
+                    if(!pathId(uid).isEmpty()&&byUid(uid)!=null&&new File(root,uid+".wasp").isFile())valid.put(uid);
+                }
+                row.put("tracks",valid);row.put("downloaded",true);result.put(row);
+            }catch(Exception ignored){}
+        }
+        return result.toString();
+    }
+    synchronized String artistBiography(String name){
+        if(name==null||name.length()>160)return "{}";
+        JSONArray songs=catalogue.optJSONArray("songs");
+        for(int i=0;songs!=null&&i<songs.length();i++){
+            JSONObject s=songs.optJSONObject(i);if(s==null||!name.equalsIgnoreCase(s.optString("artist","")))continue;
+            String bio=s.optString("bio","");if(bio.isEmpty())continue;
+            try{
+                JSONObject result=new JSONObject();result.put("text",bio);
+                result.put("source",s.optString("bioSource","Saved when downloaded"));
+                result.put("url","");result.put("genres",new JSONArray());
+                return result.toString();
+            }catch(Exception ignored){}
+        }
+        return "{}";
+    }
     synchronized long occupiedBytes(){return size(root);}
     private static long size(File f){
         if(f==null||!f.exists())return 0;

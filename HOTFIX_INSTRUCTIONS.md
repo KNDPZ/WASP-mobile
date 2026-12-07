@@ -1,9 +1,5 @@
-# WASP v0.4.7 deployment safeguards
+# WASP v0.4.8 — Deployment note
 
-Use the PowerShell commands in `DEPLOY_POWERSHELL.md`.
+If the PowerShell apply script reports that only `HOTFIX_INSTRUCTIONS.md` has local changes, it backs that file up to the v0.4.8 archive automatically before applying the new source. It stops for all other modified or untracked working files.
 
-- Always keep the downloaded ZIP in the version archive `D:\Project\WASP mobile 2\v.0.4.7`.
-- The apply helper copies files to your Git-connected checkout, not the archive.
-- Documentation-only conflicts in `HOTFIX_INSTRUCTIONS.md` are backed up before restoring that file. The helper still refuses to overwrite other dirty files.
-- The app is WASP (`online.playy.waspslate`), not the reference Android Studio package (`online.playy.wasp`). Keep the same permanent signing key.
-- Do not delete or hard-reset the working repository to work around a dirty checkout.
+See `DEPLOY_POWERSHELL.md` for the exact `cd`, extraction, review, commit and push commands. Do not delete the Git checkout or hard-reset it to work around dirty-file warnings.

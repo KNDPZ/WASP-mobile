@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WASP v0.4.7 contract checks: encrypted offline downloads and theme reuse.
+"""WASP v0.4.8 contract checks: encrypted offline downloads and theme reuse.
 
 Static check only; real Android/Keystore/WebView playback remains device-tested.
 """
@@ -17,7 +17,7 @@ index=(assets/'index.html').read_text()
 local=(assets/'offline-library.js').read_text()
 slate=(assets/'slate.js').read_text()
 gradle=(root/'app/build.gradle').read_text()
-assert "versionName '0.4.7'" in gradle and 'versionCode 12' in gradle
+assert "versionName '0.4.8'" in gradle and 'versionCode 13' in gradle
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert 'WaspOffline' in activity and 'new OfflineMusicStore(this)' in activity
 assert '@JavascriptInterface public void downloadTrack(String json)' in activity
@@ -44,7 +44,7 @@ assert 'repeatBadge.textContent=count' in mobile
 assert 'waspPlayingDownload' in mobile and 'window.waspMobileDownloadTrack' in mobile
 assert '--wasp-mobile-accent:var(--accent)' in css
 assert 'background:var(--panel)' in css
-assert '#ff676e' not in css[css.index('/* v0.4.7 — WASP Android:'):], 'no hard-coded coral in mobile shell'
+assert '#ff676e' not in css[css.index('/* v0.4.8 — WASP Android:'):], 'no hard-coded coral in mobile shell'
 assert 'fetch(' not in local and 'XMLHttpRequest' not in local
 assert 'WaspNativeMedia' in local and 'offlineAudio' in local
 assert '#playlists/downloaded' in (assets/'offline-library.html').read_text()

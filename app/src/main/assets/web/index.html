@@ -6,7 +6,7 @@
 <title>WASP</title>
 <link rel="icon" id="favicon" href="/wasp-icon.png">
 <link rel="stylesheet" href="/style.css?v=18.8.0c">
-<link rel="stylesheet" href="/slate.css?v=0.4.7">
+<link rel="stylesheet" href="/slate.css?v=0.4.8">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -91,7 +91,7 @@
   <div id="lybody" class="lybody"></div>
 </aside>
 
-<!-- v0.4.7: Android WASP navigation. The original player/audio nodes remain mounted. -->
+<!-- v0.4.8: Android WASP navigation. The original player/audio nodes remain mounted. -->
 <nav id="waspMobileTabs" class="wasp-mobile-tabs" aria-label="WASP mobile navigation">
   <button type="button" class="wasp-tab" data-wasp-tab="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Home</span></button>
   <button type="button" class="wasp-tab" data-wasp-tab="playing" aria-label="Now playing"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M21 12h-2"/></svg><span>Playing</span></button>
@@ -220,8 +220,8 @@
   </div>
 </dialog>
 <dialog id="playlistDialog" class="playlist-dialog" aria-label="Add to playlist"><div class="playlist-dialog-content"><h2>Add to playlist</h2><label for="playlistOptions">Existing playlist</label><select id="playlistOptions"></select><div class="playlist-dialog-divider">Or create a new playlist</div><label for="newPlaylistName">New playlist name</label><input id="newPlaylistName" maxlength="80" placeholder="New playlist"><label class="playlist-check"><input type="checkbox" id="newPlaylistPublic"> Public playlist</label><p class="msg err" id="playlistMessage" role="status"></p><div class="playlist-dialog-actions"><button class="btn ghost" id="playlistCancel" type="button">Cancel</button><button class="btn" id="playlistSave" type="button">Add</button></div></div></dialog>
-<script src="/slate.js?v=0.4.7" defer></script>
-<script src="/slate-mobile.js?v=0.4.7" defer></script>
-<script src="/app.js?v=18.8.0c-slate0.4.7" type="module"></script>
+<script src="/slate.js?v=0.4.8" defer></script>
+<script src="/slate-mobile.js?v=0.4.8" defer></script>
+<script src="/app.js?v=18.8.0c-slate0.4.8" type="module"></script>
 </body>
 </html>

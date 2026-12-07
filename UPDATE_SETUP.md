@@ -1,8 +1,8 @@
-# WASP Android v0.4.7 — Signed Release and Offline Library
+# WASP Android v0.4.8 — Signed Release and Offline Library
 
 1. Apply the ZIP to your existing `KNDPZ/WASP-mobile` main branch using `DEPLOY_POWERSHELL.md`.
 2. Check that GitHub **Build WASP debug APK** passes (Java/JS/offline tests and APK compilation).
-3. The **Publish signed WASP Slate update** workflow should build and publish `v0.4.7` automatically if the same four permanent signing secrets are configured. If it fails from an intermittent Maven 429, a re-run of failed jobs may work.
+3. The **Publish signed WASP Slate update** workflow should build and publish `v0.4.8` automatically if the same four permanent signing secrets are configured. If it fails from an intermittent Maven 429, a re-run of failed jobs may work.
 4. Confirm the published release includes `WASP-Mobile-Slate.apk` with its SHA-256 checksum and release notes. Do not substitute a debug-signed APK.
 5. From v0.4.6, open the Android app's **Check for updates** and accept Android's installer confirmation. Use the same signing certificate so local settings and downloads remain.
 6. Test offline: download a track and a short playlist, use `Server → Use downloaded music (offline)`, enable airplane mode, confirm playback, seeking, artist bio and playlist browsing; then clear cache and ensure downloaded audio remains.

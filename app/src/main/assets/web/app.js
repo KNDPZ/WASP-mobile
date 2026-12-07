@@ -40,12 +40,19 @@ function registerPeerRelay(peer) {
 // Prefix peer origin so remote artwork and audio are fetched from Docker's
 // local gateway when available, rather than from a browser-blocked Tailscale IP.
 const albumArt = (t) => {
+  if(t?.offline_download && t.local_uid)return '/__wasp_local/cover/'+encodeURIComponent(t.local_uid);
   // A peer track's public id is namespaced here, but its artwork endpoint expects
   // the original ID assigned by that peer (not origin|id).
   const u = _albumArt(t && t.remote_id ? {...t,id:t.remote_id} : t);
   return t && t.origin && u.startsWith("/") ? peerResourceUrl(t.origin,u) : u;
 };
 const artistArt = (name, origin) => {
+  // In Offline mode, only cached covers may be used. No server requests.
+  if(window.location.origin==='https://appassets.androidplatform.net' &&
+      new URL(location.href).searchParams.has('offline')){
+    const track=tracks.find(t=>t.offline_download && artistsOf(t).some(a=>a.toLowerCase()===String(name).toLowerCase()));
+    return track?.local_uid?'/__wasp_local/cover/'+encodeURIComponent(track.local_uid):'';
+  }
   const u = _artistArt(name);
   const peerOrigin = origin || getArtistIndex().coverOrigin.get(getArtistIndex().displayByKey.get(artistIdentity(name))||name);
   return peerOrigin && u.startsWith("/") ? peerResourceUrl(peerOrigin,u) : u;
@@ -2046,7 +2053,7 @@ function paintArtist() {
   let html = "";
   if (v.tab === "bio") {
     html = v.bio === undefined ? `<p class="muted">Loading biography…</p>` : v.bio && v.bio.text
-      ? `<p class="bio">${esc(v.bio.text)} <a href="${esc(v.bio.url)}" target="_blank" rel="noopener">${esc(v.bio.source)}</a></p>` : `<p class="muted">No biography found for this artist.</p>`;
+      ? `<p class="bio">${esc(v.bio.text)} ${v.bio.url ? `<a href="${esc(v.bio.url)}" target="_blank" rel="noopener">${esc(v.bio.source)}</a>` : `<small class="muted">${esc(v.bio.source||'Cached biography')}</small>`}</p>` : `<p class="muted">No biography found for this artist.</p>`;
   } else if (v.tab === "lineup") {
     const m = (v.bio && v.bio.members) || [];
     if (m.some((p) => !("image" in p)) && !v.lineupAsked) { v.lineupAsked = true; loadLineup(v.name); }
@@ -2568,7 +2575,7 @@ function playlistTile(p, subtext) {
   return `<div class="tile sq pltile"><div class="covwrap"><a class="covlink" href="#playlist/${enc(p.id)}" aria-label="Open ${esc(p.name)}">${mosaic(p)}</a><span class="fabcell"><button type="button" class="fab" data-playpl="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></span></div><a class="ttl" href="#playlist/${enc(p.id)}"><b>${esc(p.name)}</b><span class="muted">${esc(subtext || plural(n, "song"))}</span></a></div>`;
 }
 function playlistGrid(el, recent) {
-  let l = playlists.filter((p) => !query || p.name.toLowerCase().includes(query));
+  let l = playlists.filter((p) => !p.downloaded && (!query || p.name.toLowerCase().includes(query)));
   if (recent) l = [...l].sort((x, y) => (y.updated_at || y.created_at) - (x.updated_at || x.created_at));
   noView();
   if(recent)renderRecentBatches(el,l,p=>playlistTile(p),"No playlists yet.",{gridClass:"mobile-playlist-grid"});
@@ -2617,7 +2624,7 @@ function playlistReactControls(p) {
 function playlistHero(p,ids,subtitle){
  // Use the same source-aware cover and failure fallback as playlist cards.
  const cover=mosaic(p);
- return `<div class="playlist-detail-hero"><div class="playlist-detail-cover">${cover}</div><h1>${esc(p.name)}</h1><p class="muted">${esc(subtitle)}</p><div class="playlist-detail-actions">${playlistReactControls(p)}<button class="btn playlist-copy" data-copy-playlist="${esc(p.id)}" title="Copy playlist to your account" aria-label="Copy playlist">＋ Copy to my playlists</button><button class="btn ghost playlist-download" data-download-playlist="${esc(p.id)}" title="Save encrypted songs locally" aria-label="Download playlist to this phone">↓ Download playlist</button></div></div>`;
+ return `<div class="playlist-detail-hero"><div class="playlist-detail-cover">${cover}</div><h1>${esc(p.name)}</h1><p class="muted">${esc(subtitle)}</p><div class="playlist-detail-actions">${p.downloaded?'<span class="muted"><img class="offline-mini-icon" src="/micro-sd-card.png" alt=""> Stored on this device</span>':`${playlistReactControls(p)}<button class="btn playlist-copy" data-copy-playlist="${esc(p.id)}" title="Copy playlist to your account" aria-label="Copy playlist">＋ Copy to my playlists</button><button class="btn ghost playlist-download" data-download-playlist="${esc(p.id)}" title="Save encrypted songs locally" aria-label="Download playlist to this phone">↓ Download playlist</button>`}</div></div>`;
 }
 function playlistPage(el, id) {
   const remote=peerPlaylists.find(p=>p.id===id) || playlists.find(p=>p.id===id && p.origin) || ratedPlaylistCache.find(p=>p.id===id && p.origin);
@@ -2971,7 +2978,7 @@ async function refreshRouteDemand(sources){
 }
 function clearRouteTimer(){clearTimeout(routeTimer);routeTimer=0;}
 function routeNotice(message){const el=$('#routeStatus');if(el)el.textContent=message;}
-function routeUrl(t){return mediaUrl(t,'/audio/'+enc(t.remote_id||(t.origin&&String(t.id).startsWith(t.origin+'|')?String(t.id).slice(t.origin.length+1):t.id)));}
+function routeUrl(t){if(t?.offline_download&&t.local_uid)return '/__wasp_local/audio/'+enc(t.local_uid);return mediaUrl(t,'/audio/'+enc(t.remote_id||(t.origin&&String(t.id).startsWith(t.origin+'|')?String(t.id).slice(t.origin.length+1):t.id)));}
 function armRouteTimer(route,delay=10000){
   clearRouteTimer();if(!route||!routingIntent)return;
   const serial=route.serial,attempt=route.attempt;
@@ -4233,7 +4240,7 @@ setInterval(()=>{if(document.visibilityState==='visible')void pollServerAnnounce
 // Account approval state is independent of the server-wide announcement feed.
 setInterval(()=>{if(document.visibilityState==='visible'&&currentAccount?.role==='user')void refreshAccount();},30000);
 
-// WASP Android v0.4.7: opt-in, origin-constrained encrypted local downloads.
+// WASP Android v0.4.8: opt-in, origin-constrained encrypted local downloads.
 // No audio file bytes or encryption keys pass through JavaScript. The native
 // client fetches the chosen stream and stores encrypted authenticated blocks.
 async function downloadedMetadata(t,fetchBio=false){
@@ -4287,10 +4294,23 @@ window.waspMobileDownloadPlaylist=async p=>{
 function renderDownloadedPlaylists(el){
   let library={playlists:[],songs:[]};try{library=JSON.parse(window.WaspOffline?.list()||'{}');}catch{}
   const items=Array.isArray(library.playlists)?library.playlists:[];
-  el.innerHTML='<h1>Downloaded playlists</h1><p class="muted">Music stored securely on this phone. Open your local library to play without connecting to a server.</p>'+
-    (items.length?'<div class="grid s">'+items.map(p=>`<a class="tile" href="waspslate://local"><img class="offline-mini-icon" src="/micro-sd-card.png" alt="Local storage"><b>${esc(p.name||'Downloaded playlist')}</b><small>${arr(p.songs).length} downloaded songs</small></a>`).join('')+'</div>':
-    '<div class="empty">No downloaded playlists yet. Open a playlist and choose Download playlist.</div>')+
-    '<p><a class="btn" href="waspslate://local">Open downloaded music</a></p>';
+  const offlineSource=location.origin==='https://appassets.androidplatform.net' &&
+    new URL(location.href).searchParams.has('offline');
+  const available=offlineSource?playlists.filter(p=>p.downloaded):[];
+  noView();
+  if(offlineSource){
+    // Same WASP playlist tiles, pagination, artwork and routes as online mode.
+    el.innerHTML='<h1>Downloaded playlists</h1><p class="muted">Saved to this phone · No server connection required.</p><div id="offlinePlaylistCards"></div>';
+    renderPlaylistPages(el.querySelector('#offlinePlaylistCards'),available,p=>playlistTile(p,plural(arr(p.tracks).length,'downloaded song')),
+      'No downloaded playlists yet. Connect to your server to download one.');
+    return;
+  }
+  el.innerHTML='<h1>Downloaded playlists</h1><p class="muted">Download music to your phone, then choose Offline mode to play without Wi-Fi or mobile data.</p>'+
+    (items.length?'<div class="grid s">'+items.map(p=>{
+      const songs=arr(p.songs),first=arr(library.songs).find(t=>t.uid===songs[0]);
+      const cover=first?'/__wasp_local/cover/'+enc(first.uid):'';
+      return `<a class="tile sq" href="waspslate://local/playlist/${enc(p.id)}">${art(cover,p.name)}<b><img class="offline-mini-icon" src="/micro-sd-card.png" alt="Local storage"> ${esc(p.name||'Downloaded playlist')}</b><small class="muted">${songs.length} downloaded songs</small></a>`;
+    }).join('')+'</div>':'<div class="empty">No downloaded playlists yet. Open a playlist and choose Download playlist.</div>');
 }
 window.waspOfflineResult=(kind,success,message)=>{
   downloadedKeys=deviceDownloadedKeys();

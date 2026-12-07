@@ -28,7 +28,7 @@
   .slate-server-heading {padding:7px 11px 10px;color:#cdef89;font:800 10px/1.3 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;border-bottom:1px solid #38412f;margin-bottom:5px;}
 }
 
-/* v0.4.7 — WASP Android: six-item navigation and full-screen Now Playing.
+/* v0.4.8 — WASP Android: six-item navigation and full-screen Now Playing.
    Site audio, queue and native MediaSession remain in the original DOM. */
 .wasp-mobile-tabs,.wasp-now-playing{display:none}
 @media(max-width:760px){
@@ -163,7 +163,7 @@
  body.wasp-mobile-shell .wasp-playing-lyrics.expanded .wasp-playing-lyrics-body button{font-size:inherit;line-height:1.75;padding:11px 7px}
 }
 
-/* v0.4.7: force native mobile controls to inherit WASP's palette. */
+/* v0.4.8: force native mobile controls to inherit WASP's palette. */
 @media(max-width:760px){
  body.wasp-mobile-shell{--wasp-mobile-accent:var(--accent);}
  .wasp-playing-transport .wasp-playing-primary{background:var(--accent);color:var(--bg);box-shadow:0 8px 25px #c8f16935}
@@ -183,3 +183,8 @@
  .row.track-detail-row>.t>.compact-artist{display:block;margin-top:5px;color:var(--muted);font-size:12px;white-space:normal}
  .row.track-detail-row>.row-artists,.track-detail-row>.al,.track-detail-row>.row-year,.track-detail-row>.row-genre,.track-detail-row>.row-duration{display:none!important}
 }
+
+/* v0.4.8: Offline mode is a source within the same WASP selector. */
+.slate-local-entry strong{display:flex;align-items:center;gap:9px}
+.slate-offline-icon{object-fit:contain;flex:none}
+.slate-local-entry[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--panel));}

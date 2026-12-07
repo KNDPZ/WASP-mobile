@@ -1,4 +1,4 @@
-/* WASP v0.4.7 — local-only downloaded library. The page has no network APIs. */
+/* WASP v0.4.8 — local-only downloaded library. The page has no network APIs. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),content=$('content'),audio=$('offlineAudio');
 const fallback='/wasp-icon.png',prefix='/__wasp_local/';

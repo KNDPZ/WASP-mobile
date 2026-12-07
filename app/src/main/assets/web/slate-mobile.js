@@ -1,4 +1,4 @@
-/* WASP Android v0.4.7 — six-button navigation + full Now Playing screen.
+/* WASP Android v0.4.8 — six-button navigation + full Now Playing screen.
  * UI-only bridge. The existing WASP audio element is the sole playback engine.
  * No server credentials, music files or network URLs are persisted here.
  */
@@ -73,7 +73,7 @@
      window.location.href='waspslate://settings';return;
    }
    if(['home','listened','playlists'].includes(tab)){
-     const url='#'+tab;
+     const url=tab==='playlists' && new URL(location.href).searchParams.has('offline') ? '#playlists/downloaded' : '#'+tab;
      if(location.hash!==url)location.hash=url;
      else window.scrollTo({top:0,behavior:'auto'});
      markTab(tab);
