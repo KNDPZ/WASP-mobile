@@ -56,15 +56,34 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$APP_VERSION" >> "$GITHUB_OUTPUT"
           echo "code=$APP_CODE" >> "$GITHUB_OUTPUT"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists (including drafts). Not overwriting a released version."
-            echo 'publish=false' >> "$GITHUB_OUTPUT"
+          # Tag-name lookup does not reliably expose DRAFT releases. The authenticated
+          # releases listing includes drafts and is intentionally used here.
+          RELEASES=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -s --arg tag "$TAG" '[.[][] | select(.tag_name == $tag)]')
+          MATCH_COUNT=$(printf '%s' "$RELEASES" | jq 'length')
+          if [ "$MATCH_COUNT" -gt 1 ]; then
+            echo "ERROR: Multiple releases found for $TAG; refusing to overwrite." >&2
+            exit 1
+          fi
+          if [ "$MATCH_COUNT" -eq 1 ]; then
+            EXISTING_ID=$(printf '%s' "$RELEASES" | jq -r '.[0].id')
+            IS_DRAFT=$(printf '%s' "$RELEASES" | jq -r '.[0].draft')
+            if [ "$IS_DRAFT" = true ]; then
+              echo "Found existing draft $TAG (release ID $EXISTING_ID); will verify its signed assets and publish."
+              echo 'publish=true' >> "$GITHUB_OUTPUT"
+              echo 'mode=resume' >> "$GITHUB_OUTPUT"
+            else
+              echo "Release $TAG is already published. Not overwriting it."
+              echo 'publish=false' >> "$GITHUB_OUTPUT"
+              echo 'mode=skip' >> "$GITHUB_OUTPUT"
+            fi
           else
             if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-              echo "ERROR: Git tag $TAG already exists without a GitHub Release. Investigate before publishing." >&2
+              echo "ERROR: Tag $TAG exists without a discoverable release. Investigate before publishing." >&2
               exit 1
             fi
             echo 'publish=true' >> "$GITHUB_OUTPUT"
+            echo 'mode=new' >> "$GITHUB_OUTPUT"
           fi
 
       - name: Verify permanent signing secrets are configured
@@ -117,7 +136,7 @@ jobs:
           test -s "$RUNNER_TEMP/wasp-release.jks"
 
       - name: Assemble signed release APK
-        if: steps.release.outputs.publish == 'true'
+        if: steps.release.outputs.publish == 'true' && steps.release.outputs.mode == 'new'
         env:
           WASP_KEYSTORE_FILE: ${{ runner.temp }}/wasp-release.jks
           WASP_KEYSTORE_PASSWORD: ${{ secrets.WASP_KEYSTORE_PASSWORD }}
@@ -126,7 +145,7 @@ jobs:
         run: bash ./gradlew --no-daemon assembleRelease
 
       - name: Verify signature and package; prepare release assets
-        if: steps.release.outputs.publish == 'true'
+        if: steps.release.outputs.publish == 'true' && steps.release.outputs.mode == 'new'
         env:
           EXPECTED_VERSION: ${{ steps.release.outputs.version }}
           EXPECTED_CODE: ${{ steps.release.outputs.code }}
@@ -146,7 +165,7 @@ jobs:
           echo 'Verified signed APK; SHA-256 checksum generated.'
 
       - name: Create draft release and upload verified APK
-        if: steps.release.outputs.publish == 'true'
+        if: steps.release.outputs.publish == 'true' && steps.release.outputs.mode == 'new'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
@@ -160,35 +179,95 @@ jobs:
             --notes-file RELEASE_NOTES.md \
             --target "$GITHUB_SHA"
 
-      - name: Check GitHub asset digest before publishing
+      - name: Find draft release by authenticated listing
         if: steps.release.outputs.publish == 'true'
+        id: draft
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           set -euo pipefail
-          EXPECTED="sha256:$(sha256sum dist/WASP-Mobile-Slate.apk | awk '{print $1}')"
-          MATCHED=false
-          for attempt in 1 2 3 4 5 6 7 8 9 10; do
-            ACTUAL=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
-              --jq '.assets[] | select(.name == "WASP-Mobile-Slate.apk") | .digest' || true)
-            if [ "$ACTUAL" = "$EXPECTED" ]; then MATCHED=true; break; fi
-            sleep 2
-          done
-          if [ "$MATCHED" != true ]; then
-            echo "ERROR: GitHub did not report the expected release asset SHA-256 digest; leaving $TAG as a draft." >&2
-            exit 1
-          fi
+          RELEASES=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
+            jq -s --arg tag "$TAG" '[.[][] | select(.tag_name == $tag and .draft == true)]')
+          [ "$(printf '%s' "$RELEASES" | jq 'length')" -eq 1 ] || {
+            echo "ERROR: Expected exactly one draft release for $TAG." >&2; exit 1;
+          }
+          ID=$(printf '%s' "$RELEASES" | jq -r '.[0].id')
+          [[ "$ID" =~ ^[0-9]+$ ]] || { echo 'Invalid release ID'; exit 1; }
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          echo "Checking draft release ID $ID (not the published-release-by-tag endpoint)."
 
-      - name: Publish update so installed apps can discover it
+      - name: Download draft assets and verify SHA-256, version and signing identity
         if: steps.release.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+          EXPECTED_VERSION: ${{ steps.release.outputs.version }}
+          EXPECTED_CODE: ${{ steps.release.outputs.code }}
+          WASP_KEYSTORE_PASSWORD: ${{ secrets.WASP_KEYSTORE_PASSWORD }}
+          WASP_KEY_ALIAS: ${{ secrets.WASP_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          # By-ID release API works with an authenticated DRAFT; the by-tag API does not.
+          RELEASE_JSON=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID")
+          [ "$(printf '%s' "$RELEASE_JSON" | jq -r '.draft')" = true ] || {
+            echo 'ERROR: Release was already published or is not a draft.' >&2; exit 1;
+          }
+          APK_ID=$(printf '%s' "$RELEASE_JSON" | jq -r '.assets[] | select(.name == "WASP-Mobile-Slate.apk" and .state == "uploaded") | .id')
+          SUM_ID=$(printf '%s' "$RELEASE_JSON" | jq -r '.assets[] | select(.name == "WASP-Mobile-Slate.apk.sha256" and .state == "uploaded") | .id')
+          [[ "$APK_ID" =~ ^[0-9]+$ && "$SUM_ID" =~ ^[0-9]+$ ]] || {
+            echo 'ERROR: Draft release is missing the signed APK or SHA-256 asset.' >&2; exit 1;
+          }
+          mkdir -p dist
+          for item in "WASP-Mobile-Slate.apk:$APK_ID" "WASP-Mobile-Slate.apk.sha256:$SUM_ID"; do
+            NAME=${item%%:*}
+            ASSET_ID=${item#*:}
+            curl --fail --silent --show-error --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H 'Accept: application/octet-stream' \
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/releases/assets/$ASSET_ID" \
+              --output "dist/$NAME"
+            test -s "dist/$NAME"
+          done
+          ( cd dist && sha256sum -c WASP-Mobile-Slate.apk.sha256 ) || {
+            echo 'ERROR: Draft APK does not match the uploaded checksum.' >&2; exit 1;
+          }
+          EXPECTED_DIGEST="sha256:$(sha256sum dist/WASP-Mobile-Slate.apk | awk '{print $1}')"
+          ACTUAL_DIGEST=$(printf '%s' "$RELEASE_JSON" | jq -r --argjson id "$APK_ID" '.assets[] | select(.id == $id) | .digest // empty')
+          [ "$EXPECTED_DIGEST" = "$ACTUAL_DIGEST" ] || {
+            echo 'ERROR: GitHub release asset digest differs from the uploaded checksum.' >&2; exit 1;
+          }
+          APK=dist/WASP-Mobile-Slate.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          BADGING=$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | head -1)
+          [[ "$BADGING" == *"name='online.playy.waspslate'"* ]] || { echo 'Wrong Android package ID'; exit 1; }
+          [[ "$BADGING" == *"versionCode='$EXPECTED_CODE'"* ]] || { echo 'Wrong Android versionCode'; exit 1; }
+          [[ "$BADGING" == *"versionName='$EXPECTED_VERSION'"* ]] || { echo 'Wrong Android versionName'; exit 1; }
+          # Public signing cert is derived from the private key configured as a secret;
+          # never upload or print the keystore. Refuse an APK signed by another key.
+          EXPECTED_CERT=$("$JAVA_HOME/bin/keytool" -exportcert \
+            -keystore "$RUNNER_TEMP/wasp-release.jks" \
+            -storepass "$WASP_KEYSTORE_PASSWORD" \
+            -alias "$WASP_KEY_ALIAS" | sha256sum | awk '{print $1}')
+          ACTUAL_CERT=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK" |
+            sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)
+          [ -n "$ACTUAL_CERT" ] && [ "$ACTUAL_CERT" = "$EXPECTED_CERT" ] || {
+            echo 'ERROR: APK signer differs from the permanent signing key.' >&2; exit 1;
+          }
+          echo "Verified draft asset, checksum, Android package, version and signing certificate."
+
+      - name: Publish verified release by ID
+        if: steps.release.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
           TAG: ${{ steps.release.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release edit "$TAG" --draft=false --latest
-          echo "Published $TAG with WASP-Mobile-Slate.apk; in-app updater can now discover it."
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
+            -F draft=false -f make_latest=true \
+            --jq '{tag_name, draft, html_url}'
+          echo "Published verified $TAG; installed apps can now discover it."
 
       - name: Save signed APK in workflow artifacts
         if: steps.release.outputs.publish == 'true'
