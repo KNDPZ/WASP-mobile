@@ -1,4 +1,4 @@
-/* WASP Android v0.4.6 — six-button navigation + full Now Playing screen.
+/* WASP Android v0.4.7 — six-button navigation + full Now Playing screen.
  * UI-only bridge. The existing WASP audio element is the sole playback engine.
  * No server credentials, music files or network URLs are persisted here.
  */
@@ -120,6 +120,11 @@
    $('waspPlayingPPIcon').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>':'<path d="M7 4v16l13-8z"/>';
    $('waspPlayingPlayPause').setAttribute('aria-label',playing?'Pause':'Play');
    $('waspPlayingRepeat').classList.toggle('is-on',!!$('rep')?.classList.contains('on'));
+   const count=$('repT')?.textContent?.trim()||'';
+   const repeatBadge=$('waspRepeatBadge');
+   repeatBadge.hidden=!count;
+   repeatBadge.textContent=count;
+   $('waspPlayingRepeat').title=count?'Repeat each song '+count+' times':'Repeat off';
    $('waspPlayingShuffle').classList.toggle('is-on',!!$('shuf')?.classList.contains('on'));
    updateHeart();
  }
@@ -194,6 +199,11 @@
    $(id).addEventListener('click',()=>{call(source);scheduleSync();});
  }
  $('waspPlayingShuffle').addEventListener('click',()=>{call('sAll');scheduleSync();});
+ $('waspPlayingDownload').addEventListener('click',async()=>{
+   const track=window.waspMobileCurrentTrack?.();
+   if(!track)return;
+   await window.waspMobileDownloadTrack?.(track);
+ });
  function closeQueue(){queueBox.hidden=true;$('waspPlayingUpNext').setAttribute('aria-expanded','false');}
  $('waspPlayingUpNext').addEventListener('click',()=>{
    const open=queueBox.hidden;

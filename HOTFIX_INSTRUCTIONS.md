@@ -1,7 +1,9 @@
-# WASP v0.4.6 — Deployment safeguards
+# WASP v0.4.7 deployment safeguards
 
-This package is the complete independent WASP Android source, based on v0.4.5. The Android Studio reference application is **not** included.
+Use the PowerShell commands in `DEPLOY_POWERSHELL.md`.
 
-Use the commands in `DEPLOY_POWERSHELL.md`. The apply script refuses to overwrite uncommitted Git changes. If it reports a dirty checkout, inspect those files and either commit or preserve their differences before proceeding. Do not run `git reset --hard` or remove your entire Git checkout.
-
-The old bottom song-control DOM remains mounted but is hidden on the Android mobile screen. Playback and notification controls still operate through that single existing player. The new Playing screen is a view, not a separate media engine.
+- Always keep the downloaded ZIP in the version archive `D:\Project\WASP mobile 2\v.0.4.7`.
+- The apply helper copies files to your Git-connected checkout, not the archive.
+- Documentation-only conflicts in `HOTFIX_INSTRUCTIONS.md` are backed up before restoring that file. The helper still refuses to overwrite other dirty files.
+- The app is WASP (`online.playy.waspslate`), not the reference Android Studio package (`online.playy.wasp`). Keep the same permanent signing key.
+- Do not delete or hard-reset the working repository to work around a dirty checkout.

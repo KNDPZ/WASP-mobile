@@ -1,0 +1,325 @@
+package online.playy.waspslate;
+
+import android.content.Context;
+import android.net.Uri;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.webkit.CookieManager;
+import android.webkit.WebResourceResponse;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.security.DigestInputStream;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
+/**
+ * User-requested offline WASP library. Only authorized same-origin WASP audio
+ * URLs are downloaded. Plaintext audio is never written to storage: each
+ * 256 KiB block is AES-256-GCM authenticated and encrypted under a nonexportable
+ * Android Keystore key. A SHA-256 of the original audio is retained for
+ * download integrity. This is at-rest protection, NOT DRM.
+ */
+final class OfflineMusicStore {
+    private static final String KEY_ALIAS="wasp_offline_music_aes_v1";
+    private static final int BLOCK=262144, IV_BYTES=12, TAG_BYTES=16, RECORD_OVERHEAD=32;
+    private static final long LIMIT=250L*1024*1024;
+    private static final String BASE="/__wasp_local/";
+    private final Context context;
+    private final File root, indexFile;
+    private final SecureRandom random=new SecureRandom();
+    private JSONObject catalogue;
+
+    OfflineMusicStore(Context context){
+        this.context=context.getApplicationContext();
+        this.root=new File(context.getNoBackupFilesDir(),"wasp-offline-music");
+        if(!root.exists()&&!root.mkdirs())throw new IllegalStateException("Cannot create offline storage");
+        this.indexFile=new File(root,"index.json");
+        readIndex();
+    }
+    File directory(){return root;}
+    synchronized String snapshot(){return catalogue.toString();}
+    synchronized int count(){return catalogue.optJSONArray("songs").length();}
+    synchronized long occupiedBytes(){return size(root);}
+    private static long size(File f){
+        if(f==null||!f.exists())return 0;
+        if(f.isFile())return f.length();
+        long n=0;File[] items=f.listFiles();if(items!=null)for(File i:items)n+=size(i);return n;
+    }
+    synchronized void clear(){
+        File[] files=root.listFiles();if(files!=null)for(File file:files)remove(file);
+        catalogue=blank();saveIndex();
+    }
+    private static void remove(File f){if(f.isDirectory()){File[] a=f.listFiles();if(a!=null)for(File e:a)remove(e);}f.delete();}
+    private static JSONObject blank(){JSONObject d=new JSONObject();try{d.put("songs",new JSONArray());d.put("playlists",new JSONArray());}catch(Exception ignored){}return d;}
+    private synchronized void readIndex(){
+        catalogue=blank();
+        if(!indexFile.isFile())return;
+        try(InputStream in=new FileInputStream(indexFile)){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;
+            while((n=in.read(b))>0){out.write(b,0,n);if(out.size()>5_000_000)throw new IOException("Large index");}
+            JSONObject j=new JSONObject(out.toString("UTF-8"));
+            if(j.optJSONArray("songs")!=null&&j.optJSONArray("playlists")!=null)catalogue=j;
+        }catch(Exception ignored){ /* A damaged catalogue must not make the whole app unavailable. */ }
+    }
+    private void saveIndex(){
+        File temp=new File(root,"index.tmp");
+        try(FileOutputStream out=new FileOutputStream(temp)){
+            out.write(catalogue.toString().getBytes(StandardCharsets.UTF_8));out.getFD().sync();
+        }catch(Exception e){throw new IllegalStateException("Cannot save offline catalogue",e);}
+        if(!temp.renameTo(indexFile)){
+            if(indexFile.exists()&&!indexFile.delete())throw new IllegalStateException("Cannot replace index");
+            if(!temp.renameTo(indexFile))throw new IllegalStateException("Cannot publish index");
+        }
+    }
+    private SecretKey secret() throws Exception {
+        KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
+        KeyStore.Entry entry=store.getEntry(KEY_ALIAS,null);
+        if(entry instanceof KeyStore.SecretKeyEntry)return ((KeyStore.SecretKeyEntry)entry).getSecretKey();
+        KeyGenerator generator=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT)
+                .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
+        return generator.generateKey();
+    }
+    private static String hash(String input) throws Exception {
+        MessageDigest md=MessageDigest.getInstance("SHA-256");byte[] digest=md.digest(input.getBytes(StandardCharsets.UTF_8));
+        return hex(digest);
+    }
+    private static String hex(byte[] b){StringBuilder s=new StringBuilder(b.length*2);for(byte x:b)s.append(String.format(Locale.US,"%02x",x&255));return s.toString();}
+    private static void bounded(JSONObject obj,String key,int max){String value=obj.optString(key,"");if(value.length()>max)throw new IllegalArgumentException(key+" is too long");}
+    private static boolean sameOrigin(String origin,String url){
+        Uri a=Uri.parse(origin),b=Uri.parse(url);
+        return a.getHost()!=null&&a.getScheme()!=null&&a.getScheme().equalsIgnoreCase(b.getScheme())&&
+            a.getHost().equalsIgnoreCase(b.getHost())&&a.getPort()==b.getPort()&&
+            ("https".equalsIgnoreCase(b.getScheme())||"http".equalsIgnoreCase(b.getScheme()));
+    }
+    private static String pathId(String id){return id.matches("[a-f0-9\\-]{36}")?id:"";}
+    private synchronized JSONObject existing(String key){
+        JSONArray a=catalogue.optJSONArray("songs");
+        for(int i=0;i<a.length();i++){
+            JSONObject item=a.optJSONObject(i);if(item!=null&&key.equals(item.optString("key")))return item;
+        }
+        return null;
+    }
+    private static String sanitizeMime(String mime){
+        String m=mime==null?"":mime.split(";",2)[0].trim().toLowerCase(Locale.ROOT);
+        return m.startsWith("audio/")?m:"audio/mpeg";
+    }
+    private static void text(JSONObject src,JSONObject dst,String key,int limit) throws Exception {
+        String value=src.optString(key,"");if(value.length()>limit)value=value.substring(0,limit);
+        dst.put(key,value);
+    }
+    private static HttpURLConnection open(String sourceUrl,String originalOrigin,String accept,String cookie) throws Exception {
+        URL u=new URL(sourceUrl);
+        if(!sameOrigin(originalOrigin,u.toString()))throw new SecurityException("Offline download must use this WASP server's origin");
+        HttpURLConnection c=(HttpURLConnection)u.openConnection();
+        c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setInstanceFollowRedirects(false);
+        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.7");
+        if(cookie!=null&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
+        int code=c.getResponseCode();
+        if(code!=200){c.disconnect();throw new IOException("Server did not allow download (HTTP "+code+")");}
+        return c;
+    }
+    private void writeBlock(RandomAccessFile out,SecretKey key,String id,int index,byte[] plain,int len) throws Exception {
+        byte[] iv=new byte[IV_BYTES];random.nextBytes(iv);
+        Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE,key,new GCMParameterSpec(128,iv));
+        cipher.updateAAD((id+":"+index).getBytes(StandardCharsets.UTF_8));
+        byte[] encrypted=cipher.doFinal(plain,0,len);
+        out.writeInt(len);out.write(iv);out.write(encrypted);
+    }
+    /** Returns stored metadata, never the remote URL or any keystore secret. */
+    JSONObject download(JSONObject input,String origin) throws Exception {
+        for(String key:new String[]{"title","artist","album","genre","url","id","coverUrl","bio"})bounded(input,key,15000);
+        String url=input.optString("url","").trim();
+        if(!sameOrigin(origin,url))throw new SecurityException("Audio source must be on your selected WASP server");
+        String keyId=hash(origin+"|"+input.optString("id","")+"|"+url);
+        JSONObject prior=existing(keyId);
+        if(prior!=null&&new File(root,prior.optString("uid")+".wasp").isFile())return prior;
+        String uid=UUID.randomUUID().toString();File temp=new File(root,uid+".part"),dest=new File(root,uid+".wasp");
+        SecretKey k=secret();HttpURLConnection connection=null;long total=0;String checksum;String mime;
+        try {
+            connection=open(url,origin,"audio/*,application/octet-stream",CookieManager.getInstance().getCookie(url));
+            String remoteType=connection.getContentType();
+            if(remoteType!=null){
+                String t=remoteType.split(";",2)[0].trim().toLowerCase(Locale.ROOT);
+                if(!t.startsWith("audio/") && !t.equals("application/octet-stream") &&
+                   !t.equals("application/binary"))throw new IOException("Server did not return an audio file");
+            }
+            mime=sanitizeMime(remoteType);
+            long declared=connection.getContentLengthLong();
+            if(declared>LIMIT)throw new IOException("Song is too large for secure offline storage");
+            MessageDigest digest=MessageDigest.getInstance("SHA-256");
+            try(InputStream in=connection.getInputStream();RandomAccessFile out=new RandomAccessFile(temp,"rw")){
+                byte[] block=new byte[BLOCK];int index=0,filled=0,read;
+                while((read=in.read(block,filled,BLOCK-filled))!=-1){
+                    if(read==0)continue;
+                    filled+=read;total+=read;
+                    if(total>LIMIT)throw new IOException("Song exceeded the offline download limit");
+                    if(filled==BLOCK){digest.update(block,0,filled);writeBlock(out,k,uid,index++,block,filled);filled=0;}
+                }
+                if(filled>0){digest.update(block,0,filled);writeBlock(out,k,uid,index,block,filled);}
+                out.getFD().sync();
+            }
+            if(total==0)throw new IOException("Audio download was empty");
+            checksum=hex(digest.digest());
+            if(!temp.renameTo(dest))throw new IOException("Could not finalize secure audio file");
+        }catch(Exception e){temp.delete();dest.delete();throw e;}
+        finally{if(connection!=null)connection.disconnect();}
+        JSONObject meta=new JSONObject();
+        meta.put("uid",uid);meta.put("key",keyId);meta.put("sourceOrigin",origin);meta.put("bytes",total);meta.put("sha256",checksum);meta.put("mime",mime);
+        for(String f:new String[]{"id","title","artist","album","genre","year","duration","source","bio","bioSource"})text(input,meta,f,"bio".equals(f)?12000:250);
+        meta.put("savedAt",System.currentTimeMillis());
+        // Artwork is optional and is limited to same-origin, small image responses.
+        String art=input.optString("coverUrl","");
+        if(!art.isEmpty()&&sameOrigin(origin,art))try {downloadArt(art,origin,uid);}catch(Exception ignored){}
+        synchronized(this){
+            JSONArray songs=catalogue.getJSONArray("songs");
+            JSONArray next=new JSONArray();
+            for(int i=0;i<songs.length();i++)if(!keyId.equals(songs.getJSONObject(i).optString("key")))next.put(songs.getJSONObject(i));
+            next.put(meta);catalogue.put("songs",next);saveIndex();
+        }
+        return meta;
+    }
+    private void downloadArt(String url,String origin,String uid) throws Exception {
+        HttpURLConnection c=null;File dest=new File(root,uid+".cover");
+        try{c=open(url,origin,"image/*",CookieManager.getInstance().getCookie(url));
+            String mime=c.getContentType();if(mime==null||!mime.startsWith("image/"))return;
+            if(c.getContentLengthLong()>1_500_000)return;
+            try(InputStream in=c.getInputStream();FileOutputStream out=new FileOutputStream(dest)){
+                byte[] b=new byte[8192];int n,total=0;
+                while((n=in.read(b))!=-1){total+=n;if(total>1_500_000)throw new IOException("Artwork too large");out.write(b,0,n);}
+            }
+        }catch(Exception e){dest.delete();throw e;}
+        finally{if(c!=null)c.disconnect();}
+    }
+    synchronized void addPlaylist(String name,JSONArray songUids) throws Exception {
+        if(name==null||name.isEmpty())name="Downloaded playlist";
+        if(name.length()>160)name=name.substring(0,160);
+        JSONArray pls=catalogue.getJSONArray("playlists"),next=new JSONArray();
+        for(int i=0;i<pls.length();i++)if(!name.equals(pls.getJSONObject(i).optString("name")))next.put(pls.getJSONObject(i));
+        JSONObject pl=new JSONObject();pl.put("id",UUID.randomUUID().toString());pl.put("name",name);pl.put("songs",songUids);pl.put("savedAt",System.currentTimeMillis());
+        next.put(pl);catalogue.put("playlists",next);saveIndex();
+    }
+    synchronized void deleteTrack(String uid){
+        if(pathId(uid).isEmpty())return;
+        JSONArray songs=catalogue.optJSONArray("songs"),next=new JSONArray();
+        for(int i=0;i<songs.length();i++){JSONObject x=songs.optJSONObject(i);if(x!=null&&!uid.equals(x.optString("uid")))next.put(x);}
+        try{catalogue.put("songs",next);}catch(Exception ignored){}
+        File f=new File(root,uid+".wasp");f.delete();new File(root,uid+".cover").delete();
+        saveIndex();
+    }
+    private synchronized JSONObject byUid(String uid){
+        JSONArray songs=catalogue.optJSONArray("songs");
+        for(int i=0;i<songs.length();i++){JSONObject row=songs.optJSONObject(i);if(row!=null&&uid.equals(row.optString("uid")))return row;}
+        return null;
+    }
+    WebResourceResponse intercept(String url,Map<String,String> requestHeaders){
+        Uri u=Uri.parse(url);String p=u.getPath();if(p==null||!p.startsWith(BASE))return null;
+        String[] parts=p.substring(BASE.length()).split("/");
+        if(parts.length!=2||pathId(parts[1]).isEmpty())return denied(404,"Not found");
+        String uid=parts[1];JSONObject meta=byUid(uid);
+        if(meta==null)return denied(404,"Not found");
+        try{
+            if("cover".equals(parts[0])){
+                File image=new File(root,uid+".cover");if(!image.isFile())return denied(404,"No cached artwork");
+                String imageMime="image/jpeg";
+                try(FileInputStream probe=new FileInputStream(image)){
+                    byte[] sig=new byte[12];int read=probe.read(sig);
+                    if(read>=8 && sig[0]==(byte)0x89 && sig[1]=='P' && sig[2]=='N' && sig[3]=='G')imageMime="image/png";
+                    else if(read>=12 && sig[0]=='R' && sig[1]=='I' && sig[8]=='W' && sig[9]=='E')imageMime="image/webp";
+                }
+                return res(imageMime,200,"OK",new FileInputStream(image),image.length(),null,null);
+            }
+            if(!"audio".equals(parts[0]))return denied(404,"Not found");
+            long length=meta.optLong("bytes",0);if(length<=0)return denied(404,"Unavailable");
+            long from=0,to=length-1;boolean partial=false;
+            String range="";
+            for(Map.Entry<String,String> e:requestHeaders.entrySet())if("range".equalsIgnoreCase(e.getKey()))range=e.getValue();
+            if(range!=null&&range.matches("bytes=\\d+-\\d*")){
+                String[] n=range.substring(6).split("-",-1);
+                from=Long.parseLong(n[0]);if(!n[1].isEmpty())to=Math.min(to,Long.parseLong(n[1]));
+                partial=true;
+            }
+            if(from>=length||from<0||to<from)return denied(416,"Range not satisfiable");
+            EncryptedStream stream=new EncryptedStream(new File(root,uid+".wasp"),secret(),uid,from,to);
+            Map<String,String> headers=new HashMap<>();headers.put("Accept-Ranges","bytes");
+            headers.put("Content-Length",String.valueOf(to-from+1));headers.put("Cache-Control","no-store");
+            if(partial)headers.put("Content-Range","bytes "+from+"-"+to+"/"+length);
+            return new WebResourceResponse(meta.optString("mime","audio/mpeg"),null,partial?206:200,partial?"Partial Content":"OK",headers,stream);
+        }catch(Exception e){return denied(500,"Unable to decrypt song");}
+    }
+    private static WebResourceResponse res(String mime,int code,String message,InputStream in,long size,String range,String extra){
+        Map<String,String> headers=new HashMap<>();headers.put("Cache-Control","no-store");headers.put("Content-Length",String.valueOf(size));
+        if(range!=null)headers.put("Content-Range",range);
+        return new WebResourceResponse(mime,null,code,message,headers,in);
+    }
+    private static WebResourceResponse denied(int code,String message){
+        return new WebResourceResponse("text/plain","UTF-8",code,message,new HashMap<>(),
+                new ByteArrayInputStream(message.getBytes(StandardCharsets.UTF_8)));
+    }
+    private static final class EncryptedStream extends InputStream {
+        private final RandomAccessFile file;
+        private final SecretKey key;
+        private final String uid;
+        private long position,remaining;
+        private byte[] plain=new byte[0];
+        private long blockIndex=-1;
+        EncryptedStream(File f,SecretKey key,String uid,long from,long to) throws IOException {
+            this.file=new RandomAccessFile(f,"r");this.key=key;this.uid=uid;
+            this.position=from;this.remaining=to-from+1;
+        }
+        private void readBlock(long index) throws IOException {
+            if(index==blockIndex)return;
+            file.seek(index*(BLOCK+RECORD_OVERHEAD));
+            try{
+                int size=file.readInt();if(size<1||size>BLOCK)throw new IOException("Invalid encrypted block size");
+                byte[] iv=new byte[IV_BYTES];file.readFully(iv);
+                byte[] data=new byte[size+TAG_BYTES];file.readFully(data);
+                Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");cipher.init(Cipher.DECRYPT_MODE,key,new GCMParameterSpec(128,iv));
+                cipher.updateAAD((uid+":"+index).getBytes(StandardCharsets.UTF_8));
+                plain=cipher.doFinal(data);blockIndex=index;
+            }catch(Exception e){throw new IOException("Damaged or unauthenticated offline audio",e);}
+        }
+        @Override public int read() throws IOException {byte[] b=new byte[1];return read(b,0,1)<0?-1:(b[0]&255);}
+        @Override public int read(byte[] out,int off,int len) throws IOException {
+            if(off<0||len<0||off+len>out.length)throw new IndexOutOfBoundsException();
+            if(len==0)return 0;if(remaining<=0)return -1;
+            int count=0;
+            while(len>0&&remaining>0){
+                long index=position/BLOCK;readBlock(index);
+                int at=(int)(position%BLOCK);int n=(int)Math.min(Math.min(len,plain.length-at),remaining);
+                if(n<=0)throw new IOException("Corrupt block boundary");
+                System.arraycopy(plain,at,out,off,n);off+=n;len-=n;count+=n;remaining-=n;position+=n;
+            }
+            return count;
+        }
+        @Override public void close() throws IOException {file.close();}
+    }
+}

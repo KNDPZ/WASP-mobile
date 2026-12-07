@@ -1,20 +1,16 @@
-# WASP Android updates — v0.4.6
+# WASP Android v0.4.7 — Signed Release and Offline Library
 
-The Android app uses GitHub Releases at https://github.com/KNDPZ/WASP-mobile/releases/latest and expects a published release containing the APK asset named `WASP-Mobile-Slate.apk` plus its SHA-256 checksum metadata. Keep the repository public if the app is meant to check updates without an authenticated GitHub session.
+1. Apply the ZIP to your existing `KNDPZ/WASP-mobile` main branch using `DEPLOY_POWERSHELL.md`.
+2. Check that GitHub **Build WASP debug APK** passes (Java/JS/offline tests and APK compilation).
+3. The **Publish signed WASP Slate update** workflow should build and publish `v0.4.7` automatically if the same four permanent signing secrets are configured. If it fails from an intermittent Maven 429, a re-run of failed jobs may work.
+4. Confirm the published release includes `WASP-Mobile-Slate.apk` with its SHA-256 checksum and release notes. Do not substitute a debug-signed APK.
+5. From v0.4.6, open the Android app's **Check for updates** and accept Android's installer confirmation. Use the same signing certificate so local settings and downloads remain.
+6. Test offline: download a track and a short playlist, use `Server → Use downloaded music (offline)`, enable airplane mode, confirm playback, seeking, artist bio and playlist browsing; then clear cache and ensure downloaded audio remains.
 
-## Publishing v0.4.6
-1. Apply and push the v0.4.6 source using `DEPLOY_POWERSHELL.md`.
-2. Confirm the new debug and signed-release Actions runs pass, including `tests/check_mobile_navigation.py`.
-3. If the signed release did not start automatically, run **Publish signed WASP Slate update** on the newest `main` commit, not a rerun on an older commit.
-4. Verify GitHub Releases shows a published `v0.4.6` with `WASP-Mobile-Slate.apk` and checksum. A draft release is not visible to the installed app.
-5. On the phone, use **General settings → Check for updates** and confirm installation with Android's installer.
+## Format and privacy
+
+Offline music uses AES-256-GCM authenticated `.wasp` files protected by an Android Keystore key plus SHA-256 hashes. That protects files at rest and is not DRM. The native download feature uses same-origin server endpoints only. Invalid, redirected, oversized or inaccessible audio is skipped. The app never uploads encryption keys or song files to GitHub.
 
 ## Compatibility
-- `versionName '0.4.6'` and `versionCode 11`; numerical tags remain supported by all recent WASP versions.
-- Package ID remains `online.playy.waspslate`; keep the same permanent signing key and all four existing signing secrets.
-- v0.4.6 changes only Android UI assets and native Back handling; no WASP server upgrade needed.
-- New mobile UI does not download songs via the disabled Download button in Playing; this is intentional.
-- Android's MediaSession controls and APK installer cleanup remain from v0.4.5, subject to actual OS-device behavior.
 
-## If signing fails on GitHub Actions
-Check the first failed step, not only the final exit code. HTTP 429 from Maven Central means dependency requests were rate-limited; rerun a failed job later, keeping the same code. Errors in Java compilation, tests, app signing or package validation require a code fix instead.
+Application ID: `online.playy.waspslate`; version: `0.4.7`; Android versionCode: `12`; minimum SDK 26. Release APK filename stays `WASP-Mobile-Slate.apk` for older updater compatibility.

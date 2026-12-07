@@ -4,7 +4,7 @@
 
 **Your music. Your server. Your pocket.**
 
-A lightweight Android companion for your own WASP music server, featuring an on-device interface, six-button mobile navigation, dedicated Now Playing view, multi-server management, and Android media controls.
+A lightweight Android companion for your own WASP music server, featuring an on-device interface, six-button mobile navigation, encrypted downloaded music and playlists, multiple server choices, and Android media controls.
 
 [![Latest release](https://img.shields.io/github/v/release/KNDPZ/WASP-mobile?style=flat-square&label=Latest%20APK)](https://github.com/KNDPZ/WASP-mobile/releases/latest)
 ![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)
@@ -20,7 +20,7 @@ A lightweight Android companion for your own WASP music server, featuring an on-
 
 ## What is WASP for Android?
 
-**WASP** is a standalone Android app for the WASP music ecosystem. It installs the player interface **on your device**. You provide the WASP server URL that holds your songs, playlists, account, artwork, and media streams. The app does **not** include a public music catalogue or secretly connect to a default server.
+**WASP** is a standalone Android app for the WASP music ecosystem. It installs the player interface **on your device**. You provide the WASP server URL that holds your songs, playlists, account, artwork, and media streams. The app does **not** ship a public music catalogue. You can connect your own server, or explicitly opt into the optional public WASP server after reading a disclosure.
 
 | Feature | What you get |
 |---|---|
@@ -31,25 +31,28 @@ A lightweight Android companion for your own WASP music server, featuring an on-
 | 🔐 **Separate accounts** | Sign into each server; switch or sign out independently |
 | 🎛️ **System playback controls** | Play/pause, previous/next, and progress in Android's media notification, lock screen, and Quick Settings, where supported |
 | 📝 **Lyrics and Up Next previews** | Request expandable notifications from the media controls; availability and lock-screen visibility depend on Android and your notification settings |
+| 💾 **Encrypted offline music** | Download songs and playlists to app-private authenticated AES-GCM files, then browse and play with network disabled |
 | 💾 **Local storage manager** | See app data, cache, downloaded tracks; clear each on demand |
 | ⬆️ **Signed self-updates** | Check GitHub Releases, verify APK SHA-256, and confirm installation using Android's installer |
 | 🧹 **Update cleanup** | Removes successfully installed update APKs from the app's cache |
 
-> **Offline interface ≠ offline server music.** The app's navigation and settings are installed locally, but streaming, artwork, lyrics, playlists, and user accounts need the WASP server. Tracks downloaded explicitly to the phone are managed separately.
+> **Offline playback requires downloading first.** The player and settings are bundled in the APK. Your own server is required to obtain music and metadata; once you explicitly download authorized songs or playlists, the on-device library can play them without Internet access. Downloaded songs use app-private encrypted `.wasp` files rather than plaintext MP3s.
 
 ## Install in three steps
 
 1. **[Download the signed APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk).** The historical release filename remains `WASP-Mobile-Slate.apk` so older installations can update correctly. The home-screen app name is simply **WASP**.
 2. Open the file on your Android phone and approve the Android installer prompts. You may need to allow your browser/file manager to install apps from this source.
-3. Launch WASP. Add your WASP server URL, or choose **Set up later** to explore the empty offline interface.
+3. Launch WASP. Add your WASP server URL, optionally choose **Use default server** (with a disclosure recommending your own collection), browse **Downloaded songs**, or choose **Set up later** to explore the empty interface.
 
 To update an installed compatible version, open **General settings → Check for updates**. Keep the same Android application ID and signing key for in-place updates.
 
-## New in v0.4.6
+## New in v0.4.7
 
-The old mobile bottom player bar has been replaced by a permanent **six-button navigation bar**. Tap **Playing** for a full-screen view of the active track, cover artwork, information and playback controls. Tap the artist-information icon on the artwork for server-provided biography text; expand the lyrics panel when the server has lyrics, or open **Up Next** to inspect the queue. The displayed Download icon is intentionally inactive in this first overhaul.
+**WASP colors, not a separate mobile theme.** The mobile Now Playing screen and bottom navigation now inherit the official WASP theme. Repeat shows an active **2× / 3×** count badge. Playlist details have a **Download playlist** button alongside Copy, and title/artist/source information is aligned for mobile viewing.
 
-This redesign does **not** create a second audio player. The existing WASP playback engine and native Android media controls continue playing when you switch between Home, Playing, Recently Listened, Playlists, Menu, and Settings.
+**Download for offline listening.** Songs downloaded from your authorized WASP server are encrypted using a key generated by Android Keystore. A native local library, `/#playlists/downloaded` route, and a phone-storage icon distinguish songs available without Wi-Fi or data. Artist biographies and artwork are cached where supplied by your server. Choose **Server → Use downloaded music (offline)** to switch sources.
+
+**Permission and source controls.** WASP requires an explicit user action to save content. Downloads use selected same-origin WASP audio endpoints, not external unauthenticated peers or CDN redirects. The format is designed to protect audio at rest; it is **not DRM** and cannot guarantee protection on a compromised device. Existing server music is never modified.
 
 ## Android playback and privacy
 
@@ -60,8 +63,8 @@ While music is playing, WASP publishes a native Android **MediaSession** with pr
 ## Requirements
 
 - Android **8.0 (API 26)** or newer
-- A WASP server you control or have permission to access, for online music features
-- Internet/LAN connection to that server for streaming, metadata, and lyrics
+- A WASP server you control or have permission to access, for obtaining music and metadata
+- Internet/LAN connection to that server for initial streaming/downloads; previously downloaded music can play offline
 - Optional notification permission for expandable lyrics/queue previews on Android 13+
 
 **Security:** The app does not store your WASP password. HTTP endpoints require an explicit warning/opt-in. Releases must be signed with the project's permanent signing key; Android still asks for permission before installing updates.
@@ -79,7 +82,7 @@ Installable debug APK: `app/build/outputs/apk/debug/app-debug.apk`.
 
 The official signed release is created by the GitHub Actions workflow **Publish signed WASP Slate update**. Required repository secrets: `WASP_KEYSTORE_BASE64`, `WASP_KEYSTORE_PASSWORD`, `WASP_KEY_ALIAS`, and `WASP_KEY_PASSWORD`. Never commit a keystore, Base64 secret, or signing password. Debug APKs are not eligible for signed in-place release updates.
 
-For reproducible source changes, run `bash tests/run-tests.sh`, `python tests/check_updater.py`, `python tests/check_offline_shell.py`, `python tests/check_slate_identity.py`, and `python tests/check_mobile_navigation.py` in the repository before committing.
+For reproducible source changes, run `bash tests/run-tests.sh`, `python tests/check_updater.py`, `python tests/check_offline_shell.py`, `python tests/check_slate_identity.py`, `python tests/check_mobile_navigation.py`, and `python tests/check_offline_downloads.py` in the repository before committing.
 
 ## Support development
 

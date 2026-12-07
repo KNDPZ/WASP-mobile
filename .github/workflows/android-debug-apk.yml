@@ -36,6 +36,8 @@ jobs:
         run: python3 tests/check_media_controls.py
       - name: Verify six-button mobile navigation and Now Playing
         run: python3 tests/check_mobile_navigation.py
+      - name: Verify encrypted offline library and WASP theme
+        run: python3 tests/check_offline_downloads.py
       - name: Assemble debug APK
         run: bash ./gradlew --no-daemon assembleDebug
       - name: Verify debug APK is WASP, not Android Studio reference
@@ -47,6 +49,10 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' 
+          unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.html'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.js'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.css'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/micro-sd-card.png'
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:

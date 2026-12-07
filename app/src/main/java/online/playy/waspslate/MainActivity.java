@@ -84,6 +84,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private ServerRegistry servers;
     private StaticWaspAssets assets;
+    private OfflineMusicStore offlineMusic;
     private AppUpdater appUpdater;
     // These status fields are updated by the native release checker and survive
     // closing/reopening General settings within the current app session.
@@ -92,7 +93,8 @@ public final class MainActivity extends Activity {
     private boolean updateAvailable=false;
     private volatile String activeOrigin="";
     private boolean destroyed=false;
-    private boolean usingOfflineSlate=false;
+    private volatile boolean usingOfflineSlate=false;
+    private volatile boolean usingLocalDownloads=false;
     private enum Section { HOME, GENERAL, STORAGE, SERVERS, ACCOUNTS }
     private Section section=Section.HOME;
 
@@ -103,6 +105,7 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
         assets=new StaticWaspAssets(this);
+        offlineMusic=new OfflineMusicStore(this);
         MediaPlaybackService.attach(this);
         appUpdater=new AppUpdater(this);
         appUpdater.setStatusListener((message, available) -> {
@@ -235,11 +238,34 @@ public final class MainActivity extends Activity {
         TextView desc=text("Your WASP music player lives on your phone. Add your own music server to stream songs, sync playlists and sign in.",15,MUTED,false);
         desc.setGravity(Gravity.CENTER);page.addView(desc);space(page,35);
         fullButton(page,"Add your first server",true,()->showSection(Section.SERVERS));
+        fullButton(page,"Use default server",false,()->showDefaultServerDisclaimer());
+        fullButton(page,"Use locally downloaded music",false,this::openLocalDownloads);
         fullButton(page,"Set up later",false,()->{
             getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
             openOfflineSlate();
         });
         subtitle(page,"You can explore the installed WASP interface without adding a server. No bundled music, public catalogue, or default server.");
+    }
+    private void showDefaultServerDisclaimer(){
+        new AlertDialog.Builder(this).setTitle("Use public WASP server?")
+            .setMessage("WASP works best when you connect your own server with your own music collection. The optional public server wasp.playy.online is a third-party network connection, not music stored on your phone. Use a server you trust, and only stream or download music you're authorized to access. Continue?")
+            .setPositiveButton("Use wasp.playy.online",(d,w)->{
+                try{String url=ServerAddress.normalize("https://wasp.playy.online");
+                    ServerRegistry.Entry server=null;
+                    for(ServerRegistry.Entry item:servers.all())if(item.url.equals(url)){server=item;break;}
+                    if(server==null)server=servers.add(url,"WASP public server");
+                    servers.makeMain(server);openServer(server);closeSettings();verifyServer(server);
+                }catch(Exception e){toast("Could not add default server: "+e.getMessage());}
+            }).setNegativeButton("Use my own server",(d,w)->showSection(Section.SERVERS))
+            .setNeutralButton("Cancel",null).show();
+    }
+    private void openLocalDownloads(){
+        MediaPlaybackService.stop(this);
+        usingLocalDownloads=true;usingOfflineSlate=true;
+        activeOrigin=StaticWaspAssets.OFFLINE_ORIGIN;
+        banner.setVisibility(View.GONE);
+        if(web!=null){web.stopLoading();web.loadUrl(StaticWaspAssets.OFFLINE_ORIGIN+"/offline-library.html#playlists/downloaded");}
+        section=Section.HOME;overlay.setVisibility(View.GONE);
     }
     private void renderGeneral(LinearLayout page){
         heading(page,"Server settings");
@@ -266,6 +292,7 @@ public final class MainActivity extends Activity {
         space(page,12);heading(page,"Local storage");
         subtitle(page,"See how much phone storage WASP is using for app data, cache, and downloaded tracks. You can clear each section independently without touching your WASP servers.");
         fullButton(page,"Manage",true,()->showSection(Section.STORAGE));
+        fullButton(page,"Downloaded songs",false,this::openLocalDownloads);
         space(page,12);heading(page,"App updates");
         subtitle(page,"WASP checks the official GitHub Releases feed when opened (at most once daily). New versions download inside the app with a progress bar, then Android asks to confirm installation. No need to download an APK manually.");
         fullButton(page,"Check for updates",true,()->appUpdater.check(true));
@@ -328,7 +355,10 @@ public final class MainActivity extends Activity {
         space(tracksCard,8);
         addInfoLine(tracksCard,"Used",formatBytes(stats.downloadedTracks));
         addInfoLine(tracksCard,"Share of phone",shareOfPhone(stats.downloadedTracks,stats.phoneTotal));
+        addInfoLine(tracksCard,"Encrypted WASP songs",formatBytes(offlineMusic.occupiedBytes()));
+        addInfoLine(tracksCard,"Downloaded song count",String.valueOf(offlineMusic.count()));
         addInfoLine(tracksCard,"Folder",tracksDirectory().getAbsolutePath());
+        fullButton(tracksCard,"Browse downloaded songs",true,this::openLocalDownloads);
         fullButton(tracksCard,"Clear downloaded tracks",false,this::confirmClearDownloadedTracks);
     }
 
@@ -347,8 +377,8 @@ public final class MainActivity extends Activity {
         long cacheBytes=directorySize(getCacheDir())+directorySize(getCodeCacheDir());
         long totalData=directorySize(getDataDir());
         stats.cache=cacheBytes;
-        stats.appData=Math.max(0L,totalData-cacheBytes);
-        stats.downloadedTracks=directorySize(tracksDirectory());
+        stats.appData=Math.max(0L,totalData-cacheBytes-offlineMusic.occupiedBytes());
+        stats.downloadedTracks=directorySize(tracksDirectory())+offlineMusic.occupiedBytes();
         return stats;
     }
 
@@ -462,6 +492,7 @@ public final class MainActivity extends Activity {
     private void clearDownloadedTracks(){
         worker.execute(()->{
             deleteContents(tracksDirectory());
+            offlineMusic.clear();
             ui.post(()->{
                 if(destroyed)return;
                 toast("Downloaded tracks cleared.");
@@ -480,7 +511,8 @@ public final class MainActivity extends Activity {
     private void clearAppData(){
         worker.execute(()->{
             deleteContents(getFilesDir());
-            deleteContents(getNoBackupFilesDir());
+            // Keep the encrypted user-downloaded library when resetting app data.
+            // Only the separate Clear downloaded tracks action deletes it.
             deleteContents(new File(getApplicationInfo().dataDir,"shared_prefs"));
             deleteContents(new File(getApplicationInfo().dataDir,"databases"));
             ui.post(()->{
@@ -495,6 +527,7 @@ public final class MainActivity extends Activity {
                     web.clearCache(true);
                 }
                 servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
+                offlineMusic=new OfflineMusicStore(this);
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
                 openOfflineSlate();
                 showSection(Section.STORAGE);
@@ -724,6 +757,50 @@ public final class MainActivity extends Activity {
             });
         }
     }
+    /** A bounded, same-origin bridge for downloaded music; no arbitrary file paths. */
+    private final class OfflineMusicBridge {
+        @JavascriptInterface public String list(){return offlineMusic.snapshot();}
+        @JavascriptInterface public void downloadTrack(String json){
+            if(json==null||json.length()>35000||usingOfflineSlate)return;
+            final String origin=activeOrigin;
+            worker.execute(()->{
+                try{JSONObject meta=offlineMusic.download(new JSONObject(json),origin);
+                    reportOfflineResult("download",true,"Saved encrypted track: "+meta.optString("title"),meta.optString("uid"));
+                }catch(Exception ex){reportOfflineResult("download",false,ex.getMessage(),"");}
+            });
+        }
+        @JavascriptInterface public void downloadPlaylist(String json){
+            if(json==null||json.length()>650000||usingOfflineSlate)return;
+            final String origin=activeOrigin;
+            worker.execute(()->{
+                int ok=0,failed=0;JSONArray ids=new JSONArray();String title="Downloaded playlist";
+                try{
+                    JSONObject request=new JSONObject(json);title=request.optString("name",title);
+                    JSONArray tracks=request.optJSONArray("tracks");
+                    if(tracks==null||tracks.length()>200)throw new IllegalArgumentException("Playlist is limited to 200 songs per download");
+                    for(int i=0;i<tracks.length();i++){
+                        try{JSONObject meta=offlineMusic.download(tracks.getJSONObject(i),origin);ids.put(meta.getString("uid"));ok++;}
+                        catch(Exception e){failed++;}
+                    }
+                    if(ok>0)offlineMusic.addPlaylist(title,ids);
+                    reportOfflineResult("playlist",ok>0,ok+" tracks downloaded"+(failed>0?", "+failed+" unavailable":""),"");
+                }catch(Exception ex){reportOfflineResult("playlist",false,ex.getMessage(),"");}
+            });
+        }
+        @JavascriptInterface public void removeTrack(String uid){
+            if(uid==null||!uid.matches("[a-f0-9-]{36}")||!usingLocalDownloads)return;
+            worker.execute(()->{offlineMusic.deleteTrack(uid);reportOfflineResult("remove",true,"Downloaded track removed",uid);});
+        }
+    }
+    private void reportOfflineResult(String kind,boolean good,String message,String id){
+        ui.post(()->{
+            if(destroyed||web==null)return;
+            String payload="window.waspOfflineResult&&window.waspOfflineResult("+JSONObject.quote(kind)+","+good+","+
+                JSONObject.quote(message==null?"Unknown error":message)+","+JSONObject.quote(id)+")";
+            web.evaluateJavascript(payload,null);
+            if(!good)toast(message==null?"Download failed":message);
+        });
+    }
     /** Called by the Android system MediaSession; only fixed built-in actions are accepted. */
     void mediaCommandFromSystem(String command){
         ui.post(()->{
@@ -771,16 +848,22 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.6");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.7");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");
+        web.addJavascriptInterface(new OfflineMusicBridge(),"WaspOffline");
         web.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
                 Uri requestUrl=request.getUrl();
                 String scheme=requestUrl.getScheme();
                 if("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme)){
-                    if(usingOfflineSlate)return assets.intercept(StaticWaspAssets.OFFLINE_ORIGIN,requestUrl,request.getMethod());
+                    if(usingOfflineSlate){
+                        if(usingLocalDownloads&&StaticWaspAssets.OFFLINE_ORIGIN.equals(requestUrl.getScheme()+"://"+requestUrl.getAuthority())&&
+                            requestUrl.getPath()!=null&&requestUrl.getPath().startsWith("/__wasp_local/"))
+                            return offlineMusic.intercept(requestUrl.toString(),request.getRequestHeaders());
+                        return assets.intercept(StaticWaspAssets.OFFLINE_ORIGIN,requestUrl,request.getMethod());
+                    }
                     // Only explicitly registered server origins may supply live
                     // network resources. Unregistered peer/CDN hosts are blocked;
                     // a server-side relay can expose them on an approved origin.
@@ -836,20 +919,10 @@ public final class MainActivity extends Activity {
             }
             @Override public void onPermissionRequest(PermissionRequest request){ui.post(request::deny);}
         });
-        web.setDownloadListener((url,agent,disposition,type,length)->{
-            Uri link=Uri.parse(url);if(!ServerAddress.isAllowedNavigation(activeOrigin,url)) {openExternal(link);return;}
-            try{
-                DownloadManager.Request request=new DownloadManager.Request(link);
-                request.setMimeType(type);request.addRequestHeader("User-Agent",agent);
-                String cookies=CookieManager.getInstance().getCookie(url);
-                if(cookies!=null)request.addRequestHeader("Cookie",cookies);
-                String name=URLUtil.guessFileName(url,disposition,type);
-                request.setTitle(name);request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                File target=uniqueFile(tracksDirectory(),name);
-                request.setDestinationUri(Uri.fromFile(target));
-                ((DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(request);
-            }catch(Exception e){openExternal(link);}
-        });
+        // Never save music through DownloadManager as a plaintext MP3. WASP's
+        // explicit download controls use OfflineMusicStore for encrypted files.
+        web.setDownloadListener((url,agent,disposition,type,length)->
+                toast("Use the WASP song download button to save encrypted music for offline playback."));
     }
     private void handleNativeRoute(Uri uri){
         String action=uri.getHost();
@@ -857,6 +930,7 @@ public final class MainActivity extends Activity {
         if("accounts".equals(action)){showSection(Section.ACCOUNTS);return;}
         if("servers".equals(action)){showSection(Section.SERVERS);return;}
         if("storage".equals(action)){showSection(Section.STORAGE);return;}
+        if("local".equals(action)){openLocalDownloads();return;}
         if("switch".equals(action)){
             String path=uri.getLastPathSegment();ServerRegistry.Entry next=servers.find(path);
             if(next!=null){openServer(next);closeSettings();}
@@ -864,7 +938,7 @@ public final class MainActivity extends Activity {
     }
     private void openOfflineSlate(){
         MediaPlaybackService.stop(this);
-        usingOfflineSlate=true;
+        usingLocalDownloads=false;usingOfflineSlate=true;
         activeOrigin=StaticWaspAssets.OFFLINE_ORIGIN;
         banner.setVisibility(View.GONE);
         if(web!=null){
@@ -877,7 +951,7 @@ public final class MainActivity extends Activity {
     private void openServer(ServerRegistry.Entry target){
         if(target==null)return;
         MediaPlaybackService.stop(this);
-        usingOfflineSlate=false;
+        usingLocalDownloads=false;usingOfflineSlate=false;
         servers.activate(target);activeOrigin=target.url;
         banner.setVisibility(View.GONE);
         web.stopLoading();

@@ -1,29 +1,36 @@
-# WASP v0.4.6 — Mobile Navigation & Now Playing Overhaul
+# WASP v0.4.7 — Encrypted Offline Music & Theme Consistency
 
 ## What changed
-- Replace the old, fixed **mobile song-control bar** with a six-button navigation bar: **Home**, **Playing**, **Recently Listened**, **Playlists**, **Menu**, and **Settings**.
-- Home opens `/#home` and Recently Listened opens `/#listened`.
-- Playlists opens `/#playlists`.
-- Menu opens the existing WASP sidebar rather than creating a second menu.
-- Settings opens the native Android General settings page.
-- Playing opens a dedicated, scrollable **Now Playing** view inspired by the supplied references, with artwork, song and artist names, artist information, rating stars, album/year/genre/source metadata, seek bar, transport controls, and lyrics/queue panels.
-- The cover **i** button fetches available artist biography data from the configured WASP server. No artist biography is fabricated when unavailable.
-- The artist name links to the existing WASP artist page. The heart, playlist, shuffle, repeat, seek, play/pause, previous, and next actions use the *original* WASP audio/queue controls.
-- The **download** icon is visible but intentionally disabled; downloading from the Now Playing screen is not implemented in this release.
-- Lyrics preview loads automatically when a track is opened in Playing; tapping the lyrics row expands to a full reading pane when lyrics are available. The **Up Next** button opens the existing queue's forthcoming songs.
-- Android Back first closes the Playing/lyrics/Up Next/artist information overlay before navigating away from the page.
-- Full version bump to **0.4.6** (`versionCode 11`).
+- Reverted WASP Android mobile navigation, Now Playing, buttons, lyrics and cards to the **existing WASP dark / lime-green theme** rather than introducing purple/coral accent values.
+- The full-screen Repeat button now shows a badge with the active repeat count (2× or 3×), matching the existing web player's Repeat behavior.
+- Enabled the previously inactive **Download song** button in Now Playing. Downloads are initiated by the user and are stored in app-private `.wasp` files, **not as plaintext MP3s**.
+- The Android Keystore protects an AES-256-GCM encryption key; downloaded audio is encrypted and authenticated in 256 KiB blocks. A SHA-256 checksum is recorded for integrity. This is at-rest protection, not DRM and not a promise against root-level extraction.
+- Downloaded songs retain album, artist, genre, year, source, cover art when available and the available artist biography. Tapping a downloaded artist opens a local artist page with its cached biography, without requesting the server.
+- Added a **Download playlist** control alongside **Copy to my playlists** on playlist details. It saves available same-origin tracks as a locally browseable playlist.
+- Added a **Downloaded playlists** tab and the `/#playlists/downloaded` route. This links to the offline-only catalogue.
+- Added **Downloaded songs** to Local storage management. The local library can be selected as a playback source in the Server menu and needs no Wi-Fi or mobile data to browse and play its stored audio.
+- Added the supplied micro-SD card icon to identify songs held on the phone.
+- Adjusted mobile playlist track rows so the source icon, song title and artist are grouped together beside the cover.
+- Added **Use default server** on initial setup (opt-in only), targeting `https://wasp.playy.online`, with a disclaimer recommending the user's own server and music collection.
+- Kept the existing APK update cleanup, six-button bottom navigation, Android lock-screen media controls, account management and install identity.
+- Version bumped to **0.4.7** (`versionCode 12`) with the same package ID and release APK filename for update compatibility.
 
-## Preserved
-- Existing WASP web player, remote song streams, queue, reactions, playlists, and song position; changing mobile navigation sections does not create another audio element or stop the existing playback.
-- Existing native Android MediaSession / lock-screen media playback controls from v0.4.5.
-- Permanent app package ID `online.playy.waspslate`, signing compatibility, and release asset name `WASP-Mobile-Slate.apk` for existing in-app updates.
-- Offline shell, Set up later, multiple servers, account management, Local storage manager, and post-install APK cleanup.
-- No changes to the WASP server, Cloudflare D1, Docker, or external music-hosting infrastructure.
+## Download limitations
+- Songs must be accessible through the selected, approved **same-origin WASP server**. Cross-origin peers/CDN redirects and restricted media are intentionally not fetched directly to the native store.
+- Downloaded playlist batches retain playable successfully downloaded songs; some entries may be skipped if unavailable. The app reports download/skip counts.
+- Previously created plaintext files in the old download folder are **not automatically migrated**. Future downloads through the WASP action use the encrypted format. Users can clear legacy files using Local storage.
+- Artist biographies are saved only when the server supplies them at download time; offline playback will not fabricate missing biographies.
+- Offline songs are preserved when temporary cache is cleared, and have their own explicit deletion option.
+- Only download material you are authorized to keep. Android-specific playback and seeking of encrypted files, media notification behavior, and signed upgrade require testing on a physical Android device.
 
-## Validation and compatibility
-- Passed 30 standalone Java tests, offline-shell checks, updater checks, WASP identity checks, media-service checks, mobile navigation checks, and JavaScript syntax checks.
-- An intercepted offline/browser preview confirmed six visible tabs, a Playing screen, navigation to `/#listened`, and no page JavaScript errors in the isolated preview. Real song streaming, native Android Back, device notification behavior, and signed APK installation still need testing on a phone.
-- Android 8.0+; keep the current permanent signing key. This is an app/UI update only.
+## Compatibility / upgrade
+- Package ID remains `online.playy.waspslate` and release asset remains `WASP-Mobile-Slate.apk`.
+- Same permanent signing keystore is required to update in place from v0.4.6. User data should be retained during compatible upgrades.
+- Android 8.0+ (API 26+), Java 17 build, GitHub Actions signing secrets unchanged.
+- No server or database changes. No login is required to browse previously downloaded, authorized local music.
 
-**GitHub Release title:** `WASP v0.4.6 — Mobile Navigation & Now Playing Overhaul`
+## Checks
+- Static source checks, existing Java tests, offline-shell checks, updater tests, WASP APK-identity checks, media-service contract checks, mobile navigation tests and new encrypted-download/offline UI contract checks are included.
+- An actual Android Gradle build, secure file playback, and physical offline/screen-off tests **have not** been run in this environment and must be checked by GitHub Actions and on-device.
+
+**GitHub Release title:** `WASP v0.4.7 — Encrypted Offline Music & WASP Theme`

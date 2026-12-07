@@ -771,7 +771,7 @@ const SUBMAPS = {
   stars: { items: { songs: "Songs", albums: "Albums", artists: "Artists", playlists: "Playlists" }, def: "songs" },
   likes: { items: { songs: "Songs", artists: "Artists", playlists: "Playlists" }, def: "songs" },
   dislikes: { items: { songs: "Songs", artists: "Artists", playlists: "Playlists" }, def: "songs" },
-  playlists: { items: { server: "Server playlists", peer: "Peer playlists", users: "Users playlists" }, def: "server" },
+  playlists: { items: { server: "Server playlists", peer: "Peer playlists", users: "Users playlists", downloaded: "Downloaded playlists" }, def: "server" },
   request: { items: { queue: "Active queue", previous: "Previous requests", new: "Make a request" }, def: "queue" },
 };
 const LIMIT = { top: 100, hearts: 50, stars: 50, likes: 20, dislikes: 20 };
@@ -835,6 +835,14 @@ const byTrack = (x, y) => (x.track_no || 999) - (y.track_no || 999) || x.title.l
 
 // v17.0.2: exact location indicators, including hidden duplicate sources.
 // A primary peer remains remote storage even if its copy is preferred for playback.
+const deviceDownloadedKeys=()=>{
+  try{
+    const records=JSON.parse(window.WaspOffline?.list()||'{}').songs||[];
+    return new Set(records.filter(item=>item.sourceOrigin===location.origin).map(item=>String(item.id)));
+  }catch{return new Set();}
+};
+let downloadedKeys=deviceDownloadedKeys();
+const deviceIcon='<img src="/micro-sd-card.png" class="source-device-icon" width="16" height="16" alt="Stored on this phone" title="Available offline">';
 const sourceGlyphs={
   server:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><circle cx="7" cy="6.5" r=".8" fill="currentColor"/><circle cx="7" cy="17.5" r=".8" fill="currentColor"/></svg>',
   cloud:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 17H7a4.5 4.5 0 0 1-.7-8.95 6.2 6.2 0 0 1 11.7 1.1A4 4 0 0 1 20 17Z"/></svg>'
@@ -842,12 +850,13 @@ const sourceGlyphs={
 function sourcesForTrack(t){
   const alternatives=Array.isArray(t?.alternates)?t.alternates:[];
   const origins=[t?.origin||'',...alternatives.map(a=>a.origin||'')];
-  return {local:origins.includes(''),peer:origins.some(Boolean)};
+  return {local:origins.includes(''),peer:origins.some(Boolean),device:downloadedKeys.has(String(t?.id))};
 }
 function sourceIcons(source){
   const parts=[];
   if(source.local)parts.push(`<span class="source-location local" title="Stored on this WASP server" aria-label="Local server">${sourceGlyphs.server}</span>`);
   if(source.peer)parts.push(`<span class="source-location peer" title="Available from another WASP peer" aria-label="Peer server">${sourceGlyphs.cloud}</span>`);
+  if(source.device)parts.push(`<span class="source-location device" title="Stored on this phone" aria-label="Downloaded to phone">${deviceIcon}</span>`);
   return parts.length?`<span class="source-icons" role="group" aria-label="${source.local&&source.peer?'Local and peer sources':source.local?'Local source':'Peer source'}">${parts.join('')}</span>`:'';
 }
 function artistSources(name){
@@ -1102,7 +1111,7 @@ function renderPage() {
         if(direct&&!direct.peer_offline)byId[id]={...direct,id};else byId[id]=cached;
       }
       view={ids:ids.filter(id=>byId[id]),label:p.name,pl:p};
-      el.innerHTML=`<a class="back" href="#user/${p.is_public?'public':'private'}">← My playlists</a><div class="owned-playlist-header"><div class="playlist-detail-hero"><div class="playlist-detail-cover">${ownedPlaylistCover(p)}</div><h1>${esc(p.name)}</h1><p class="muted">${p.is_public?'Public playlist':'Private playlist'}</p><div class="playlist-detail-actions">${playlistReactControls(p)}</div></div><button type="button" class="playlist-cog" id="playlistCog" aria-label="Edit playlist settings" title="Edit playlist">⚙</button><button type="button" class="btn ghost playlist-duplicate-trigger" id="playlistDuplicateScan">Find duplicates</button></div><div id="playlistDuplicatePanel" class="playlist-duplicate-panel" hidden></div><p role="alert" class="msg err" id="playlistDraftError"></p><div id="spotifyImportStatus"></div><div class="playlist-draft-toolbar" id="playlistDraftToolbar" hidden><button class="btn ghost" type="button" id="playlistUndo" title="Undo the last five removals">↶ Undo</button><button class="btn" type="button" id="playlistCommit">Save changes</button><span class="muted" id="playlistDraftCount"></span></div><div class="playlist-track-list" id="ownedTrackList"></div>`;
+      el.innerHTML=`<a class="back" href="#user/${p.is_public?'public':'private'}">← My playlists</a><div class="owned-playlist-header"><div class="playlist-detail-hero"><div class="playlist-detail-cover">${ownedPlaylistCover(p)}</div><h1>${esc(p.name)}</h1><p class="muted">${p.is_public?'Public playlist':'Private playlist'}</p><div class="playlist-detail-actions">${playlistReactControls(p)}<button type="button" class="btn ghost playlist-download" data-download-playlist="${esc(p.id)}" title="Save encrypted songs locally">↓ Download playlist</button></div></div><button type="button" class="playlist-cog" id="playlistCog" aria-label="Edit playlist settings" title="Edit playlist">⚙</button><button type="button" class="btn ghost playlist-duplicate-trigger" id="playlistDuplicateScan">Find duplicates</button></div><div id="playlistDuplicatePanel" class="playlist-duplicate-panel" hidden></div><p role="alert" class="msg err" id="playlistDraftError"></p><div id="spotifyImportStatus"></div><div class="playlist-draft-toolbar" id="playlistDraftToolbar" hidden><button class="btn ghost" type="button" id="playlistUndo" title="Undo the last five removals">↶ Undo</button><button class="btn" type="button" id="playlistCommit">Save changes</button><span class="muted" id="playlistDraftCount"></span></div><div class="playlist-track-list" id="ownedTrackList"></div>`;
       el.querySelector('#playlistCog').onclick=()=>openEditPlaylist(p);
       void paintSpotifyImportStatus(p.id);
       initOwnedTrackEditor(el,p,ids);
@@ -1132,6 +1141,9 @@ function renderPage() {
     (sub === 'artists' && Object.keys(entity.artist).length) ||
     (sub === 'playlists' && (ratedPlaylistCache.length || playlists.length || peerPlaylists.length || userPublicPlaylists.length))
   );
+  if(tab==='playlists'&&sub==='downloaded'){
+    noView();renderDownloadedPlaylists(el);return;
+  }
   if (!tracks.length && !hasChartData) {
     el.innerHTML = loadError ? errorBox("The music library couldn't be loaded.", loadError) : empty("No music yet. Check back soon."); noView(); return;
   }
@@ -2605,7 +2617,7 @@ function playlistReactControls(p) {
 function playlistHero(p,ids,subtitle){
  // Use the same source-aware cover and failure fallback as playlist cards.
  const cover=mosaic(p);
- return `<div class="playlist-detail-hero"><div class="playlist-detail-cover">${cover}</div><h1>${esc(p.name)}</h1><p class="muted">${esc(subtitle)}</p><div class="playlist-detail-actions">${playlistReactControls(p)}<button class="btn playlist-copy" data-copy-playlist="${esc(p.id)}" title="Copy playlist to your account" aria-label="Copy playlist">＋ Copy to my playlists</button></div></div>`;
+ return `<div class="playlist-detail-hero"><div class="playlist-detail-cover">${cover}</div><h1>${esc(p.name)}</h1><p class="muted">${esc(subtitle)}</p><div class="playlist-detail-actions">${playlistReactControls(p)}<button class="btn playlist-copy" data-copy-playlist="${esc(p.id)}" title="Copy playlist to your account" aria-label="Copy playlist">＋ Copy to my playlists</button><button class="btn ghost playlist-download" data-download-playlist="${esc(p.id)}" title="Save encrypted songs locally" aria-label="Download playlist to this phone">↓ Download playlist</button></div></div>`;
 }
 function playlistPage(el, id) {
   const remote=peerPlaylists.find(p=>p.id===id) || playlists.find(p=>p.id===id && p.origin) || ratedPlaylistCache.find(p=>p.id===id && p.origin);
@@ -4171,6 +4183,13 @@ async function openPlaylistCopy(p){
 }
 
 document.addEventListener("click",async e=>{
+  const download=e.target.closest('[data-download-playlist]');
+  if(download){
+    e.preventDefault();
+    const p=[...playlists,...peerPlaylists,...userPublicPlaylists,...ownedPlaylistIndex.values()].find(item=>String(item.id)===download.dataset.downloadPlaylist);
+    if(p)await window.waspMobileDownloadPlaylist?.(p);
+    return;
+  }
   const copy=e.target.closest('[data-copy-playlist]');if(copy){
     if(currentAccount?.role!=='user'){popup('Sign in required','Sign in with a user account to save playlists.');return;}
     const p=[...playlists,...peerPlaylists,...userPublicPlaylists].find(x=>x.id===copy.dataset.copyPlaylist);
@@ -4214,9 +4233,75 @@ setInterval(()=>{if(document.visibilityState==='visible')void pollServerAnnounce
 // Account approval state is independent of the server-wide announcement feed.
 setInterval(()=>{if(document.visibilityState==='visible'&&currentAccount?.role==='user')void refreshAccount();},30000);
 
+// WASP Android v0.4.7: opt-in, origin-constrained encrypted local downloads.
+// No audio file bytes or encryption keys pass through JavaScript. The native
+// client fetches the chosen stream and stores encrypted authenticated blocks.
+async function downloadedMetadata(t,fetchBio=false){
+  const artist=primaryArtist(t);let info=null;
+  if(fetchBio&&artist){try{info=await window.waspMobileArtistBio?.(artist);}catch{}}
+  let url='';let coverUrl='';
+  try{url=new URL(routeUrl(t),location.href).href;}catch{}
+  try{coverUrl=new URL(albumArt(t),location.href).href;}catch{}
+  if(!url||new URL(url).origin!==location.origin)
+    throw Error('This track is routed through a different origin. Use a same-origin WASP relay/server to download it safely.');
+  return {id:String(t.id),title:t.title||'',artist:artistLine(t),album:albumName(t),
+    genre:trackGenres(t).join(', '),year:String(trackYear(t)||''),duration:Number(t.duration)||0,
+    source:t.origin?'WASP peer':'WASP server',url,coverUrl,
+    bio:String(info?.text||'').slice(0,12000),bioSource:String(info?.source||'').slice(0,200)};
+}
+window.waspMobileDownloadTrack=async t=>{
+  if(!window.WaspOffline){popup('Android app only','Downloads are available in WASP Android.');return;}
+  if(!t||t.delisted){popup('Unavailable','This track cannot be downloaded.');return;}
+  try{
+    const meta=await downloadedMetadata(t,true);
+    window.WaspOffline.downloadTrack(JSON.stringify(meta));
+    popup('Encrypted download started','The selected track is being downloaded securely to your phone. You can continue listening.');
+  }catch(e){popup('Unable to download',e.message||'Try another track.');}
+};
+window.waspMobileDownloadPlaylist=async p=>{
+  if(!window.WaspOffline){popup('Android app only','Offline playlist downloads require the WASP Android app.');return;}
+  const list=arr(p.tracks).map(ref=>{
+    const raw=typeof ref==='object'?String(ref.ref||ref.track_id||ref.id||''):String(ref);
+    const normal=p.origin&&!raw.startsWith(p.origin+'|')?(p.origin+'|'+raw):raw;
+    return byId[raw]||byId[normal];
+  }).filter(t=>t&&!t.delisted);
+  if(!list.length){popup('Unavailable','This playlist has no playable tracks on your registered server.');return;}
+  if(list.length>200){popup('Playlist too large','Download up to 200 tracks in one batch.');return;}
+  const selected=[];let failed=0;const biography=new Map();
+  for(const t of list){
+    try{
+      const artist=primaryArtist(t);
+      if(!biography.has(artist)){
+        let bio=null;try{bio=await window.waspMobileArtistBio?.(artist);}catch{}
+        biography.set(artist,bio);
+      }
+      const m=await downloadedMetadata(t,false),bio=biography.get(artist);
+      m.bio=String(bio?.text||'').slice(0,2000);m.bioSource=String(bio?.source||'').slice(0,200);
+      selected.push(m);
+    }catch{failed++;}
+  }
+  if(!selected.length){popup('Unable to download','No tracks have a permitted same-origin playback URL.');return;}
+  window.WaspOffline.downloadPlaylist(JSON.stringify({name:p.name||'Downloaded playlist',tracks:selected}));
+  popup('Download started',`${selected.length} songs queued for encrypted offline storage.${failed?' '+failed+' unavailable tracks skipped.':''}`);
+};
+function renderDownloadedPlaylists(el){
+  let library={playlists:[],songs:[]};try{library=JSON.parse(window.WaspOffline?.list()||'{}');}catch{}
+  const items=Array.isArray(library.playlists)?library.playlists:[];
+  el.innerHTML='<h1>Downloaded playlists</h1><p class="muted">Music stored securely on this phone. Open your local library to play without connecting to a server.</p>'+
+    (items.length?'<div class="grid s">'+items.map(p=>`<a class="tile" href="waspslate://local"><img class="offline-mini-icon" src="/micro-sd-card.png" alt="Local storage"><b>${esc(p.name||'Downloaded playlist')}</b><small>${arr(p.songs).length} downloaded songs</small></a>`).join('')+'</div>':
+    '<div class="empty">No downloaded playlists yet. Open a playlist and choose Download playlist.</div>')+
+    '<p><a class="btn" href="waspslate://local">Open downloaded music</a></p>';
+}
+window.waspOfflineResult=(kind,success,message)=>{
+  downloadedKeys=deviceDownloadedKeys();
+  popup(success?'Offline library updated':'Download unavailable',message);
+  if(parse().a==='playlists'&&parse().arg==='downloaded')renderDownloadedPlaylists($('#list'));
+};
+
 // WASP Android v0.4.6: read-only state for the native-app Now Playing screen.
 // The original HTMLAudioElement, WASP queue, reactions, lyrics and playback
 // handlers remain the one authoritative source; no second player is created.
+window.waspMobileCurrentTrack=()=>cur();
 window.waspMobileCurrentState = () => {
   const t=cur();
   if(!t)return null;

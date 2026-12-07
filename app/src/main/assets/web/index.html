@@ -6,7 +6,7 @@
 <title>WASP</title>
 <link rel="icon" id="favicon" href="/wasp-icon.png">
 <link rel="stylesheet" href="/style.css?v=18.8.0c">
-<link rel="stylesheet" href="/slate.css?v=0.4.6">
+<link rel="stylesheet" href="/slate.css?v=0.4.7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -91,7 +91,7 @@
   <div id="lybody" class="lybody"></div>
 </aside>
 
-<!-- v0.4.6: Android WASP navigation. The original player/audio nodes remain mounted. -->
+<!-- v0.4.7: Android WASP navigation. The original player/audio nodes remain mounted. -->
 <nav id="waspMobileTabs" class="wasp-mobile-tabs" aria-label="WASP mobile navigation">
   <button type="button" class="wasp-tab" data-wasp-tab="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Home</span></button>
   <button type="button" class="wasp-tab" data-wasp-tab="playing" aria-label="Now playing"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M21 12h-2"/></svg><span>Playing</span></button>
@@ -120,7 +120,7 @@
   <div class="wasp-playing-chips" id="waspPlayingMetadata" aria-label="Track information"><span>Music from your WASP server</span></div>
   <div class="wasp-playing-actions" aria-label="Track actions">
     <button id="waspPlayingHeart" type="button" aria-label="Heart this song" title="Heart"><svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg></button>
-    <button id="waspPlayingDownload" type="button" aria-label="Download track (not available yet)" disabled title="Download will be available in a future version"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 15v5h14v-5"/></svg></button>
+    <button id="waspPlayingDownload" type="button" aria-label="Download track to this phone" title="Save encrypted song for offline playback"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 15v5h14v-5"/></svg></button>
     <button id="waspPlayingAddPlaylist" type="button" aria-label="Add track to playlist" title="Add to playlist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg></button>
     <button id="waspPlayingUpNext" type="button" aria-label="Up next" aria-expanded="false" aria-controls="waspPlayingQueue"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h9M17 15v7m-4-4h8"/></svg></button>
   </div>
@@ -130,7 +130,7 @@
     <button id="waspPlayingPrev" type="button" aria-label="Previous track"><svg viewBox="0 0 24 24" class="fill"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
     <button id="waspPlayingPlayPause" type="button" class="wasp-playing-primary" aria-label="Play"><svg id="waspPlayingPPIcon" viewBox="0 0 24 24" class="fill"><path d="M7 4v16l13-8z"/></svg></button>
     <button id="waspPlayingNext" type="button" aria-label="Next track"><svg viewBox="0 0 24 24" class="fill"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-    <button id="waspPlayingRepeat" type="button" aria-label="Repeat"><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
+    <button id="waspPlayingRepeat" type="button" aria-label="Repeat"><span id="waspRepeatBadge" class="wasp-repeat-badge" hidden></span><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
   </div>
   <section id="waspPlayingLyrics" class="wasp-playing-lyrics" aria-label="Lyrics">
     <button id="waspPlayingLyricsToggle" type="button" aria-expanded="false" aria-controls="waspPlayingLyricsBody"><span aria-hidden="true">♫</span><span id="waspPlayingLyricsPreview">Lyrics will appear here when available</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -220,8 +220,8 @@
   </div>
 </dialog>
 <dialog id="playlistDialog" class="playlist-dialog" aria-label="Add to playlist"><div class="playlist-dialog-content"><h2>Add to playlist</h2><label for="playlistOptions">Existing playlist</label><select id="playlistOptions"></select><div class="playlist-dialog-divider">Or create a new playlist</div><label for="newPlaylistName">New playlist name</label><input id="newPlaylistName" maxlength="80" placeholder="New playlist"><label class="playlist-check"><input type="checkbox" id="newPlaylistPublic"> Public playlist</label><p class="msg err" id="playlistMessage" role="status"></p><div class="playlist-dialog-actions"><button class="btn ghost" id="playlistCancel" type="button">Cancel</button><button class="btn" id="playlistSave" type="button">Add</button></div></div></dialog>
-<script src="/slate.js?v=0.4.6" defer></script>
-<script src="/slate-mobile.js?v=0.4.6" defer></script>
-<script src="/app.js?v=18.8.0c-slate0.4.6" type="module"></script>
+<script src="/slate.js?v=0.4.7" defer></script>
+<script src="/slate-mobile.js?v=0.4.7" defer></script>
+<script src="/app.js?v=18.8.0c-slate0.4.7" type="module"></script>
 </body>
 </html>

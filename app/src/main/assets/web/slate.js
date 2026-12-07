@@ -65,6 +65,9 @@
       entry.addEventListener('click',()=>{close();if(s.id!==payload.active)nativeAction('switch/'+encodeURIComponent(s.id));});
       drop.appendChild(entry);
     }
+    const local=document.createElement('button');local.type='button';local.className='slate-server-action';
+    local.innerHTML='<img src="/micro-sd-card.png" width="18" height="18" alt="" style="vertical-align:middle;margin-right:8px">Use downloaded music (offline)';
+    local.addEventListener('click',()=>{close();nativeAction('local');});drop.appendChild(local);
     const settings=document.createElement('button');settings.type='button';settings.className='slate-server-action';settings.textContent='Manage servers & accounts';settings.addEventListener('click',()=>{close();nativeAction('settings');});drop.appendChild(settings);
     btn.firstChild.textContent='Server ';
   };

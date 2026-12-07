@@ -32,7 +32,7 @@ public final class ServerProbe {
                 connection.setInstanceFollowRedirects(false);
                 connection.setConnectTimeout(8000);
                 connection.setReadTimeout(8000);
-                connection.setRequestProperty("User-Agent", "WASP/0.4.6");
+                connection.setRequestProperty("User-Agent", "WASP/0.4.7");
                 connection.setRequestProperty("Accept", "text/html,application/xhtml+xml");
                 connection.setRequestProperty("Accept-Encoding", "identity");
                 int status = connection.getResponseCode();
