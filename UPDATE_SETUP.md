@@ -44,18 +44,18 @@ In GitHub: **WASP-mobile → Settings → Secrets and variables → Actions → 
 
 The workflow reconstructs the keystore **temporarily on the GitHub runner**, signs the release, and does not publish the keystore.
 
-## 2. Publish first in-app-update-capable release (v0.3.0)
+## 2. Publish first in-app-update-capable release (v0.4.0)
 
 1. Upload this project's **extracted contents** to the `main` branch of `KNDPZ/WASP-mobile`. Confirm `.github/workflows/publish-signed-release.yml` is present.
-2. Visit **Actions → Publish signed WASP Slate update → Run workflow**. Input `v0.3.0`.
-3. The workflow validates that the tag matches `app/build.gradle`, runs project tests, compiles a **signed release APK** with the GitHub secrets, and publishes GitHub Release `v0.3.0` with asset `WASP-Mobile-Slate.apk`.
+2. On a push to `main`, the new workflow **automatically checks and publishes** `v0.4.0` if all signing secrets are configured. You can also visit **Actions → Publish signed WASP Slate update → Run workflow** and optionally enter `v0.4.0`.
+3. The workflow validates that the tag matches `app/build.gradle`, runs project tests, compiles a **signed release APK** with the GitHub secrets, and publishes GitHub Release `v0.4.0` with asset `WASP-Mobile-Slate.apk`.
 4. Install that **signed release APK** once on your phone. Use the GitHub Release's APK, not the debug artifact from the usual build job.
-5. To test later in-app updating, build and publish `v0.4.0` with `versionCode 4`, `versionName '0.4.0'` and **the same signing secrets**. On the existing v0.3.0 installation, open **Mobile settings → General → Check for updates**.
+5. To test **the next update**, publish `v0.5.0` or newer with a higher `versionCode`, using the **same signing secrets**. On the existing v0.4.0 installation, open **General settings → Check for updates**. A v0.4.0 install cannot update to v0.4.0 again.
 6. After users press **Update now** and accept the Android installer, their existing app is upgraded; configured servers and their app data should remain, because package/signature match. Validate on a real device before wider rollout.
 
 ### Existing v0.2.0 debug APK users — one-time transition
 
-APK updates require matching signing certificates. A v0.2.0 debug APK compiled on a different GitHub runner almost certainly uses a **different debug signing key** from the new durable release key. Android will refuse in-place updating between them. You may have to remove the old debug build and install v0.3.0 signed release **once**, which clears that old app's local settings/session unless separately preserved. Starting with the stable release, later updates should no longer need manual downloading.
+APK updates require matching signing certificates. A v0.2.0 debug APK compiled on a different GitHub runner almost certainly uses a **different debug signing key** from the new durable release key. Android will refuse in-place updating between them. You may have to remove the old debug build and install v0.4.0 signed release **once**, which clears that old app's local settings/session unless separately preserved. Starting with the stable release, later updates should no longer need manual downloading.
 
 For comparison testing, keep the original `WASP-Android` app untouched; its application ID differs from `online.playy.waspslate`.
 
@@ -74,4 +74,11 @@ For comparison testing, keep the original `WASP-Android` app untouched; its appl
 
 ## Not verified here
 
-The updater's source-level tests run without Android SDK. Its real APK compilation, FileProvider/installer handoff, signing continuity, and signed v0.3.0→v0.4.0 upgrade **require GitHub CI and a real Android device**. No GitHub Release has been published by this package and no automatic installation has occurred here.
+The updater's source-level tests run without Android SDK. Its real APK compilation, FileProvider/installer handoff, signing continuity, and signed v0.4.0→v0.5.0 upgrade **require GitHub CI and a real Android device**. No GitHub Release has been published by this package and no automatic installation has occurred here.
+
+
+## Automatic release on version bump (new in v0.4.0)
+
+With all four GitHub signing secrets configured, push an incremented `versionCode` and `versionName` (e.g., 0.4.0) to `main`. The `Publish signed WASP Slate update` workflow now also triggers on app source/Gradle/release-notes changes. It skips if the release tag for that app version is already published; a separate **new version number is mandatory** for every installable update. Do not reissue new APK contents under an old tag. Publishing is skipped if signing secrets are missing; the independent debug build still runs.
+
+The app still checks GitHub **Releases**, not Git commits, and cannot silently bypass Android's installation confirmation.

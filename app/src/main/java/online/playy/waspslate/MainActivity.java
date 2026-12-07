@@ -82,6 +82,7 @@ public final class MainActivity extends Activity {
     private AppUpdater appUpdater;
     private volatile String activeOrigin="";
     private boolean destroyed=false;
+    private boolean usingOfflineSlate=false;
     private enum Section { HOME, GENERAL, SERVERS, ACCOUNTS }
     private Section section=Section.HOME;
 
@@ -112,7 +113,10 @@ public final class MainActivity extends Activity {
         overlay.setVisibility(View.GONE);root.addView(overlay,new FrameLayout.LayoutParams(-1,-1));
         // Cold starts prefer Main, even if a different server was used temporarily.
         ServerRegistry.Entry start=servers.main();
-        if(start==null){showSection(Section.HOME);}else{servers.activate(start);openServer(start);}
+        if(start==null){
+            if(getSharedPreferences(PREFS,MODE_PRIVATE).getBoolean("setup_deferred",false))openOfflineSlate();
+            else showSection(Section.HOME);
+        }else{servers.activate(start);openServer(start);}
         ui.postDelayed(() -> { if(!destroyed) appUpdater.check(false); }, 2200);
     }
 
@@ -164,7 +168,7 @@ public final class MainActivity extends Activity {
         if(newSection==Section.ACCOUNTS)refreshAccounts();
     }
     private void closeSettings(){
-        if(servers.isEmpty()){showSection(Section.HOME);return;}
+        if(servers.isEmpty()&&!usingOfflineSlate){showSection(Section.HOME);return;}
         section=Section.HOME;overlay.setVisibility(View.GONE);
     }
     private void renderSection(){
@@ -175,19 +179,20 @@ public final class MainActivity extends Activity {
         LinearLayout page=column();page.setPadding(dp(22),dp(27),dp(22),dp(22));
         scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
         if(section==Section.HOME){renderWelcome(page);return;}
-        TextView h=text("Mobile settings",30,WHITE,true);page.addView(h);space(page,20);
-        LinearLayout tabs=row();tabs.setPadding(0,0,0,dp(8));page.addView(tabs);
-        tab(tabs,"General",Section.GENERAL);tab(tabs,"Servers",Section.SERVERS);tab(tabs,"Accounts",Section.ACCOUNTS);
-        space(page,20);
-        if(section==Section.GENERAL)renderGeneral(page);
-        else if(section==Section.SERVERS)renderServers(page);
-        else renderAccounts(page);
-        space(page,14);fullButton(page,"Back to WASP",false,this::closeSettings);
-    }
-    private void tab(LinearLayout parent,String label,Section target){
-        Button b=button(label,section==target);b.setTextSize(12);b.setMinHeight(dp(39));
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(42),1);lp.rightMargin=dp(6);
-        parent.addView(b,lp);b.setOnClickListener(v->showSection(target));
+        // Detail pages are standalone. The former General / Servers / Accounts
+        // tab strip is deliberately hidden for future Slate navigation work.
+        if(section==Section.GENERAL){
+            TextView title=text("General settings",30,WHITE,true);page.addView(title);space(page,25);
+            renderGeneral(page);
+        }else if(section==Section.SERVERS){
+            renderServers(page);
+        }else{
+            renderAccounts(page);
+        }
+        space(page,14);
+        if(section==Section.SERVERS||section==Section.ACCOUNTS)
+            fullButton(page,"Back to general settings",false,()->showSection(Section.GENERAL));
+        fullButton(page,"Back to WASP",false,this::closeSettings);
     }
     private void renderWelcome(LinearLayout page){
         space(page,25);
@@ -198,12 +203,16 @@ public final class MainActivity extends Activity {
         TextView desc=text("Your WASP music player lives on your phone. Add your own music server to stream songs, sync playlists and sign in.",15,MUTED,false);
         desc.setGravity(Gravity.CENTER);page.addView(desc);space(page,35);
         fullButton(page,"Add your first server",true,()->showSection(Section.SERVERS));
-        subtitle(page,"No bundled music, public catalogue, or default server. This screen and server settings work without an internet connection.");
+        fullButton(page,"Set up later",false,()->{
+            getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
+            openOfflineSlate();
+        });
+        subtitle(page,"You can explore the installed WASP interface without adding a server. No bundled music, public catalogue, or default server.");
     }
     private void renderGeneral(LinearLayout page){
         heading(page,"Server settings");
         ServerRegistry.Entry active=servers.active();
-        subtitle(page,"Current server: "+(active==null?"None":active.url)+"\nApp version 0.3.0 · Bundled WASP v18.8.0c");
+        subtitle(page,"Current server: "+(active==null?"None":active.url)+"\nApp version 0.4.0 · Bundled WASP v18.8.0c");
         fullButton(page,"Server settings",true,()->showSection(Section.SERVERS));
         fullButton(page,"Account management",true,()->showSection(Section.ACCOUNTS));
         fullButton(page,"Reload WASP",true,()->{closeSettings();if(web!=null)web.reload();checkConnection();});
@@ -303,7 +312,7 @@ public final class MainActivity extends Activity {
             .setPositiveButton("Remove",(d,w)->{
                 ServerSessionClient.forgetLocalSession(s.url);boolean wasActive=s.id.equals(servers.activeId);
                 servers.remove(s);
-                if(wasActive){ServerRegistry.Entry next=servers.main();if(next!=null)openServer(next);else{activeOrigin="";if(web!=null)web.loadUrl("about:blank");}}
+                if(wasActive){ServerRegistry.Entry next=servers.main();if(next!=null)openServer(next);else openOfflineSlate();}
                 renderSection();updateWebMenu();
             }).setNegativeButton("Cancel",null).show();
     }
@@ -417,6 +426,9 @@ public final class MainActivity extends Activity {
         base.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         WebSettings settings=web.getSettings();
         settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);
+        // The actual website files come from packaged APK assets. Dynamic responses
+        // may use WebView's standard per-origin HTTP cache when allowed by WASP.
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
         settings.setDatabaseEnabled(true);settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setAllowFileAccess(false);settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);settings.setAllowContentAccess(true);
@@ -425,12 +437,27 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.3.0");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.4.0");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
-                return assets.intercept(activeOrigin,request.getUrl(),request.getMethod());
+                Uri requestUrl=request.getUrl();
+                String scheme=requestUrl.getScheme();
+                if("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme)){
+                    if(usingOfflineSlate)return assets.intercept(StaticWaspAssets.OFFLINE_ORIGIN,requestUrl,request.getMethod());
+                    // Only explicitly registered server origins may supply live
+                    // network resources. Unregistered peer/CDN hosts are blocked;
+                    // a server-side relay can expose them on an approved origin.
+                    boolean registered=false;
+                    for(ServerRegistry.Entry saved:servers.all()){
+                        if(ServerAddress.isAllowedNavigation(saved.url,requestUrl.toString())){
+                            registered=true;break;
+                        }
+                    }
+                    if(!registered)return StaticWaspAssets.blockUnregistered();
+                }
+                return assets.intercept(activeOrigin,requestUrl,request.getMethod());
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){
                 if(!request.isForMainFrame())return false;
@@ -459,7 +486,8 @@ public final class MainActivity extends Activity {
             @Override public boolean onRenderProcessGone(WebView v,RenderProcessGoneDetail d){
                 base.removeView(web);web.destroy();web=null;
                 createWebView();ServerRegistry.Entry current=servers.active();
-                if(current!=null)openServer(current);else showSection(Section.HOME);
+                if(current!=null)openServer(current);
+                else if(usingOfflineSlate)openOfflineSlate();else showSection(Section.HOME);
                 return true;
             }
         });
@@ -497,8 +525,20 @@ public final class MainActivity extends Activity {
             if(next!=null){openServer(next);closeSettings();}
         }
     }
+    private void openOfflineSlate(){
+        usingOfflineSlate=true;
+        activeOrigin=StaticWaspAssets.OFFLINE_ORIGIN;
+        banner.setVisibility(View.GONE);
+        if(web!=null){
+            web.stopLoading();
+            web.loadUrl(StaticWaspAssets.OFFLINE_ORIGIN+"/#home");
+        }
+        section=Section.HOME;
+        overlay.setVisibility(View.GONE);
+    }
     private void openServer(ServerRegistry.Entry target){
         if(target==null)return;
+        usingOfflineSlate=false;
         servers.activate(target);activeOrigin=target.url;
         banner.setVisibility(View.GONE);
         web.stopLoading();
@@ -507,7 +547,8 @@ public final class MainActivity extends Activity {
         updateWebMenu();checkConnection();
     }
     private void checkConnection(){
-        final String origin=activeOrigin;if(origin.isEmpty())return;
+        final String origin=activeOrigin;
+        if(origin.isEmpty()||usingOfflineSlate)return;
         worker.execute(()->{
             ServerProbe.Result probe=ServerProbe.check(origin);
             ui.post(()->{
@@ -542,7 +583,8 @@ public final class MainActivity extends Activity {
                 entry.put("host",host(s.url));entry.put("kind",servers.kind(s));
                 entry.put("username",s.username);entry.put("role",s.role);all.put(entry);
             }
-            payload.put("servers",all);payload.put("active",servers.activeId);
+            payload.put("servers",all);payload.put("active",usingOfflineSlate?"":servers.activeId);
+            payload.put("offline",usingOfflineSlate);
             web.evaluateJavascript("window.waspSlateUpdate && window.waspSlateUpdate("+payload.toString()+")",null);
         }catch(Exception ignored){}
     }
@@ -559,7 +601,7 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed(){
         if(overlay!=null && overlay.getVisibility()==View.VISIBLE){
             if(section!=Section.GENERAL && section!=Section.HOME){showSection(Section.GENERAL);return;}
-            if(!servers.isEmpty()){closeSettings();return;}
+            if(!servers.isEmpty()||usingOfflineSlate){closeSettings();return;}
         }
         if(web!=null&&web.canGoBack()&&!activeOrigin.isEmpty()){web.goBack();return;}
         new AlertDialog.Builder(this).setTitle("Close WASP Slate?")

@@ -59,7 +59,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 const audio = $("#audio");
-const TABS = { recent: "Recently added", top: "Most listened", listened: "Recently listened", artists: "Artists", playlists: "Playlists", radio: "Radio", hearts: "Most hearted", stars: "Most starred", user: "My playlists", settings: "Mobile settings", request: "Request" };
+const TABS = { recent: "Recently added", top: "Most listened", listened: "Recently listened", artists: "Artists", playlists: "Playlists", radio: "Radio", hearts: "Most hearted", stars: "Most starred", user: "My playlists", settings: "Settings", request: "Request" };
 // Icon assets are the original user-supplied images; dark glyphs get a light CSS treatment.
 const NAV_ICONS = {home:'/nav-icons/home.webp',...Object.fromEntries(Object.keys(TABS).map((key) => [key, key === "stars" ? "/star.png" : `/nav-icons/${key}.png`]))};
 let sidebarCollapsed = store.get('sidebarCollapsed', false) === true;

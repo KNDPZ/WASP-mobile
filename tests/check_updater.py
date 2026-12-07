@@ -10,7 +10,7 @@ app=(root/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_tex
 gradle=(root/'app/build.gradle').read_text()
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
 workflow=(root/'.github/workflows/publish-signed-release.yml').read_text()
-assert 'versionCode 3' in gradle and "versionName '0.3.0'" in gradle
+assert 'versionCode 4' in gradle and "versionName '0.4.0'" in gradle
 assert 'AppUpdater' in app and 'Check for updates' in app
 assert 'appUpdater.check(false)' in app and 'appUpdater.check(true)' in app
 assert 'sha256:' in up and 'MessageDigest' in up
@@ -25,5 +25,6 @@ ET.parse(root/'app/src/main/res/xml/update_file_paths.xml')
 for key in ('WASP_KEYSTORE_FILE','WASP_KEYSTORE_PASSWORD','WASP_KEY_ALIAS','WASP_KEY_PASSWORD'):
     assert key in gradle and key in workflow
 assert 'gh release create' in workflow and '--latest' in workflow
+assert 'push:' in workflow and 'steps.release.outputs.publish' in workflow
 assert '--notes-file RELEASE_NOTES.md' in workflow
 print('PASS: verified APK update checks and signed release workflow contract')

@@ -7,6 +7,38 @@
   const btn=document.getElementById('slateServerButton');
   const drop=document.getElementById('slateServerDropdown');
   if(!root||!btn||!drop)return;
+  // The Android app serves this origin straight from the APK when the user
+  // chooses Set up later. No default server and no online web resources.
+  if(location.origin==='https://appassets.androidplatform.net'){
+    const banner=document.createElement('section');
+    banner.className='slate-empty-banner';
+    banner.setAttribute('aria-label','Offline WASP Slate');
+    const title=document.createElement('strong');title.textContent='Your music player is ready';
+    const info=document.createElement('p');
+    info.textContent='WASP Slate is installed on your device. Add a server whenever you want music, playlists or account access.';
+    const action=document.createElement('button');action.type='button';action.textContent='+ Add a WASP server';
+    action.addEventListener('click',()=>{window.location.href='waspslate://servers';});
+    banner.append(title,info,action);
+    const mount=document.querySelector('.main > .stick');
+    if(mount)mount.insertAdjacentElement('afterend',banner);
+    // Prevent POSTs and cross-origin fetches even when the offline UI contains
+    // controls for features that only make sense with a server.
+    const serverFetch=window.fetch.bind(window);
+    window.fetch=(input,options)=>{
+      let target;
+      try{target=new URL(typeof input==='string'?input:input.url,location.href);}catch(e){return Promise.reject(e);}
+      const method=String(options?.method||(typeof input==='object'?input.method:'GET')||'GET').toUpperCase();
+      if(target.origin!==location.origin)return Promise.reject(new Error('Connect a server to access online content.'));
+      if(method!=='GET'&&method!=='HEAD')return Promise.resolve(new Response(
+        JSON.stringify({error:'Connect a WASP server to use this feature.'}),
+        {status:503,headers:{'content-type':'application/json'}}));
+      return serverFetch(input,options);
+    };
+    // A long-lived EventSource is pointless when there is no registered server.
+    window.EventSource=class OfflineEventSource {
+      close(){} addEventListener(){} removeEventListener(){}
+    };
+  }
   function close(){drop.hidden=true;btn.setAttribute('aria-expanded','false');}
   function nativeAction(value){window.location.href='waspslate://'+value;}
   btn.addEventListener('click',e=>{e.stopPropagation();drop.hidden=!drop.hidden;btn.setAttribute('aria-expanded',String(!drop.hidden));});

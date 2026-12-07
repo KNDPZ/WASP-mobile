@@ -8,7 +8,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]/'app/src/main/assets/web'
 html='''<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
-<div class="top"><nav id="nav"><a class="nav-item" href="#settings">Mobile settings</a></nav>
+<div class="top"><nav id="nav"><a class="nav-item" href="#settings">Settings</a></nav>
 <div class="slate-server" id="slateServerRoot"><button type="button" id="slateServerButton">Server ▾</button>
 <div class="slate-server-dropdown" id="slateServerDropdown" hidden></div></div></div>'''
 with sync_playwright() as p:
@@ -25,5 +25,5 @@ with sync_playwright() as p:
  assert page.locator('.slate-server-entry').count()==2
  page.locator('#slateServerButton').click()
  assert not page.get_by_text('Main music',exact=False).is_visible()
- print('PASS: bundled server dropdown opens, renders 2 servers, and closes in offline Chromium DOM harness.')
+ print('PASS: bundled server dropdown opens, renders 2 servers, and closes in Chromium DOM harness.')
  browser.close()

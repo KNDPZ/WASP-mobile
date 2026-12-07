@@ -1,44 +1,34 @@
-# WASP Mobile Slate v0.3.0 — In-app Updates & Signed Release Delivery
+# WASP Mobile Slate v0.4.0 — Offline Slate, Setup Later and Auto-Publish Updates
 
-**Base:** WASP Mobile Slate v0.2.0, retaining the bundled WASP v18.8.0c frontend and independent Android package `online.playy.waspslate`.
+**GitHub Release title:** `WASP Mobile Slate v0.4.0 — Offline-Ready Player and Streamlined Settings`
 
-## New features
+## Added
+- **Set up later** on first-run onboarding. Opens the locally installed WASP v18.8.0c mobile interface without songs, servers or accounts. Preference persists across restarts.
+- Empty-state panel inside the WASP player with an Add server shortcut.
+- Local empty read-only API responses on a reserved offline origin, without making calls to a default server.
+- Block off-origin fetches in offline mode and unregistered remote resource requests when browsing a configured server.
+- WebView response caching for bundled CSS/JS/images; no server database, credentials or media is packaged.
+- Dedicated **Back to general settings** on the Server Settings and Account Management pages, above Back to WASP.
+- Automated version-aware GitHub Releases publishing on pushes to main when signing secrets are configured and no release exists for the version.
 
-- Automatically checks the official GitHub stable Releases feed for newer app versions when opened (at most once every 24 hours); works independently of the user's chosen WASP server.
-- Adds **Mobile settings → General → App updates → Check for updates**.
-- In-app **Update now** button with actual download progress, release notes, cancel option and an Android installation handoff, with no manual APK file download.
-- Checks GitHub-provided SHA-256 asset digest, download size, package ID and version before passing the APK to Android's installer.
-- Secure `FileProvider` URI, per-app APK installation permission prompt for sideloaded distribution, no credential/token storage for checking releases.
-- New GitHub Actions **Publish signed WASP Slate update** workflow, signing from GitHub Actions secrets with a stable identity and publishing release asset `WASP-Mobile-Slate.apk`.
-- Separate release key setup and verification guide, `UPDATE_SETUP.md`.
+## Changed
+- Hid the redundant settings tab strip and `Mobile settings` heading. General, Server and Account settings remain accessible from the existing buttons.
+- Application version `0.4.0` (`versionCode 4`); Android app package remains `online.playy.waspslate`.
+- Versioned local Slate CSS/JS references to avoid retaining old assets across app updates.
+- Updated debug build artifact name.
 
-## Unchanged
+## Compatible / unchanged
+- Source WASP frontend v18.8.0c, original player and navigation, server-only streaming, separate accounts and domains.
+- The remote WASP web server/Cloudflare Worker/Docker deployment is not modified.
+- No offline songs or media download. Login and live metadata require a registered server.
 
-- WASP v18.8.0c local offline frontend bundle, player and mobile menu.
-- Multi-server Main/Fallback/Additional list, quick Server dropdown, independently managed WASP accounts and login/logout.
-- All WASP backend APIs, streaming, live library, peer federation, Docker hosting and existing user repositories.
+## Deployment
+1. Replace files in your **separate** `KNDPZ/WASP-mobile` repo (not `KNDPZ/WASP`). Commit on main.
+2. The debug APK workflow runs for tests. If signing secrets are configured, an additional workflow can publish the signed `v0.4.0` GitHub Release automatically.
+3. Installed v0.3.0 users see the update through the app only if a **published public signed release** is available. Same signing certificate and higher versionCode are required; switching from debug to release signing may require a one-time reinstall.
+4. Android final install approval is still required.
+5. If peer music or artwork uses unregistered domains, the stricter origin policy can block it. Register the origin or use a suitable server-side relay.
 
-## Important upgrade requirements
-
-- End users still have to approve Android's installation confirmation; silent system-level app installation is not supported for ordinary devices.
-- The *APK downloads behind the scenes* to the app's protected cache. Users do not need a browser, file manager or manual APK download.
-- The update repository must be publicly readable; this build targets `KNDPZ/WASP-mobile`.
-- New releases must use a **stable, private release signing key** and increasing version codes. Earlier v0.2.0 debug APKs signed with ephemeral debug keys may require one-time uninstall/reinstall to transition.
-- Publishing a signed release is a distinct GitHub Actions workflow from the existing debug build.
-- This is an Android APK update feature, not a remote frontend-assets hot-update or a music-download feature.
-- **Google Play distributed apps must instead use Play In-App Updates**; see `UPDATE_SETUP.md`.
-
-## Tests
-
-- Address/security and probe tests: 18 passed.
-- Release version comparison tests: 6 passed.
-- Static offline shell checks: passed.
-- Static source updater/release-workflow checks: passed.
-- Bundled WASP JavaScript syntax checks: passed.
-- Android Gradle build, signed APK publishing, Android install flow and live device tests: **not run in this environment**.
-
-## GitHub release
-
-**Title:** `WASP Mobile Slate v0.3.0 — In-app Updates & Signed Release Delivery`
-
-**Description:** Adds automatic GitHub Release update detection and a Settings update checker, in-app SHA-256-verified APK download with progress, and Android installer handoff. Includes a separately secured signed-release workflow so subsequent APK updates can be installed over an existing release without manually downloading files. Retains all Slate v0.2.0 multi-server, account and offline-shell functionality. Requires public update releases, stable signing credentials and an Android device acceptance test. Google Play builds must use Play In-App Updates instead of this sideload updater.
+## Verification
+- 24 standalone Java tests passed, APK static asset tests passed, updater/workflow checks passed, JS syntax checks passed, server-switcher isolated Chromium check passed.
+- Android compilation, live server login/playback and automatic APK installation have **not** been tested in this environment. Use GitHub Actions and Android phone validation before public distribution.

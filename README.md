@@ -1,85 +1,48 @@
-# WASP Mobile Slate · v0.3.0
+# WASP Mobile Slate v0.4.0 — Offline-Ready Player + Automatic Signed Releases
 
-**Independent Android project** built from the actual **WASP v18.8.0c** mobile frontend, with no WASP backend bundled. It does not replace `KNDPZ/WASP` or the previous Android Studio `WASP-Android` repository.
+A **standalone Android app** that bundles the WASP v18.8.0c frontend. This is **not** the WASP music server. It does not bundle tracks, passwords, a default music server, the Cloudflare backend, Docker, or a public catalogue.
 
-**NEW v0.3.0: In-app updates.** The app checks a public GitHub Releases feed for newer signed app versions, downloads updates inside the app with a progress bar, verifies the SHA-256 digest and hands the verified APK to the Android installer. Users do not need to manually download APK files each time. **Read `UPDATE_SETUP.md` before publishing**: public release access, stable signing credentials and Android confirmation are mandatory.
+## What is new
 
-## Concept: app installed, content remains on servers
+- **Set up later** opens the actual bundled WASP UI (with an empty catalogue) without supplying a server.
+- The user's choice persists across restarts until they add a server.
+- The offline-only state uses a reserved HTTPS origin, locally supplied empty API data, and blocks network fetches to unregistered origins. It displays an Add server button. The UI and bundled icons/JS/CSS live inside the APK.
+- The original WASP mobile player and navigation remain, with no music until a server is connected.
+- The former `Mobile settings` title/tab strip is hidden. General settings, Server settings, and Account management are separate native screens. The latter two offer **Back to general settings** immediately above **Back to WASP**.
+- Standard WebView caching is enabled for dynamic content according to each server's HTTP headers. WASP website resources load directly from APK assets (and may be WebView-cached as well). No offline audio download or whole catalogue snapshot is included.
+- Live third-party resource requests are blocked unless they come from an explicitly registered server origin. **Important:** WASP federation direct-to-peer audio/album art hosted on unregistered domains may not play. Use the peer's registered domain or server-side relay as appropriate. Music content must remain licensed/authorized by its origin operator.
+- When a configured server is offline, the APK's original frontend still loads, but remote data/playback is unavailable; you can use Retry or select a configured Fallback.
+- Signed-release publishing can now trigger automatically on a **versioned source push** to `main` when all GitHub Actions signing secrets are present. It checks whether a matching release already exists and skips duplicates.
 
-WASP's `index.html`, `app.js`, `style.css`, icons, modules, mobile menu and player are **installed inside the APK**. The Android `WebView` opens the selected origin and intercepts *only* the known static WASP files, supplying the bundled version from Android assets. That leaves the usual **same-origin** WASP API (`/api/...`), generated cover art (`/art/...`), media streams, uploads, playlists, session cookies and federation requests on the real network.
+## Automatic updates: release workflow
 
-The app opens its server/settings/account-management pages when offline. The bundled WASP frontend can appear without a reachable server; **music, live lists, session verification, lyrics, server settings and streams still require a reachable server**. This is *not* a downloaded/offline-music player. There is no built-in public catalogue or default domain.
+1. Your **current v0.3.0 app checks published GitHub Releases**, not commits. A source push alone cannot update that installed APK.
+2. Set four GitHub repository secrets before publishing (`WASP_KEYSTORE_BASE64`, `WASP_KEYSTORE_PASSWORD`, `WASP_KEY_ALIAS`, `WASP_KEY_PASSWORD`). Keep a permanent backup of your release JKS *outside* GitHub and never commit it. See `UPDATE_SETUP.md`.
+3. For each new APK update, increment `versionCode` and `versionName` in `app/build.gradle`, update release notes and push sources to `main`. With signing configured, `.github/workflows/publish-signed-release.yml` publishes `vX.Y.Z` with asset `WASP-Mobile-Slate.apk` automatically. A push with an unchanged version is **not** a new update.
+4. When the user opens the app (daily automatic check) or presses **Check for updates**, the app queries `https://api.github.com/repos/KNDPZ/WASP-mobile/releases/latest`. A newer published signed APK displays an update prompt; after consent it downloads with a progress indicator and verifies the GitHub SHA-256 digest and APK package. Android then requests final installation approval.
+5. **The repo/releases must be publicly readable** (or the distribution feed must be changed). An installed debug APK often has a different certificate: you may have to uninstall it **once** and install the first consistently signed release. That uninstall removes the app's local settings and cookies. Every subsequent signed release must use the **same package ID and release key** and increment the versionCode.
 
-### Why this architecture?
+This is for direct/sideload distribution. Google Play distribution must use Google Play's official in-app update flow rather than this self-installer. No bypass of Android's install approval is provided.
 
-A local `file://` or independent `appassets.androidplatform.net` origin could make credentialed requests to WASP subject to browser CORS restrictions. Serving the **APK's static assets only** under the selected server's actual origin preserves existing WASP API paths, account cookies and streaming logic. The Java WebView interceptor never handles POST bodies, passwords or media data. Backend code, database migrations, Docker and music files are not part of this Android repo.
+## Build a debug APK
 
-## Requested features
+1. Extract the full source ZIP and open the project root in Android Studio.
+2. Run `gradlew.bat assembleDebug` on Windows (or `bash ./gradlew assembleDebug` on Linux).
+3. The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. It does not represent an updatable signed public release.
+4. Or upload source to the separate `KNDPZ/WASP-mobile` repository and open **Actions → Build WASP Mobile Slate debug APK**; download its artifact ZIP after a successful build.
 
-- **Multiple addresses:** Save unlimited named `https://domain` or explicit opt-in legacy `http://IP:port` WASP servers. Duplicate URLs are refused. Main and Fallback can be changed; additional entries are unrestricted.
-- **Main default:** The Main server is selected when the app is opened afresh. Manual changes apply to the current use session; on the next app start the Main server is selected again.
-- **Fallback:** When the active server is unreachable, an offline banner offers **Retry** and **Fallback** (if one is set). Fallback is **one-tap, not automatic**, to avoid silently changing account/server context.
-- **Server switcher:** On the *bundled mobile web player*, the upper-right **Sign In** entry is hidden and replaced with **Server ▾**. The dropdown lists configured Main, Fallback and additional domains; a tap switches without deleting other accounts. The previous player stops on an intentional server switch.
-- **Mobile Settings:** The WASP mobile hamburger's Settings entry opens Android-native **Mobile settings**, with **General / Servers / Accounts** tabs. General has **Server settings**, **Account management**, **Reload WASP**, About and Back. Update-check buttons are intentionally omitted.
-- **Account Management:** Each saved server has a sign-in form, a sign-out action, live account refresh, a stored *last-seen* username/role indicator, and an option to open that server's original WASP account settings. You can be a normal user on one host and admin on another.
-- **No password storage:** Username/password are posted directly to the server's existing `/api/login`. The returned session cookie is installed into Android WebView's cookie store. Log out sends `/api/logout`; the local cookie is cleared. No password, token or song is stored in app preferences. If offline, you can explicitly forget a local cookie; remote logout then cannot be confirmed.
-- **App updates:** General → Check for updates. Automatic check at launch (at most daily), in-app download progress and Android installer prompt. Signed release publishing requires one-time key setup; see `UPDATE_SETUP.md`.
-- **App identity:** `online.playy.waspslate` so it can be installed *beside* the prior `online.playy.wasp` build.
+## Files
 
-## Build from scratch in Android Studio
+- `MainActivity.java` — offline entry point, native settings pages, registration/login, Android WebView, origin allowlist
+- `StaticWaspAssets.java` — APK-served web assets and empty local offline responses
+- `slate.js`/`slate.css` — mobile server dropdown, empty-offline UI, custom styling
+- `app.js`/`index.html`/`style.css` — WASP v18.8.0c frontend (locally bundled)
+- `AppUpdater.java` — GitHub Releases signed APK updater with visible progress
+- `.github/workflows/android-debug-apk.yml` — debug build
+- `.github/workflows/publish-signed-release.yml` — automatic signed release upon version bump, manual dispatch also supported
 
-1. Extract this source zip and open the folder containing `settings.gradle` as a **new** Android Studio project (do not paste files into the old Android project).
-2. Use **JDK 17+**, Android SDK **36**, and Android Studio Gradle synchronization. The project retains the baseline AGP **9.5.0** / Gradle **9.6.0** setup.
-3. If Studio says the Gradle wrapper JAR is missing, open the project Terminal and run `./gradlew assembleDebug` on Linux/macOS or `gradlew.bat assembleDebug` on Windows. The supplied bootstrap scripts download the official Gradle wrapper before building. First build requires internet access.
-4. The debug APK should appear at `app/build/outputs/apk/debug/app-debug.apk`. Install on Android 8.0+ (API 26+) or run in the emulator.
-5. On first launch, tap **Add your first server**. Enter a trusted WASP domain, then use **Back to WASP**. Navigate **☰ → Mobile settings** to add more domains and sign in to their respective accounts.
-6. To compare with your previous build, you can install both; their different application IDs prevent a package collision.
+## Validation and caveats
 
-### GitHub Actions APK build
+Standalone Java tests and source checks are provided under `tests/`. Chromium verifies the local server-dropdown UI but this environment does **not** have Android SDK, and actual APK installation/playback/network routing are not proven until CI/device testing. Opening WASP without any server gives an empty catalogue, not cached downloads. The server and users retain responsibility for what they make available.
 
-Create an entirely separate repository, such as **`WASP-Mobile-Slate`**. Upload **this project's contents** to its `main` branch (without a new remote README). Go to **Actions → Build WASP Mobile Slate debug APK → Run workflow**. After a successful build, download the artifact named **`WASP-Mobile-Slate-v0.3.0-debug-APK`**.
-
-No GitHub repository was created or pushed by this package. The debug APK workflow was supplied but **not run here**.
-
-**Debug APKs are not for ongoing updates.** For in-app updating, publish a consistently **signed release APK** using `.github/workflows/publish-signed-release.yml` and the four GitHub Actions signing secrets documented in `UPDATE_SETUP.md`. This project uses the public `KNDPZ/WASP-mobile` releases feed by default. A private repo cannot serve updates to anonymous clients.
-
-## Security and compatibility notes
-
-- HTTPS is strongly preferred. HTTP is deliberately opt-in *per server*, with warnings before saving and signing in. The app never bypasses invalid TLS certificates. Login is **blocked unless the server's landing page is verified as WASP** by the original source probe.
-- Session cookies are isolated by **hostname** as specified by web browser cookie rules; **cookies are not port-scoped**. If you run unrelated WASP instances on `IP:8081` and `IP:8082`, use separate hostnames (not merely different ports) when you need different simultaneous logins.
-- Last-seen account *display labels* (username and role) are kept in local app preferences for offline display. They may be stale while offline. Session tokens stay in Android's standard WebView cookie storage, not the registry JSON.
-- The app retains the exact WASP **v18.8.0c** static frontend snapshot. Server APIs may evolve; update the bundled assets and release a newer Android APK for compatibility. Changing data on the server does **not** change the APK's interface. The updater handles that APK download inside the app, but Android still presents the installation confirmation.
-- WebView uses the existing WASP player. Background/lock-screen media control and reliable playback while the OS suspends WebView are **not guaranteed**; full native `MediaSession` / media service are later work.
-- Media requests may also contact WASP federation peers according to the server's existing peer configuration. No peer or WASP music is downloaded for offline playback.
-- No data migration or modification to existing WASP servers, Cloudflare, Docker or AWS configurations.
-- No signed Play Store build, real device playback test, live authenticated server test or completed Android SDK build occurred in this development environment.
-
-## Architecture / file map
-
-| File | Purpose |
-| --- | --- |
-| `app/src/main/assets/web/` | Actual WASP v18.8.0c public frontend, bundled in the APK |
-| `web/slate.css`, `web/slate.js` | Top-right server dropdown and native-settings link |
-| `MainActivity.java` | Android settings UI, navigation, WebView, server switching, offline banner |
-| `ServerRegistry.java` | Local list of domains, Main/Fallback, last-seen account labels |
-| `ServerSessionClient.java` | Network calls to existing WASP `/api/login`, `/api/logout`, `/api/me` |
-| `StaticWaspAssets.java` | Serve only exact static paths from APK; all dynamic endpoints stay remote |
-| `ServerAddress.java`, `ServerProbe.java` | Existing URL validation and WASP detection |
-| `AppUpdater.java`, `VersionOrder.java` | GitHub latest release detection, verified download progress, Android installer handoff |
-| `app/src/main/res/xml/update_file_paths.xml` | Scoped file URI sharing with the Android package installer |
-| `UPDATE_SETUP.md` | Stable release signing key, workflow, update rollout and policy guide |
-| `tests/` | URL/probe tests, bundle checks, version tests and isolated dropdown DOM smoke |
-| `.github/workflows/android-debug-apk.yml` | Build installable debug APK in GitHub Actions (for development only) |
-| `.github/workflows/publish-signed-release.yml` | Build and publish official consistently signed in-app updates |
-
-## Tests run here
-
-- `bash tests/run-tests.sh` — **15 URL/security checks + 3 local HTTP-probe checks passed**.
-- `python3 tests/check_offline_shell.py` — **static source/bundle checks passed**.
-- `node --check` on bundled `app.js` and new `slate.js` — passed.
-- `python3 tests/smoke_browser.py` — **isolated offline Chromium dropdown DOM check passed** using inline assets (not a full app or native test).
-
-- `python3 tests/check_updater.py` — updater/release-workflow contract checks passed.
-- `tests/run-tests.sh` also covers **6 version comparison tests** (24 Java tests total).
-
-**Android Studio/Gradle compilation, update signing, GitHub publish and an Android phone update test remain required**; the Android SDK is unavailable in this environment.
+**App ID:** `online.playy.waspslate`. **Version:** `0.4.0` / code `4`. **Min API:** 26; **target API:** 36. **Bundled frontend:** WASP v18.8.0c.

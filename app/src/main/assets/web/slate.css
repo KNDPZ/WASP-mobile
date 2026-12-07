@@ -16,3 +16,9 @@
 @media (min-width:761px) {
  #slateServerRoot{display:none}
 }
+
+/* Offline-ready view: installed UI and empty catalogue, no server assumed. */
+.slate-empty-banner{margin:14px 18px 22px;padding:18px 17px;border:1px solid #637941;background:#242922;border-radius:18px;color:#e6f0d1;font:14px/1.5 system-ui,sans-serif;}
+.slate-empty-banner strong{display:block;font-size:16px;margin-bottom:5px;}
+.slate-empty-banner p{margin:4px 0 14px;color:#bac5ad;}
+.slate-empty-banner button{padding:11px 18px;border:0;border-radius:12px;background:#cef378;color:#181a16;font-weight:700;}
