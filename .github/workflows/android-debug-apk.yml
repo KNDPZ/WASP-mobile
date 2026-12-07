@@ -40,8 +40,10 @@ jobs:
         run: python3 tests/check_offline_downloads.py
       - name: Verify unified offline source and management page
         run: python3 tests/check_offline_source_unification.py
-      - name: Verify WASP v0.4.9 floating controls and album playback
+      - name: Verify WASP v0.4.10 floating controls and album playback
         run: python3 tests/check_v049_features.py
+      - name: Verify v0.4.10 floating controls and supplied icons
+        run: python3 tests/check_v0410_controls.py
       - name: Assemble debug APK
         run: bash ./gradlew --no-daemon assembleDebug
       - name: Verify debug APK is WASP, not Android Studio reference
@@ -57,6 +59,8 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.css'
           unzip -Z1 "$APK" | grep -qx 'assets/web/micro-sd-card.png'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/vinyl.gif'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/radio.webp'
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:

@@ -189,7 +189,7 @@
 .slate-offline-icon{object-fit:contain;flex:none}
 .slate-local-entry[aria-current="true"]{background:color-mix(in srgb,var(--accent) 16%,var(--panel));}
 
-/* v0.4.9: compact six-button navigation and session-scoped floating control. */
+/* v0.4.10: compact six-button navigation and session-scoped floating control. */
 @media(max-width:760px){
   body.wasp-mobile-shell{--wasp-mobile-nav-h:58px;
     padding-bottom:calc(var(--wasp-mobile-nav-h) + env(safe-area-inset-bottom,0px))!important}
@@ -209,10 +209,13 @@
     min-width:0;border:0;background:transparent;color:var(--text);text-align:left;padding:3px 7px}
   .wasp-float-song strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .wasp-float-song small{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .wasp-float-top-action{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--bg);color:var(--text)}
-  .wasp-float-top-action:first-of-type{color:var(--accent)}
-  .wasp-floating-head svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
-  .wasp-floating-controls{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;align-items:center}
+  .wasp-floating-head-actions{display:flex;flex:none;align-items:center;justify-content:center;gap:5px}
+  .wasp-float-top-action{display:grid;place-items:center;flex:none;width:36px;height:36px;padding:0;
+    border:0;border-radius:50%;background:var(--bg);color:var(--text);line-height:1}
+  #waspFloatAdd{color:var(--accent)}
+  .wasp-floating-head svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;
+    stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .wasp-floating-controls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;align-items:center}
   .wasp-floating-controls button{position:relative;min-width:0;height:38px;display:grid;place-items:center;
     padding:5px;border:0;border-radius:20px;background:var(--bg);color:var(--text)}
   .wasp-floating-controls button svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.8;
@@ -228,4 +231,24 @@
     color:var(--accent);font:700 12px/1.2 system-ui,sans-serif;cursor:pointer}
   .wasp-playing-radio svg{height:21px;width:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
   .wasp-now-playing{z-index:52!important}
+}
+
+/* v0.4.10: theme-consistent radio icon and playback-sensitive vinyl animation. */
+@media(max-width:760px){
+  .wasp-mobile-tabs .wasp-tab #waspPlayingTabIcon[hidden],
+  .wasp-mobile-tabs .wasp-tab .wasp-playing-vinyl[hidden]{display:none!important}
+  .wasp-mobile-tabs .wasp-tab .wasp-playing-vinyl{display:block;width:25px;height:25px;
+    object-fit:contain;flex-shrink:0}
+  .wasp-radio-icon{display:inline-grid;place-items:center;flex:none;position:relative;
+    width:22px;height:22px;color:inherit}
+  .wasp-radio-icon svg{width:22px;height:22px;stroke:currentColor;
+    fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  @supports ((-webkit-mask-image:url('/radio.webp')) or (mask-image:url('/radio.webp'))){
+    .wasp-radio-icon{background:currentColor;
+      -webkit-mask:url('/radio.webp') center/contain no-repeat;
+      mask:url('/radio.webp') center/contain no-repeat}
+    .wasp-radio-icon svg{display:none}
+  }
+  .wasp-floating-head-actions .wasp-float-top-action:focus-visible,
+  .wasp-floating-controls button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }

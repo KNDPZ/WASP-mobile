@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WASP Android 0.4.9 navigation & full-screen player contract.
+"""WASP Android 0.4.10 navigation & full-screen player contract.
 
 Static checks intentionally avoid requiring the Android SDK or a browser.
 The original WASP playback engine must remain mounted and in charge.
@@ -35,7 +35,7 @@ for id in ['waspMobileTabs','waspNowPlaying','waspPlayingCover','waspPlayingArti
            'waspPlayingLyrics','waspPlayingLyricsBody','waspPlayingQueue','waspPlayingQueueList']:
     assert id in b.ids,id
 assert 'disabled' not in b.attrs['waspPlayingDownload'],'download must be enabled'
-assert 'src="/slate-mobile.js?v=0.4.9"' in html
+assert 'src="/slate-mobile.js?v=0.4.10"' in html
 assert '<audio id="audio"' in html and '<div class="player" id="player">' in html
 assert 'body.wasp-mobile-shell #player.player' in css
 assert 'body.wasp-mobile-shell .wasp-mobile-tabs' in css
@@ -52,6 +52,6 @@ for text in ["['waspPlayingPlayPause','pp']","['waspPlayingPrev','prev']", "['wa
 assert 'window.waspMobileHandleBack=()=>{' in js
 assert 'web.evaluateJavascript("Boolean(window.waspMobileHandleBack' in android
 assert "applicationId 'online.playy.waspslate'" in (root/'app/build.gradle').read_text()
-assert "versionName '0.4.9'" in (root/'app/build.gradle').read_text()
-assert 'versionCode 14' in (root/'app/build.gradle').read_text()
-print('PASS: 6 mobile tabs, full Now Playing UI, original playback delegation, native Back and version 0.4.9')
+assert "versionName '0.4.10'" in (root/'app/build.gradle').read_text()
+assert 'versionCode 15' in (root/'app/build.gradle').read_text()
+print('PASS: 6 mobile tabs, full Now Playing UI, original playback delegation, native Back and version 0.4.10')

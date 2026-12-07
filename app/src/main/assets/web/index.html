@@ -6,7 +6,7 @@
 <title>WASP</title>
 <link rel="icon" id="favicon" href="/wasp-icon.png">
 <link rel="stylesheet" href="/style.css?v=18.8.0c">
-<link rel="stylesheet" href="/slate.css?v=0.4.9">
+<link rel="stylesheet" href="/slate.css?v=0.4.10">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -91,15 +91,18 @@
   <div id="lybody" class="lybody"></div>
 </aside>
 
-<!-- v0.4.9: Optional floating song controls. The main WASP player remains the only audio engine. -->
+<!-- v0.4.10: Optional floating song controls. The main WASP player remains the only audio engine. -->
 <aside id="waspFloatingPlayer" class="wasp-floating-player" aria-label="Floating track controls" hidden>
   <div class="wasp-floating-head">
     <button type="button" id="waspFloatOpen" class="wasp-float-song" aria-label="Open Now Playing">
       <strong id="waspFloatTitle">Nothing playing</strong>
       <small id="waspFloatArtist">Choose a song</small>
     </button>
-    <button type="button" id="waspFloatAdd" aria-label="Add to playlist" title="Add to playlist" class="wasp-float-top-action"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg></button>
-    <button type="button" id="waspFloatClose" aria-label="Close floating controls" title="Dismiss until leaving Now Playing" class="wasp-float-top-action"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+    <div class="wasp-floating-head-actions" role="group" aria-label="Track and queue options">
+      <button type="button" id="waspFloatUpNext" aria-label="Open Up Next in Playing" title="Up Next" class="wasp-float-top-action"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h9M17 15v7m-4-4h8"/></svg></button>
+      <button type="button" id="waspFloatAdd" aria-label="Add to playlist" title="Add to playlist" class="wasp-float-top-action"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg></button>
+      <button type="button" id="waspFloatClose" aria-label="Close floating controls" title="Dismiss until leaving Now Playing" class="wasp-float-top-action"><svg viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+    </div>
   </div>
   <div class="wasp-floating-controls">
     <button type="button" id="waspFloatHeart" aria-label="Heart"><svg viewBox="0 0 24 24"><path d="M12 21 3 12a6 6 0 0 1 9-8 6 6 0 0 1 9 8z"/></svg></button>
@@ -108,14 +111,13 @@
     <button type="button" id="waspFloatPlay" class="wasp-float-primary" aria-label="Play"><svg class="fill" id="waspFloatPlayIcon" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button>
     <button type="button" id="waspFloatNext" aria-label="Next"><svg class="fill" viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
     <button type="button" id="waspFloatRepeat" aria-label="Repeat"><span id="waspFloatRepeatCount" class="wasp-float-repeat-count" hidden></span><svg viewBox="0 0 24 24"><path d="M17 1l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg></button>
-    <button type="button" id="waspFloatDownload" aria-label="Download song"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 15v5h14v-5"/></svg></button>
-    <button type="button" id="waspFloatRadio" aria-label="Instant song radio"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="2"/><path d="M7.5 9.5a6.5 6.5 0 0 1 9 0M4 6a11 11 0 0 1 16 0M12 16v5"/></svg></button>
+    <button type="button" id="waspFloatRadio" aria-label="Start song radio" title="Start radio from this song"><span class="wasp-radio-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-radio"/></svg></span></button>
   </div>
 </aside>
 <!-- v0.4.8: Android WASP navigation. The original player/audio nodes remain mounted. -->
 <nav id="waspMobileTabs" class="wasp-mobile-tabs" aria-label="WASP mobile navigation">
   <button type="button" class="wasp-tab" data-wasp-tab="home" aria-label="Home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-7H9v7H3z"/></svg><span>Home</span></button>
-  <button type="button" class="wasp-tab" data-wasp-tab="playing" aria-label="Now playing"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M21 12h-2"/></svg><span>Playing</span></button>
+  <button type="button" class="wasp-tab" data-wasp-tab="playing" aria-label="Now playing"><svg id="waspPlayingTabIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v2M21 12h-2"/></svg><img id="waspPlayingVinyl" class="wasp-playing-vinyl" src="/vinyl.gif" alt="" aria-hidden="true" hidden><span>Playing</span></button>
   <button type="button" class="wasp-tab" data-wasp-tab="listened" aria-label="Recently listened"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 4-7M3 4v5h5M12 7v6l4 2"/></svg><span>Recently<br>Listened</span></button>
   <button type="button" class="wasp-tab" data-wasp-tab="playlists" aria-label="Playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h11M4 10h11M4 15h8M18 13v7M15 17h6"/></svg><span>Playlists</span></button>
   <button type="button" class="wasp-tab" data-wasp-tab="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
@@ -145,7 +147,7 @@
     <button id="waspPlayingAddPlaylist" type="button" aria-label="Add track to playlist" title="Add to playlist"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg></button>
     <button id="waspPlayingUpNext" type="button" aria-label="Up next" aria-expanded="false" aria-controls="waspPlayingQueue"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h9M17 15v7m-4-4h8"/></svg></button>
   </div>
-  <button id="waspPlayingRadio" class="wasp-playing-radio" type="button" aria-label="Start a radio mix from this song"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="2"/><path d="M7.5 9.5a6.5 6.5 0 0 1 9 0M4 6a11 11 0 0 1 16 0M12 16v5"/></svg><span>Start song radio</span></button>
+  <button id="waspPlayingRadio" class="wasp-playing-radio" type="button" aria-label="Start a radio mix from this song"><span class="wasp-radio-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-radio"/></svg></span><span>Start song radio</span></button>
   <div class="wasp-playing-progress"><input id="waspPlayingSeek" type="range" min="0" max="100" value="0" step="0.1" aria-label="Seek in current track"><div><span id="waspPlayingCurrent">0:00</span><span id="waspPlayingDuration">0:00</span></div></div>
   <div class="wasp-playing-transport" role="group" aria-label="Playback controls">
     <button id="waspPlayingShuffle" type="button" aria-label="Shuffle songs"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
@@ -242,8 +244,8 @@
   </div>
 </dialog>
 <dialog id="playlistDialog" class="playlist-dialog" aria-label="Add to playlist"><div class="playlist-dialog-content"><h2>Add to playlist</h2><label for="playlistOptions">Existing playlist</label><select id="playlistOptions"></select><div class="playlist-dialog-divider">Or create a new playlist</div><label for="newPlaylistName">New playlist name</label><input id="newPlaylistName" maxlength="80" placeholder="New playlist"><label class="playlist-check"><input type="checkbox" id="newPlaylistPublic"> Public playlist</label><p class="msg err" id="playlistMessage" role="status"></p><div class="playlist-dialog-actions"><button class="btn ghost" id="playlistCancel" type="button">Cancel</button><button class="btn" id="playlistSave" type="button">Add</button></div></div></dialog>
-<script src="/slate.js?v=0.4.9" defer></script>
-<script src="/slate-mobile.js?v=0.4.9" defer></script>
-<script src="/app.js?v=18.8.0c-slate0.4.9" type="module"></script>
+<script src="/slate.js?v=0.4.10" defer></script>
+<script src="/slate-mobile.js?v=0.4.10" defer></script>
+<script src="/app.js?v=18.8.0c-slate0.4.10" type="module"></script>
 </body>
 </html>

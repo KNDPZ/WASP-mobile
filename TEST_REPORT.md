@@ -1,9 +1,15 @@
-# WASP v0.4.9 — Verification
+# WASP v0.4.10 — Validation report
 
-Local source checks:
-- Existing WASP Android Java, offline shell, identity, updater, media, downloaded library, and mobile navigation checks.
-- New v0.4.9 contract for floating control visibility and dismissal, instant radio hooks, inline album expansion, album-specific track queues, both optional server presets, and unique control IDs.
-- JavaScript syntax checks for shared app.js and slate-mobile.js.
-- Companion webapp patch tested with `git apply --check` against the supplied v18.8.0c archive.
+## Local checks
+- 30 standalone Java address, HTTP probe, and version-order assertions passed.
+- Android identity, bundled offline shell, updater, media, offline library, and mobile navigation checks passed.
+- New `check_v0410_controls.py` checks unique IDs, top-action alignment, Up Next handoff, removal of floating Download, retention of full Playing download, radio artwork, and GIF frame count.
+- JavaScript syntax check passed for `slate-mobile.js`.
+- Verified that the supplied animation and radio asset are packaged under the Android web assets directory.
 
-Not verified here: built signed Android APK, physical device rendering, notification behavior, live server playback, and complete end-to-end instant-radio suggestions. GitHub Actions and device testing are still required.
+## External verification still required
+- Signed Android APK compilation and release publication in GitHub Actions.
+- Visual layout on the user's phone, especially narrow screens.
+- Real playback changes, paused-state vinyl switching, and scrolling to the Up Next queue.
+
+No server/backend source files are modified in this release.

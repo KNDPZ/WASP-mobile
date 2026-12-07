@@ -4,30 +4,36 @@
 
 [**Download the latest signed WASP APK**](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk) · [Releases and changelog](https://github.com/KNDPZ/WASP-mobile/releases)
 
-WASP for Android ships with a bundled WASP player. Add your own server or explicitly choose a testing server. Download authorized music into encrypted app-local storage and use the same interface in Offline mode.
+WASP for Android bundles the familiar WASP frontend, with optional connection to your own music server. Authorized songs can be saved in encrypted app-local storage and played in the same interface while offline.
 
-## v0.4.9 highlights
+## What's new in v0.4.10
 
-- **Floating track controls:** visible when the app opens with a current track. Dismissing hides them for the rest of the browsing session; after visiting **Playing** and leaving it, they reappear. The floating bar uses the existing player, not a second audio engine.
-- **Instant song radio:** use the radio button in Now Playing, the floating bar, or the web player. It creates an ephemeral mix, starting with the currently playing song and selecting related available songs.
-- **Inline album expansion:** selecting an album in the Artists discography or Albums grid inserts its track list immediately after the selected row of album cards. Select it again to collapse, or select another album to switch.
-- **Album track playback fix:** tapping a song in expanded album details starts exactly that track with the release queue, rather than the artist's Popular queue.
-- **Two opt-in testing server presets:** `https://wasp.playy.online` and `https://s1.playy.online`. The app recommends connecting your own server and asks before connecting to either test server.
-- **Compact mobile navigation:** removes the extra space within the six-button bottom bar. Your phone's Android system navigation bar remains OS-controlled.
+- A more balanced **floating track-control bar** with **Up Next**, **Add to playlist**, and **Close** aligned at the top right.
+- **Up Next** opens the queue inside the complete Playing view, instead of creating an unrelated pop-up.
+- The Download action remains on **Playing**, but is removed from the compact floating control.
+- The instant-radio button now uses the provided radio artwork and inherits WASP's theme color.
+- The six-button bottom navigator displays the supplied **vinyl.gif animation** when a song is *actively playing*, and the existing icon while paused, ended, or when no song is loaded.
 
-## Other features retained
+## Core features
 
-Offline mode uses the same Home, Playing, Search, Artists, and Playlists UI as online mode. App-private AES-GCM encrypted downloads and cached artist details remain on-device. You can manage downloaded songs under **General settings**. Android MediaSession provides lock-screen/Quick Settings playback controls when supported by the device.
+- Six-item mobile navigation: Home, Playing, Recently Listened, Playlists, Menu, Settings
+- Full Playing screen with playback, shuffle, repeat, lyrics, Up Next, song radio, track metadata and artwork
+- Dismissible compact player with persistent playback when browsing
+- Server selection, a recommended own-server setup, and optional testing presets
+- AES-GCM encrypted music downloads and unified online/offline browsing
+- Downloaded playlists and locally cached artist information
+- Lock-screen and Quick Settings media controls through Android MediaSession, where supported
+- Signed APK updates downloaded from GitHub Releases, with installation confirmation and cache cleanup
 
-## Release and upgrade
+## Install and update
 
-- Android app: `online.playy.waspslate` (unchanged for updates)
-- App display name: **WASP**
-- Version: **0.4.9**, version code **14**
-- Signed release asset name: `WASP-Mobile-Slate.apk` (unchanged)
-- Minimum Android: 8.0
-- Frontend baseline: WASP v18.8.0c, with Android adaptations
+Open [the newest release](https://github.com/KNDPZ/WASP-mobile/releases/latest) or use the **Download APK** link at the top. Install the signed APK using Android's package installer. To update, use **Settings → App updates → Check for updates**. If Android reports a signature mismatch, the installed app is signed with a different certificate; back up any app-local music and settings before considering a replacement.
 
-A matching standalone webapp patch for the album accordion and track-radio action is provided separately. Its known baseline is the supplied WASP v18.8.0c full-source archive; apply it to the **main WASP webapp** repo, not the Android repo. See `DEPLOY_POWERSHELL.md`.
+- Android package: `online.playy.waspslate`
+- Display name: **WASP**
+- Version: **0.4.10**, code **15**
+- Signed release asset: `WASP-Mobile-Slate.apk`
+- Minimum Android: Android 8.0 (API 26)
+- WASP webapp baseline: v18.8.0c with Android additions
 
-Only stream or download recordings you are authorized to access. No music is bundled with this app.
+No copyrighted audio is included in this project. Download or stream only music that you are authorized to use. Connect your own WASP server for your personal collection.

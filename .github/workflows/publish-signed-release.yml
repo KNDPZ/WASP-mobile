@@ -130,6 +130,7 @@ jobs:
           python3 tests/check_offline_downloads.py
           python3 tests/check_offline_source_unification.py
           python3 tests/check_v049_features.py
+          python3 tests/check_v0410_controls.py
 
       - name: Restore original signing keystore securely
         if: steps.release.outputs.publish == 'true'
@@ -175,6 +176,8 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.js' || { echo 'Missing offline asset: assets/web/offline-library.js'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.css' || { echo 'Missing offline asset: assets/web/offline-library.css'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/micro-sd-card.png' || { echo 'Missing offline asset: assets/web/micro-sd-card.png'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/vinyl.gif' || { echo 'Missing animated Playing icon: assets/web/vinyl.gif'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/radio.webp' || { echo 'Missing themed radio icon: assets/web/radio.webp'; exit 1; }
           mkdir -p dist
           cp "$APK" dist/WASP-Mobile-Slate.apk
           ( cd dist && sha256sum WASP-Mobile-Slate.apk > WASP-Mobile-Slate.apk.sha256 )
@@ -267,6 +270,8 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.js' || { echo 'Draft APK missing offline asset: assets/web/offline-library.js'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.css' || { echo 'Draft APK missing offline asset: assets/web/offline-library.css'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/micro-sd-card.png' || { echo 'Draft APK missing offline asset: assets/web/micro-sd-card.png'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/vinyl.gif' || { echo 'Draft APK missing vinyl.gif'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/radio.webp' || { echo 'Draft APK missing radio.webp'; exit 1; }
           # Public signing cert is derived from the private key configured as a secret;
           # never upload or print the keystore. Refuse an APK signed by another key.
           EXPECTED_CERT=$("$JAVA_HOME/bin/keytool" -exportcert \
