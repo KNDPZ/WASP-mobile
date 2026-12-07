@@ -37,7 +37,7 @@ jobs:
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - name: Run project tests
         run: |
-          ./tests/run-tests.sh
+          bash ./tests/run-tests.sh
           python3 tests/check_offline_shell.py
           python3 tests/check_updater.py
       - name: Import stable Android signing key
@@ -58,7 +58,7 @@ jobs:
           WASP_KEYSTORE_PASSWORD: ${{ secrets.WASP_KEYSTORE_PASSWORD }}
           WASP_KEY_ALIAS: ${{ secrets.WASP_KEY_ALIAS }}
           WASP_KEY_PASSWORD: ${{ secrets.WASP_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease
+        run: bash ./gradlew --no-daemon assembleRelease
       - name: Verify APK output exists
         run: test -s app/build/outputs/apk/release/app-release.apk
       - name: Publish official GitHub Release

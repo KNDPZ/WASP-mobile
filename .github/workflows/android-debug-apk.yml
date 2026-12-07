@@ -24,14 +24,14 @@ jobs:
           packages: platform-tools
       - name: Install Android API 36
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-      - - name: Run standalone URL and connection tests
+      - name: Run standalone URL and connection tests
         run: bash ./tests/run-tests.sh
       - name: Check bundled WASP static shell
         run: python3 tests/check_offline_shell.py
       - name: Check updater code and release workflow
         run: python3 tests/check_updater.py
       - name: Assemble debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        run: bash ./gradlew --no-daemon assembleDebug
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
