@@ -11,7 +11,7 @@ gradle=(root/'app/build.gradle').read_text()
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
 workflow=(root/'.github/workflows/publish-signed-release.yml').read_text()
 assert re.search(r'(?m)^\s*versionCode\s+[1-9][0-9]*\s*$', gradle)
-assert re.search(r"(?m)^\s*versionName\s+'[0-9]+\.[0-9]+\.[0-9]+[a-z]?'\s*$", gradle)
+assert re.search(r"(?m)^\s*versionName\s+'[0-9]+\.[0-9]+\.[0-9]+'\s*$", gradle)
 assert 'AppUpdater' in app and 'Check for updates' in app
 # General settings must show the installed Android package version BELOW the button.
 assert 'getPackageManager().getPackageInfo(getPackageName(),0)' in app
@@ -31,6 +31,7 @@ ET.fromstring(manifest)
 ET.parse(root/'app/src/main/res/xml/update_file_paths.xml')
 for key in ('WASP_KEYSTORE_FILE','WASP_KEYSTORE_PASSWORD','WASP_KEY_ALIAS','WASP_KEY_PASSWORD'):
     assert key in gradle and key in workflow
+assert 'Release tags must use numeric versions' in workflow
 assert 'gh release create' in workflow and 'gh api -X PATCH' in workflow and '-f make_latest=true' in workflow
 assert 'WASP-Mobile-Slate.apk.sha256' in workflow and 'apksigner' in workflow
 assert 'repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID' in workflow

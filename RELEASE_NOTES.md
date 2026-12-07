@@ -1,18 +1,21 @@
-# WASP v0.4.3a — Application Name Update
+# WASP v0.4.4 — Restore One-Tap Updates
 
-## What's changed
-- Renamed the Android launcher/display name from **WASP Slate** to **WASP**.
-- Updated user-facing native settings, onboarding, update dialogs, offline interface labels and server selection heading to show **WASP**.
-- Incremented Android version to **0.4.3a** (version code **8**).
-- Updated GitHub signed release validation and Android version comparison to support the `v0.4.3a` hotfix tag.
+## Fixed
+- Resolved the update path for devices running v0.4.3, which reject letter-suffixed release tags such as `v0.4.3a`.
+- Publish this version with a numeric GitHub release tag (`v0.4.4`) and Android version `0.4.4` / version code `9`.
+- Prevent future signed releases from using non-numeric version tags that older WASP builds cannot read.
 
-## Unchanged
-- Application package ID: `online.playy.waspslate` (needed for in-place updates)
-- Release asset: `WASP-Mobile-Slate.apk` (needed for existing in-app updaters)
-- Signing key, all WASP server data, locally bundled frontend, offline mode, multi-server settings, accounts, downloads and local storage management
-- No interface overhaul/facelift in this build; that is planned separately.
+## Preserved
+- Launcher/app name **WASP** (renamed in v0.4.3a)
+- On-device WASP player, multi-server selection, accounts, Local storage manager, and in-app updates
+- `online.playy.waspslate` package ID, signing continuity, and release asset name `WASP-Mobile-Slate.apk`
 
-## Compatibility and deployment
-Push the source using the included PowerShell helper. Use the existing permanent signing secrets to build a signed APK. A build with a different signing certificate cannot update an existing signed installation.
+## Upgrade
+- Publish this update using **the same signing key**, without deleting the installed WASP app.
+- Open **General settings → Check for updates** on a v0.4.3 install after the signed v0.4.4 release is published.
+- Android displays its normal installation approval; saved server settings should remain when signing identity matches.
 
-**GitHub Release title:** `WASP v0.4.3a — Application Name Update`
+## Validation
+Source-level Java, UI-shell, updater, identity and workflow checks should pass. The GitHub-signed APK and actual on-device update must be verified in GitHub Actions and on an Android device.
+
+**GitHub Release title:** `WASP v0.4.4 — Restore One-Tap Updates`

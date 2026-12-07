@@ -1,8 +1,8 @@
-# WASP v0.4.3a — Validation
+# WASP v0.4.4 — Validation
 
-- Check source for visible app-label changes (Android resources, activity, native updater and server-menu labels).
-- Check unchanged package ID and asset filename compatibility with v0.4.3.
-- Run standalone Java tests, offline shell checks, updater contract checks, and APK identity assertions.
-- Verify new suffix hotfix version is sorted after v0.4.3.
-
-The final signed APK build, Android device installation and publication must be verified via GitHub Actions and on-device testing.
+- Confirm Android version is **0.4.4**, version code **9**, and app ID `online.playy.waspslate`.
+- Confirm the launcher name stays **WASP** and the GitHub update APK filename is unchanged.
+- Confirm signed-release workflow rejects letter suffixes for future tags.
+- Check version comparator order `0.4.3 < 0.4.3a < 0.4.4`.
+- Run `bash tests/run-tests.sh`, `python tests/check_updater.py`, `python tests/check_offline_shell.py` and `python tests/check_slate_identity.py`.
+- Verify GitHub Actions APK build, signing and actual phone installation after publication.
