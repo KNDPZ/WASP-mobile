@@ -16,6 +16,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
+import android.os.StatFs;
 import android.os.Looper;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -36,6 +37,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.webkit.WebStorage;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -52,6 +54,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.io.File;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -88,7 +92,7 @@ public final class MainActivity extends Activity {
     private volatile String activeOrigin="";
     private boolean destroyed=false;
     private boolean usingOfflineSlate=false;
-    private enum Section { HOME, GENERAL, SERVERS, ACCOUNTS }
+    private enum Section { HOME, GENERAL, STORAGE, SERVERS, ACCOUNTS }
     private Section section=Section.HOME;
 
     @Override public void onCreate(Bundle saved) {
@@ -207,13 +211,15 @@ public final class MainActivity extends Activity {
             TextView slateIdentity=text("WASP SLATE  ·  ON-DEVICE PLAYER",11,ACCENT,true);
             page.addView(slateIdentity);space(page,23);
             renderGeneral(page);
+        }else if(section==Section.STORAGE){
+            renderStorage(page);
         }else if(section==Section.SERVERS){
             renderServers(page);
         }else{
             renderAccounts(page);
         }
         space(page,14);
-        if(section==Section.SERVERS||section==Section.ACCOUNTS)
+        if(section==Section.STORAGE||section==Section.SERVERS||section==Section.ACCOUNTS)
             fullButton(page,"Back to general settings",false,()->showSection(Section.GENERAL));
         fullButton(page,"Back to WASP",false,this::closeSettings);
     }
@@ -239,6 +245,9 @@ public final class MainActivity extends Activity {
         fullButton(page,"Server settings",true,()->showSection(Section.SERVERS));
         fullButton(page,"Account management",true,()->showSection(Section.ACCOUNTS));
         fullButton(page,"Reload WASP",true,()->{closeSettings();if(web!=null)web.reload();checkConnection();});
+        space(page,12);heading(page,"Local storage");
+        subtitle(page,"See how much phone storage WASP Slate is using for app data, cache, and downloaded tracks. You can clear each section independently without touching your WASP servers.");
+        fullButton(page,"Manage",true,()->showSection(Section.STORAGE));
         space(page,12);heading(page,"App updates");
         subtitle(page,"WASP Slate checks the official GitHub Releases feed when opened (at most once daily). New versions download inside the app with a progress bar, then Android asks to confirm installation. No need to download an APK manually.");
         fullButton(page,"Check for updates",true,()->appUpdater.check(true));
@@ -258,6 +267,224 @@ public final class MainActivity extends Activity {
         space(page,12);heading(page,"About");
         subtitle(page,"The interface and navigation are installed on your device. Your configured server provides live songs, artwork, playlists, sessions and music streams. Internet access is required to retrieve that information.\n\nUpdating the Android app doesn't modify any WASP server. Only signed updates from the official configured release repository should be installed.");
     }
+    private void renderStorage(LinearLayout page){
+        heading(page,"Local storage");
+        subtitle(page,"The WASP shell and your saved device-side data live on this phone. Server music libraries stay on the remote WASP domains you connect to.");
+        StorageStats stats=collectStorageStats();
+
+        LinearLayout summary=card(page);
+        summary.addView(text("Phone storage report",18,WHITE,true));
+        space(summary,8);
+        addInfoLine(summary,"Phone capacity",formatBytes(stats.phoneTotal));
+        addInfoLine(summary,"Currently free",formatBytes(stats.phoneFree));
+        addInfoLine(summary,"Tracked WASP Slate storage",formatBytes(stats.totalTracked()));
+
+        LinearLayout dataCard=card(page);
+        dataCard.addView(text("App data",18,WHITE,true));
+        space(dataCard,6);
+        TextView dataDesc=text("Saved servers, per-domain sign-in state, offline shell data and on-device settings stored by WASP Slate.",12,MUTED,false);
+        dataDesc.setLineSpacing(dp(2),1);
+        dataCard.addView(dataDesc);
+        space(dataCard,8);
+        addInfoLine(dataCard,"Used",formatBytes(stats.appData));
+        addInfoLine(dataCard,"Share of phone",shareOfPhone(stats.appData,stats.phoneTotal));
+        fullButton(dataCard,"Clear app data",false,this::confirmClearAppData);
+
+        LinearLayout cacheCard=card(page);
+        cacheCard.addView(text("Cache",18,WHITE,true));
+        space(cacheCard,6);
+        TextView cacheDesc=text("Temporary web cache, fetched pages and disposable files. Clearing this may help if the bundled shell needs a fresh reload.",12,MUTED,false);
+        cacheDesc.setLineSpacing(dp(2),1);
+        cacheCard.addView(cacheDesc);
+        space(cacheCard,8);
+        addInfoLine(cacheCard,"Used",formatBytes(stats.cache));
+        addInfoLine(cacheCard,"Share of phone",shareOfPhone(stats.cache,stats.phoneTotal));
+        fullButton(cacheCard,"Clear cache",false,this::confirmClearCache);
+
+        LinearLayout tracksCard=card(page);
+        tracksCard.addView(text("Downloaded tracks",18,WHITE,true));
+        space(tracksCard,6);
+        TextView tracksDesc=text("Tracks downloaded by WASP Slate for offline keeping on this device. These are app-managed files only.",12,MUTED,false);
+        tracksDesc.setLineSpacing(dp(2),1);
+        tracksCard.addView(tracksDesc);
+        space(tracksCard,8);
+        addInfoLine(tracksCard,"Used",formatBytes(stats.downloadedTracks));
+        addInfoLine(tracksCard,"Share of phone",shareOfPhone(stats.downloadedTracks,stats.phoneTotal));
+        addInfoLine(tracksCard,"Folder",tracksDirectory().getAbsolutePath());
+        fullButton(tracksCard,"Clear downloaded tracks",false,this::confirmClearDownloadedTracks);
+    }
+
+    private static final class StorageStats {
+        long phoneTotal, phoneFree, appData, cache, downloadedTracks;
+        long totalTracked(){return appData+cache+downloadedTracks;}
+    }
+
+    private StorageStats collectStorageStats(){
+        StorageStats stats=new StorageStats();
+        try{
+            StatFs stat=new StatFs(getFilesDir().getAbsolutePath());
+            stats.phoneTotal=stat.getTotalBytes();
+            stats.phoneFree=stat.getAvailableBytes();
+        }catch(Exception ignored){}
+        long cacheBytes=directorySize(getCacheDir())+directorySize(getCodeCacheDir());
+        long totalData=directorySize(getDataDir());
+        stats.cache=cacheBytes;
+        stats.appData=Math.max(0L,totalData-cacheBytes);
+        stats.downloadedTracks=directorySize(tracksDirectory());
+        return stats;
+    }
+
+    private void addInfoLine(LinearLayout parent,String label,String value){
+        LinearLayout line=row();
+        TextView left=text(label,12,MUTED,true);
+        LinearLayout.LayoutParams leftParams=new LinearLayout.LayoutParams(0,-2,1f);
+        line.addView(left,leftParams);
+        TextView right=text(value,12,WHITE,true);
+        right.setGravity(Gravity.END);
+        LinearLayout.LayoutParams rightParams=new LinearLayout.LayoutParams(0,-2,1.2f);
+        line.addView(right,rightParams);
+        parent.addView(line,new LinearLayout.LayoutParams(-1,-2));
+        space(parent,5);
+    }
+
+    private String shareOfPhone(long bytes,long total){
+        if(bytes<=0||total<=0)return "0%";
+        double pct=(bytes*100.0)/total;
+        return String.format(Locale.US,"%.2f%%",pct);
+    }
+
+    private String formatBytes(long bytes){
+        if(bytes<=0)return "0 B";
+        final String[] units={"B","KB","MB","GB","TB"};
+        double value=bytes;
+        int index=0;
+        while(value>=1024 && index<units.length-1){value/=1024.0;index++;}
+        return String.format(Locale.US,index==0?"%.0f %s":"%.2f %s",value,units[index]);
+    }
+
+    private File tracksDirectory(){
+        File base=getExternalFilesDir(Environment.DIRECTORY_MUSIC);
+        if(base==null)base=new File(getFilesDir(),"downloaded-tracks");
+        File dir=new File(base,"WASP-Slate-Tracks");
+        if(!dir.exists())dir.mkdirs();
+        return dir;
+    }
+
+    private File uniqueFile(File dir,String name){
+        String clean=(name==null||name.trim().isEmpty())?"downloaded-track":name.trim();
+        File target=new File(dir,clean);
+        if(!target.exists())return target;
+        int dot=clean.lastIndexOf('.');
+        String stem=dot>0?clean.substring(0,dot):clean;
+        String ext=dot>0?clean.substring(dot):"";
+        int i=2;
+        while(true){
+            File candidate=new File(dir,stem+" ("+i+")"+ext);
+            if(!candidate.exists())return candidate;
+            i++;
+        }
+    }
+
+    private long directorySize(File file){
+        if(file==null||!file.exists())return 0L;
+        if(file.isFile())return file.length();
+        long total=0L;
+        File[] children=file.listFiles();
+        if(children==null)return 0L;
+        for(File child:children)total+=directorySize(child);
+        return total;
+    }
+
+    private boolean deleteContents(File dir){
+        if(dir==null||!dir.exists())return true;
+        boolean ok=true;
+        File[] children=dir.listFiles();
+        if(children==null)return true;
+        for(File child:children)ok=deleteRecursively(child)&&ok;
+        return ok;
+    }
+
+    private boolean deleteRecursively(File file){
+        if(file==null||!file.exists())return true;
+        boolean ok=true;
+        if(file.isDirectory()){
+            File[] children=file.listFiles();
+            if(children!=null)for(File child:children)ok=deleteRecursively(child)&&ok;
+        }
+        return file.delete()&&ok;
+    }
+
+    private void confirmClearCache(){
+        new AlertDialog.Builder(this).setTitle("Clear cache?")
+            .setMessage("This removes temporary cached files from WASP Slate. Your saved servers, accounts and downloaded tracks stay intact.")
+            .setPositiveButton("Clear",(d,w)->clearCacheData())
+            .setNegativeButton("Cancel",null).show();
+    }
+
+    private void clearCacheData(){
+        worker.execute(()->{
+            deleteContents(getCacheDir());
+            deleteContents(getCodeCacheDir());
+            ui.post(()->{
+                if(destroyed)return;
+                if(web!=null)web.clearCache(true);
+                toast("Cache cleared.");
+                if(section==Section.STORAGE)renderSection();
+            });
+        });
+    }
+
+    private void confirmClearDownloadedTracks(){
+        new AlertDialog.Builder(this).setTitle("Clear downloaded tracks?")
+            .setMessage("This deletes tracks that WERE downloaded and stored locally by WASP Slate on this phone. Server music libraries remain unchanged.")
+            .setPositiveButton("Delete",(d,w)->clearDownloadedTracks())
+            .setNegativeButton("Cancel",null).show();
+    }
+
+    private void clearDownloadedTracks(){
+        worker.execute(()->{
+            deleteContents(tracksDirectory());
+            ui.post(()->{
+                if(destroyed)return;
+                toast("Downloaded tracks cleared.");
+                if(section==Section.STORAGE)renderSection();
+            });
+        });
+    }
+
+    private void confirmClearAppData(){
+        new AlertDialog.Builder(this).setTitle("Clear app data?")
+            .setMessage("This resets WASP Slate on this phone: saved servers, selected main/fallback links, local sign-in sessions, and offline web data will be removed. Downloaded tracks are kept unless you clear them separately.")
+            .setPositiveButton("Clear",(d,w)->clearAppData())
+            .setNegativeButton("Cancel",null).show();
+    }
+
+    private void clearAppData(){
+        worker.execute(()->{
+            deleteContents(getFilesDir());
+            deleteContents(getNoBackupFilesDir());
+            deleteContents(new File(getApplicationInfo().dataDir,"shared_prefs"));
+            deleteContents(new File(getApplicationInfo().dataDir,"databases"));
+            ui.post(()->{
+                if(destroyed)return;
+                try{getSharedPreferences(PREFS,MODE_PRIVATE).edit().clear().commit();}catch(Exception ignored){}
+                try{CookieManager manager=CookieManager.getInstance();manager.removeAllCookies(null);manager.flush();}catch(Exception ignored){}
+                try{WebStorage.getInstance().deleteAllData();}catch(Exception ignored){}
+                if(web!=null){
+                    web.clearHistory();
+                    web.clearFormData();
+                    web.clearSslPreferences();
+                    web.clearCache(true);
+                }
+                servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
+                openOfflineSlate();
+                showSection(Section.STORAGE);
+                toast("App data cleared. WASP Slate is back to local-only setup mode.");
+            });
+        });
+    }
+
     private void renderServers(LinearLayout page){
         heading(page,"Server settings");
         subtitle(page,"Add as many WASP domains as you want. Main is the default every time the app opens. Fallback is available if Main is offline. You can switch to any server from the Server menu in the web player.");
@@ -473,7 +700,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.4.0");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.4.3");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient(){
@@ -538,7 +765,6 @@ public final class MainActivity extends Activity {
         });
         web.setDownloadListener((url,agent,disposition,type,length)->{
             Uri link=Uri.parse(url);if(!ServerAddress.isAllowedNavigation(activeOrigin,url)) {openExternal(link);return;}
-            if(Build.VERSION.SDK_INT<29){openExternal(link);return;}
             try{
                 DownloadManager.Request request=new DownloadManager.Request(link);
                 request.setMimeType(type);request.addRequestHeader("User-Agent",agent);
@@ -546,7 +772,8 @@ public final class MainActivity extends Activity {
                 if(cookies!=null)request.addRequestHeader("Cookie",cookies);
                 String name=URLUtil.guessFileName(url,disposition,type);
                 request.setTitle(name);request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name);
+                File target=uniqueFile(tracksDirectory(),name);
+                request.setDestinationUri(Uri.fromFile(target));
                 ((DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE)).enqueue(request);
             }catch(Exception e){openExternal(link);}
         });
@@ -556,6 +783,7 @@ public final class MainActivity extends Activity {
         if("settings".equals(action)){showSection(Section.GENERAL);return;}
         if("accounts".equals(action)){showSection(Section.ACCOUNTS);return;}
         if("servers".equals(action)){showSection(Section.SERVERS);return;}
+        if("storage".equals(action)){showSection(Section.STORAGE);return;}
         if("switch".equals(action)){
             String path=uri.getLastPathSegment();ServerRegistry.Entry next=servers.find(path);
             if(next!=null){openServer(next);closeSettings();}
