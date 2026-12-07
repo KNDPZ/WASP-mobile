@@ -1,8 +1,13 @@
-# WASP Mobile Slate v0.4.0 — Offline-Ready Player + Automatic Signed Releases
+# WASP Mobile Slate v0.4.1 — Update Version Indicator
 
 A **standalone Android app** that bundles the WASP v18.8.0c frontend. This is **not** the WASP music server. It does not bundle tracks, passwords, a default music server, the Cloudflare backend, Docker, or a public catalogue.
 
-## What is new
+## What is new in v0.4.1
+
+- **Update status indicator:** Native General settings now shows the installed APK version (read from Android PackageManager) directly below **Check for updates**. Beside it, the latest GitHub check status shows Not checked, Checking…, Up to date, vX.Y.Z available, or Check failed. The status persists when navigating between native settings pages during a session.
+- **Version bump:** 0.4.1 / versionCode 5 to test GitHub release detection with a published signed v0.4.1 APK. No changes to the WASP backend or music player.
+
+## Previous v0.4.0 changes
 
 - **Set up later** opens the actual bundled WASP UI (with an empty catalogue) without supplying a server.
 - The user's choice persists across restarts until they add a server.
@@ -45,4 +50,4 @@ This is for direct/sideload distribution. Google Play distribution must use Goog
 
 Standalone Java tests and source checks are provided under `tests/`. Chromium verifies the local server-dropdown UI but this environment does **not** have Android SDK, and actual APK installation/playback/network routing are not proven until CI/device testing. Opening WASP without any server gives an empty catalogue, not cached downloads. The server and users retain responsibility for what they make available.
 
-**App ID:** `online.playy.waspslate`. **Version:** `0.4.0` / code `4`. **Min API:** 26; **target API:** 36. **Bundled frontend:** WASP v18.8.0c.
+**App ID:** `online.playy.waspslate`. **Version:** `0.4.1` / code `5`. **Min API:** 26; **target API:** 36. **Bundled frontend:** WASP v18.8.0c.

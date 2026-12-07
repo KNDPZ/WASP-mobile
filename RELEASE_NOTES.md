@@ -1,34 +1,25 @@
-# WASP Mobile Slate v0.4.0 — Offline Slate, Setup Later and Auto-Publish Updates
+# WASP Mobile Slate v0.4.1 — Update Version Indicator
 
-**GitHub Release title:** `WASP Mobile Slate v0.4.0 — Offline-Ready Player and Streamlined Settings`
+**GitHub Release title:** `WASP Mobile Slate v0.4.1 — Update Version Indicator`
 
-## Added
-- **Set up later** on first-run onboarding. Opens the locally installed WASP v18.8.0c mobile interface without songs, servers or accounts. Preference persists across restarts.
-- Empty-state panel inside the WASP player with an Add server shortcut.
-- Local empty read-only API responses on a reserved offline origin, without making calls to a default server.
-- Block off-origin fetches in offline mode and unregistered remote resource requests when browsing a configured server.
-- WebView response caching for bundled CSS/JS/images; no server database, credentials or media is packaged.
-- Dedicated **Back to general settings** on the Server Settings and Account Management pages, above Back to WASP.
-- Automated version-aware GitHub Releases publishing on pushes to main when signing secrets are configured and no release exists for the version.
+## New
+- Added an **Installed version: vX.Y.Z** indicator directly below **Check for updates** in General settings. It uses Android's installed package version, not a string copied from the website or release notes.
+- Added a status indicator beside the installed version: **Not checked**, **Checking…**, **Up to date**, **vX.Y.Z available**, or **Check failed**. This reflects the existing GitHub Releases update check, including automatic daily checks.
+- The previous hard-coded Android version in the Server settings description was removed to avoid contradicting the actual installed version.
+- Version increased from **0.4.0 (code 4)** to **0.4.1 (code 5)** for an actual version-upgrade test.
 
-## Changed
-- Hid the redundant settings tab strip and `Mobile settings` heading. General, Server and Account settings remain accessible from the existing buttons.
-- Application version `0.4.0` (`versionCode 4`); Android app package remains `online.playy.waspslate`.
-- Versioned local Slate CSS/JS references to avoid retaining old assets across app updates.
-- Updated debug build artifact name.
+## Unchanged
+- Built-in WASP v18.8.0c offline interface, multi-server and per-domain account settings, optional setup, backend-only song access, and updater download/verification/install logic.
+- Android application ID `online.playy.waspslate` and signing requirements.
+- WASP servers, Docker, Cloudflare and music data are not modified.
 
-## Compatible / unchanged
-- Source WASP frontend v18.8.0c, original player and navigation, server-only streaming, separate accounts and domains.
-- The remote WASP web server/Cloudflare Worker/Docker deployment is not modified.
-- No offline songs or media download. Login and live metadata require a registered server.
+## Upgrade / publishing
+1. Apply the small patch to `KNDPZ/WASP-mobile` on `main`. This version bump is intended to trigger the existing signed release workflow.
+2. **First configure all four signing secrets** documented in `UPDATE_SETUP.md`; the workflow cannot publish a signed APK without them.
+3. Verify GitHub Actions publishes **v0.4.1** with `WASP-Mobile-Slate.apk` and SHA-256 digest. A debug APK artifact alone does not appear in the in-app update feed.
+4. A previously installed signed v0.4.0 with the **same signing certificate** can discover v0.4.1 and update in place. A debug-signed v0.4.0 cannot upgrade to a differently signed release; a one-time reinstall may be necessary.
+5. The GitHub release repository must be publicly accessible for users' unauthenticated update checks; Android requires user confirmation to install.
 
-## Deployment
-1. Replace files in your **separate** `KNDPZ/WASP-mobile` repo (not `KNDPZ/WASP`). Commit on main.
-2. The debug APK workflow runs for tests. If signing secrets are configured, an additional workflow can publish the signed `v0.4.0` GitHub Release automatically.
-3. Installed v0.3.0 users see the update through the app only if a **published public signed release** is available. Same signing certificate and higher versionCode are required; switching from debug to release signing may require a one-time reinstall.
-4. Android final install approval is still required.
-5. If peer music or artwork uses unregistered domains, the stricter origin policy can block it. Register the origin or use a suitable server-side relay.
-
-## Verification
-- 24 standalone Java tests passed, APK static asset tests passed, updater/workflow checks passed, JS syntax checks passed, server-switcher isolated Chromium check passed.
-- Android compilation, live server login/playback and automatic APK installation have **not** been tested in this environment. Use GitHub Actions and Android phone validation before public distribution.
+## Validation
+- Standalone Java tests, bundled asset checks, updater workflow contract test and source assertions for this indicator passed locally.
+- Android APK build, live GitHub Release publication and actual device upgrade were **not** run here; verify with GitHub Actions and an Android phone.

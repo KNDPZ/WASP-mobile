@@ -80,6 +80,11 @@ public final class MainActivity extends Activity {
     private ServerRegistry servers;
     private StaticWaspAssets assets;
     private AppUpdater appUpdater;
+    // These status fields are updated by the native release checker and survive
+    // closing/reopening General settings within the current app session.
+    private TextView updateStatusLabel;
+    private String updateStatusText="Not checked";
+    private boolean updateAvailable=false;
     private volatile String activeOrigin="";
     private boolean destroyed=false;
     private boolean usingOfflineSlate=false;
@@ -94,6 +99,14 @@ public final class MainActivity extends Activity {
         servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
         assets=new StaticWaspAssets(this);
         appUpdater=new AppUpdater(this);
+        appUpdater.setStatusListener((message, available) -> {
+            updateStatusText=message;
+            updateAvailable=available;
+            if(updateStatusLabel!=null){
+                updateStatusLabel.setText(message);
+                updateStatusLabel.setTextColor(available?ACCENT:MUTED);
+            }
+        });
         root=new FrameLayout(this);root.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=30){
             root.setOnApplyWindowInsetsListener((v,insets)->{
@@ -129,6 +142,13 @@ public final class MainActivity extends Activity {
         if(bold)v.setTypeface(Typeface.create("sans-serif-rounded",Typeface.BOLD));
         else v.setTypeface(Typeface.create("sans-serif-rounded",Typeface.NORMAL));
         return v;
+    }
+    private String installedAppVersion(){
+        try {
+            android.content.pm.PackageInfo info=getPackageManager().getPackageInfo(getPackageName(),0);
+            if(info.versionName!=null && !info.versionName.trim().isEmpty()) return info.versionName.trim();
+        } catch(android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        return "unknown";
     }
     private LinearLayout column(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.VERTICAL);return v;}
     private LinearLayout row(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.HORIZONTAL);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
@@ -172,6 +192,7 @@ public final class MainActivity extends Activity {
         section=Section.HOME;overlay.setVisibility(View.GONE);
     }
     private void renderSection(){
+        updateStatusLabel=null;
         overlay.removeAllViews();overlay.setVisibility(View.VISIBLE);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
@@ -212,13 +233,26 @@ public final class MainActivity extends Activity {
     private void renderGeneral(LinearLayout page){
         heading(page,"Server settings");
         ServerRegistry.Entry active=servers.active();
-        subtitle(page,"Current server: "+(active==null?"None":active.url)+"\nApp version 0.4.0 · Bundled WASP v18.8.0c");
+        subtitle(page,"Current server: "+(active==null?"None":active.url)+"\nBundled WASP v18.8.0c");
         fullButton(page,"Server settings",true,()->showSection(Section.SERVERS));
         fullButton(page,"Account management",true,()->showSection(Section.ACCOUNTS));
         fullButton(page,"Reload WASP",true,()->{closeSettings();if(web!=null)web.reload();checkConnection();});
         space(page,12);heading(page,"App updates");
         subtitle(page,"WASP Slate checks the official GitHub Releases feed when opened (at most once daily). New versions download inside the app with a progress bar, then Android asks to confirm installation. No need to download an APK manually.");
         fullButton(page,"Check for updates",true,()->appUpdater.check(true));
+        // Use the installed APK's package metadata, never a hard-coded version
+        // string. The right-hand status reflects the latest GitHub check.
+        LinearLayout versionRow=row();
+        LinearLayout.LayoutParams versionRowParams=new LinearLayout.LayoutParams(-1,-2);
+        versionRowParams.bottomMargin=dp(14);
+        page.addView(versionRow,versionRowParams);
+        TextView currentVersion=text("Installed version: v"+installedAppVersion(),13,WHITE,true);
+        LinearLayout.LayoutParams currentParams=new LinearLayout.LayoutParams(0,-2,1.25f);
+        versionRow.addView(currentVersion,currentParams);
+        updateStatusLabel=text(updateStatusText,12,updateAvailable?ACCENT:MUTED,updateAvailable);
+        updateStatusLabel.setGravity(Gravity.END);
+        LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(0,-2,1);
+        versionRow.addView(updateStatusLabel,statusParams);
         space(page,12);heading(page,"About");
         subtitle(page,"The interface and navigation are installed on your device. Your configured server provides live songs, artwork, playlists, sessions and music streams. Internet access is required to retrieve that information.\n\nUpdating the Android app doesn't modify any WASP server. Only signed updates from the official configured release repository should be installed.");
     }

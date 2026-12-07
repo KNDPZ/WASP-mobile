@@ -13,6 +13,12 @@ workflow=(root/'.github/workflows/publish-signed-release.yml').read_text()
 assert re.search(r'(?m)^\s*versionCode\s+[1-9][0-9]*\s*$', gradle)
 assert re.search(r"(?m)^\s*versionName\s+'[0-9]+\.[0-9]+\.[0-9]+'\s*$", gradle)
 assert 'AppUpdater' in app and 'Check for updates' in app
+# General settings must show the installed Android package version BELOW the button.
+assert 'getPackageManager().getPackageInfo(getPackageName(),0)' in app
+assert 'Installed version: v' in app
+assert app.index('fullButton(page,"Check for updates"') < app.index('Installed version: v')
+assert 'appUpdater.setStatusListener(' in app
+assert 'reportStatus(' in up and 'setStatusListener(' in up
 assert 'appUpdater.check(false)' in app and 'appUpdater.check(true)' in app
 assert 'sha256:' in up and 'MessageDigest' in up
 assert 'getPackageArchiveInfo' in up and 'candidate.packageName' in up

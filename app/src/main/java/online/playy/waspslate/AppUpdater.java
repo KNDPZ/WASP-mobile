@@ -55,6 +55,13 @@ final class AppUpdater {
     private boolean busy = false;
     private File pendingInstall;
     private boolean awaitingInstallPermission = false;
+    interface StatusListener { void onStatus(String message, boolean updateAvailable); }
+    private StatusListener statusListener;
+
+    void setStatusListener(StatusListener listener) { statusListener = listener; }
+    private void reportStatus(String text, boolean available) {
+        if (statusListener != null && !destroyed) statusListener.onStatus(text, available);
+    }
 
     AppUpdater(Activity activity) { this.activity = activity; }
 
@@ -65,6 +72,7 @@ final class AppUpdater {
                  .getLong(LAST_CHECK, 0) < CHECK_INTERVAL_MS) return;
         activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong(LAST_CHECK, now).apply();
         busy = true;
+        reportStatus("Checking…", false);
         executor.execute(() -> {
             try {
                 Release release = queryRelease();
@@ -72,15 +80,18 @@ final class AppUpdater {
                     busy = false;
                     if (destroyed) return;
                     if (release == null) {
+                        reportStatus("Up to date", false);
                         if (manual) toast("WASP Slate is up to date.");
                         return;
                     }
+                    reportStatus(release.version + " available", true);
                     confirmUpdate(release);
                 });
             } catch (Exception e) {
                 ui.post(() -> {
                     busy = false;
                     if (destroyed) return;
+                    reportStatus("Check failed", false);
                     if (manual) new AlertDialog.Builder(activity)
                         .setTitle("Unable to check updates")
                         .setMessage("GitHub Releases could not be checked. Your app still works offline.\n\n"
