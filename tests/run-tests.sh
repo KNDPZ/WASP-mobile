@@ -6,3 +6,9 @@ javac -d .test-classes app/src/main/java/online/playy/waspslate/ServerAddress.ja
 java -cp .test-classes ServerAddressTest
 java --add-modules jdk.httpserver -cp .test-classes ServerProbeTest
 rm -rf .test-classes
+
+# Standalone Java version comparator has no Android SDK dependency.
+work_dir=$(mktemp -d)
+trap 'rm -rf "$work_dir"' EXIT
+javac -d "$work_dir" app/src/main/java/online/playy/waspslate/VersionOrder.java tests/VersionOrderTest.java
+java -cp "$work_dir" VersionOrderTest

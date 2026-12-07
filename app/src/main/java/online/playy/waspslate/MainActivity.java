@@ -79,6 +79,7 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private ServerRegistry servers;
     private StaticWaspAssets assets;
+    private AppUpdater appUpdater;
     private volatile String activeOrigin="";
     private boolean destroyed=false;
     private enum Section { HOME, GENERAL, SERVERS, ACCOUNTS }
@@ -91,6 +92,7 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
         assets=new StaticWaspAssets(this);
+        appUpdater=new AppUpdater(this);
         root=new FrameLayout(this);root.setBackgroundColor(BG);
         if(Build.VERSION.SDK_INT>=30){
             root.setOnApplyWindowInsetsListener((v,insets)->{
@@ -111,6 +113,7 @@ public final class MainActivity extends Activity {
         // Cold starts prefer Main, even if a different server was used temporarily.
         ServerRegistry.Entry start=servers.main();
         if(start==null){showSection(Section.HOME);}else{servers.activate(start);openServer(start);}
+        ui.postDelayed(() -> { if(!destroyed) appUpdater.check(false); }, 2200);
     }
 
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
@@ -200,12 +203,15 @@ public final class MainActivity extends Activity {
     private void renderGeneral(LinearLayout page){
         heading(page,"Server settings");
         ServerRegistry.Entry active=servers.active();
-        subtitle(page,"Current server: "+(active==null?"None":active.url)+"\nApp version 0.2.0 · Bundled WASP v18.8.0c");
+        subtitle(page,"Current server: "+(active==null?"None":active.url)+"\nApp version 0.3.0 · Bundled WASP v18.8.0c");
         fullButton(page,"Server settings",true,()->showSection(Section.SERVERS));
         fullButton(page,"Account management",true,()->showSection(Section.ACCOUNTS));
         fullButton(page,"Reload WASP",true,()->{closeSettings();if(web!=null)web.reload();checkConnection();});
+        space(page,12);heading(page,"App updates");
+        subtitle(page,"WASP Slate checks the official GitHub Releases feed when opened (at most once daily). New versions download inside the app with a progress bar, then Android asks to confirm installation. No need to download an APK manually.");
+        fullButton(page,"Check for updates",true,()->appUpdater.check(true));
         space(page,12);heading(page,"About");
-        subtitle(page,"The interface and navigation are installed on your device. Your configured server provides live songs, artwork, playlists, sessions and music streams. Internet access is required to retrieve that information.\n\nApp updates are intentionally excluded from this preview.");
+        subtitle(page,"The interface and navigation are installed on your device. Your configured server provides live songs, artwork, playlists, sessions and music streams. Internet access is required to retrieve that information.\n\nUpdating the Android app doesn't modify any WASP server. Only signed updates from the official configured release repository should be installed.");
     }
     private void renderServers(LinearLayout page){
         heading(page,"Server settings");
@@ -419,7 +425,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.2.0");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASPSlate/0.3.0");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.setWebViewClient(new WebViewClient(){
@@ -560,9 +566,11 @@ public final class MainActivity extends Activity {
             .setMessage("Leaving the application may stop audio playback.")
             .setPositiveButton("Exit",(d,w)->finish()).setNegativeButton("Stay",null).show();
     }
+    @Override protected void onResume(){super.onResume();if(appUpdater!=null)appUpdater.onResume();}
     @Override protected void onPause(){super.onPause();CookieManager.getInstance().flush();}
     @Override protected void onDestroy(){
         destroyed=true;
+        if(appUpdater!=null)appUpdater.shutdown();
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
         if(web!=null){web.destroy();web=null;}
         worker.shutdownNow();super.onDestroy();

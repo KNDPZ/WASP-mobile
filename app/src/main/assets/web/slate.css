@@ -1,4 +1,4 @@
-/* WASP Slate v0.2.0 mobile-only bridge, bundled in the installed APK. */
+/* WASP Slate v0.3.0 mobile-only bridge, bundled in the installed APK. */
 @media (max-width:760px) {
   #accountMenu {display:none !important;}
   .slate-server {position:relative;display:block;margin-left:auto;flex:0 0 auto;z-index:50;}

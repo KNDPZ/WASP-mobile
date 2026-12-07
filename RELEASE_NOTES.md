@@ -1,38 +1,44 @@
-# GitHub release
+# WASP Mobile Slate v0.3.0 — In-app Updates & Signed Release Delivery
 
-**Title:** `WASP Mobile Slate v0.2.0 — Offline App Shell, Multi-Server & Accounts`
+**Base:** WASP Mobile Slate v0.2.0, retaining the bundled WASP v18.8.0c frontend and independent Android package `online.playy.waspslate`.
 
-**Description:**
+## New features
 
-This is a **separate Android application**, not an update to the original WASP server or prior WASP-Android repository. Based on the real WASP **v18.8.0c** mobile frontend.
+- Automatically checks the official GitHub stable Releases feed for newer app versions when opened (at most once every 24 hours); works independently of the user's chosen WASP server.
+- Adds **Mobile settings → General → App updates → Check for updates**.
+- In-app **Update now** button with actual download progress, release notes, cancel option and an Android installation handoff, with no manual APK file download.
+- Checks GitHub-provided SHA-256 asset digest, download size, package ID and version before passing the APK to Android's installer.
+- Secure `FileProvider` URI, per-app APK installation permission prompt for sideloaded distribution, no credential/token storage for checking releases.
+- New GitHub Actions **Publish signed WASP Slate update** workflow, signing from GitHub Actions secrets with a stable identity and publishing release asset `WASP-Mobile-Slate.apk`.
+- Separate release key setup and verification guide, `UPDATE_SETUP.md`.
 
-### New
+## Unchanged
 
-- Bundled WASP frontend (HTML, JS modules, CSS, player, icons) stored inside the APK; remote servers supply APIs, music, playlists, artwork and login sessions.
-- Offline-accessible native WASP Mobile settings, with **General / Servers / Accounts** tabs.
-- Unlimited named WASP domains, independent Main and Fallback role assignment, and manual switching.
-- Offline banner with Retry and a one-tap Fallback option when the active server cannot be reached.
-- Top-right **Server** dropdown in the mobile player replaces the site's **Sign In** entry; displays all configured servers and last-known account identities.
-- Native per-domain WASP login, logout, account refresh and original account-settings access via existing server endpoints. No saved passwords.
-- New Android package ID `online.playy.waspslate` so it installs alongside the previous WASP Android app.
-- Separate GitHub Actions debug APK workflow.
+- WASP v18.8.0c local offline frontend bundle, player and mobile menu.
+- Multi-server Main/Fallback/Additional list, quick Server dropdown, independently managed WASP accounts and login/logout.
+- All WASP backend APIs, streaming, live library, peer federation, Docker hosting and existing user repositories.
 
-### Compatibility and safeguards
+## Important upgrade requirements
 
-- Designed for WASP server **v18.8.0c** and compatible APIs; no backend changes or database migrations.
-- Main is selected at cold start; fallback is manually selectable, not automatic.
-- HTTPS first, explicit HTTP opt-in. No invalid TLS bypass. Login requires WASP identity verification.
-- WebView cookie sessions follow hostname boundaries, **not port** boundaries. Use different hostnames for independent logins on different ports.
-- Android API 26+, SDK 36, Java 17+, baseline AGP 9.5.0/Gradle 9.6.0.
+- End users still have to approve Android's installation confirmation; silent system-level app installation is not supported for ordinary devices.
+- The *APK downloads behind the scenes* to the app's protected cache. Users do not need a browser, file manager or manual APK download.
+- The update repository must be publicly readable; this build targets `KNDPZ/WASP-mobile`.
+- New releases must use a **stable, private release signing key** and increasing version codes. Earlier v0.2.0 debug APKs signed with ephemeral debug keys may require one-time uninstall/reinstall to transition.
+- Publishing a signed release is a distinct GitHub Actions workflow from the existing debug build.
+- This is an Android APK update feature, not a remote frontend-assets hot-update or a music-download feature.
+- **Google Play distributed apps must instead use Play In-App Updates**; see `UPDATE_SETUP.md`.
 
-### Validation
+## Tests
 
-- 15 address/security checks and 3 local HTTP-probe tests passed.
-- Offline static content/wiring checks passed.
-- Bundled WASP and Slate JavaScript syntax checks passed.
-- Isolated Chromium mobile server-dropdown DOM check passed.
-- **Android SDK build, live multi-server authentication, music playback, lock-screen behavior and physical device testing have not been performed here.** GitHub Actions is supplied but not executed.
+- Address/security and probe tests: 18 passed.
+- Release version comparison tests: 6 passed.
+- Static offline shell checks: passed.
+- Static source updater/release-workflow checks: passed.
+- Bundled WASP JavaScript syntax checks: passed.
+- Android Gradle build, signed APK publishing, Android install flow and live device tests: **not run in this environment**.
 
-### Upgrade
+## GitHub release
 
-This is an **independent v0.2.0 project**, not a patch to `WASP-Android` or `KNDPZ/WASP`. Create a new repository and build a debug APK through Android Studio or the supplied Action. Do not overwrite your existing Android Studio working tree or server code. Existing WASP servers require **no changes**.
+**Title:** `WASP Mobile Slate v0.3.0 — In-app Updates & Signed Release Delivery`
+
+**Description:** Adds automatic GitHub Release update detection and a Settings update checker, in-app SHA-256-verified APK download with progress, and Android installer handoff. Includes a separately secured signed-release workflow so subsequent APK updates can be installed over an existing release without manually downloading files. Retains all Slate v0.2.0 multi-server, account and offline-shell functionality. Requires public update releases, stable signing credentials and an Android device acceptance test. Google Play builds must use Play In-App Updates instead of this sideload updater.
