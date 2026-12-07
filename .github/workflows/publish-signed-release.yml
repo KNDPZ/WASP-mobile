@@ -124,6 +124,7 @@ jobs:
           bash ./tests/run-tests.sh
           python3 tests/check_offline_shell.py
           python3 tests/check_updater.py
+          python3 tests/check_slate_identity.py
 
       - name: Restore original signing keystore securely
         if: steps.release.outputs.publish == 'true'
@@ -159,6 +160,11 @@ jobs:
           [[ "$PACKAGE_LINE" == *"name='online.playy.waspslate'"* ]] || { echo 'Wrong Android package ID'; exit 1; }
           [[ "$PACKAGE_LINE" == *"versionCode='$EXPECTED_CODE'"* ]] || { echo 'Wrong versionCode'; exit 1; }
           [[ "$PACKAGE_LINE" == *"versionName='$EXPECTED_VERSION'"* ]] || { echo 'Wrong versionName'; exit 1; }
+          # Verify this is the distinct WASP Slate application, NOT the Android Studio reference.
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP Slate'" || { echo 'Wrong app label; refusing to release'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Missing offline WASP interface'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Missing WASP Slate navigation'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate.css' || { echo 'Missing WASP Slate styling'; exit 1; }
           mkdir -p dist
           cp "$APK" dist/WASP-Mobile-Slate.apk
           ( cd dist && sha256sum WASP-Mobile-Slate.apk > WASP-Mobile-Slate.apk.sha256 )
@@ -243,6 +249,9 @@ jobs:
           [[ "$BADGING" == *"name='online.playy.waspslate'"* ]] || { echo 'Wrong Android package ID'; exit 1; }
           [[ "$BADGING" == *"versionCode='$EXPECTED_CODE'"* ]] || { echo 'Wrong Android versionCode'; exit 1; }
           [[ "$BADGING" == *"versionName='$EXPECTED_VERSION'"* ]] || { echo 'Wrong Android versionName'; exit 1; }
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP Slate'" || { echo 'Draft APK is not WASP Slate'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Draft APK missing Slate frontend'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Draft APK missing offline website'; exit 1; }
           # Public signing cert is derived from the private key configured as a secret;
           # never upload or print the keystore. Refuse an APK signed by another key.
           EXPECTED_CERT=$("$JAVA_HOME/bin/keytool" -exportcert \

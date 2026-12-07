@@ -203,7 +203,9 @@ public final class MainActivity extends Activity {
         // Detail pages are standalone. The former General / Servers / Accounts
         // tab strip is deliberately hidden for future Slate navigation work.
         if(section==Section.GENERAL){
-            TextView title=text("General settings",30,WHITE,true);page.addView(title);space(page,25);
+            TextView title=text("General settings",30,WHITE,true);page.addView(title);space(page,7);
+            TextView slateIdentity=text("WASP SLATE  ·  ON-DEVICE PLAYER",11,ACCENT,true);
+            page.addView(slateIdentity);space(page,23);
             renderGeneral(page);
         }else if(section==Section.SERVERS){
             renderServers(page);

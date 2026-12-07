@@ -52,6 +52,10 @@
   window.waspSlateUpdate=function(payload){
     if(!payload || !Array.isArray(payload.servers))return;
     drop.replaceChildren();
+    const slateTitle=document.createElement('div');
+    slateTitle.className='slate-server-heading';
+    slateTitle.textContent='WASP Slate · Your servers';
+    drop.appendChild(slateTitle);
     for(const s of payload.servers){
       const entry=document.createElement('button');entry.type='button';entry.className='slate-server-entry';entry.setAttribute('role','menuitem');entry.setAttribute('aria-current',String(s.id===payload.active));
       const title=document.createElement('strong');title.textContent=(s.label||s.host)+(s.kind?' · '+s.kind:'');entry.appendChild(title);

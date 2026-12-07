@@ -1,25 +1,23 @@
-# WASP Mobile Slate v0.4.1 — Update Version Indicator
+# WASP Mobile Slate v0.4.2 — Restore Slate Identity & Protect Releases
 
-**GitHub Release title:** `WASP Mobile Slate v0.4.1 — Update Version Indicator`
+## Changes
+- Restore the **independently developed WASP Mobile Slate** codebase from our v0.4.1 source, not the Android Studio reference archive.
+- Preserve locally bundled WASP v18.8.0c music UI, offline **Set up later**, multi-server Main/Fallback selection, per-server account management, Server quick switcher and native standalone General / Server / Account pages.
+- Preserve **Check for updates** with native installed version and live status immediately below the button.
+- Add unobtrusive Slate-specific labels in General Settings and the server switcher, to distinguish the offline-installed Slate app from a WebView wrapper.
+- Increase Android app version to **0.4.2** (`versionCode 6`). No server code, D1 database or Docker changes.
+- Strengthen GitHub debug and signed release workflows: verify exact `online.playy.waspslate` package, app label **WASP Slate**, and bundled `web/index.html`, `web/slate.js`, `web/slate.css` before uploading/publishing an APK.
+- Keep the signed GitHub Releases updater (download/progress, checksum, Android installation confirmation) and draft release verification. **Do not publish an APK from the Android Studio reference project**.
 
-## New
-- Added an **Installed version: vX.Y.Z** indicator directly below **Check for updates** in General settings. It uses Android's installed package version, not a string copied from the website or release notes.
-- Added a status indicator beside the installed version: **Not checked**, **Checking…**, **Up to date**, **vX.Y.Z available**, or **Check failed**. This reflects the existing GitHub Releases update check, including automatic daily checks.
-- The previous hard-coded Android version in the Server settings description was removed to avoid contradicting the actual installed version.
-- Version increased from **0.4.0 (code 4)** to **0.4.1 (code 5)** for an actual version-upgrade test.
-
-## Unchanged
-- Built-in WASP v18.8.0c offline interface, multi-server and per-domain account settings, optional setup, backend-only song access, and updater download/verification/install logic.
-- Android application ID `online.playy.waspslate` and signing requirements.
-- WASP servers, Docker, Cloudflare and music data are not modified.
-
-## Upgrade / publishing
-1. Apply the small patch to `KNDPZ/WASP-mobile` on `main`. This version bump is intended to trigger the existing signed release workflow.
-2. **First configure all four signing secrets** documented in `UPDATE_SETUP.md`; the workflow cannot publish a signed APK without them.
-3. Verify GitHub Actions publishes **v0.4.1** with `WASP-Mobile-Slate.apk` and SHA-256 digest. A debug APK artifact alone does not appear in the in-app update feed.
-4. A previously installed signed v0.4.0 with the **same signing certificate** can discover v0.4.1 and update in place. A debug-signed v0.4.0 cannot upgrade to a differently signed release; a one-time reinstall may be necessary.
-5. The GitHub release repository must be publicly accessible for users' unauthenticated update checks; Android requires user confirmation to install.
+## Upgrade & compatibility
+- Apply the full independent Slate source to `KNDPZ/WASP-mobile` using the included PowerShell helper, review the exact Git changes, then commit and push. No existing WASP server deployment is touched.
+- Publishing `v0.4.2` requires your already-configured permanent signing secrets and the same signing key as earlier signed Slate releases.
+- If a prior APK used a different package ID or signature, Android cannot install this as an in-place update; install WASP Slate separately or back up app data before a one-time replacement.
+- The v0.4.1 draft can be left unpublished. This v0.4.2 release must contain the separately built and verified `WASP-Mobile-Slate.apk` (do not attach the Android Studio APK).
+- **Offline means the site shell and settings are installed on-device, not offline song streaming.** APIs, audio, and art still require the configured server; direct unregistered peer/CDN resources may be blocked.
 
 ## Validation
-- Standalone Java tests, bundled asset checks, updater workflow contract test and source assertions for this indicator passed locally.
-- Android APK build, live GitHub Release publication and actual device upgrade were **not** run here; verify with GitHub Actions and an Android phone.
+- Java standalone tests, offline shell checks, updater checks, Slate identity checks and web JS syntax verified locally.
+- No Android SDK/Gradle APK build or live update was executed in this environment. GitHub Actions must verify the signed APK and users should device-test server switching, accounts, playback, and update installation.
+
+**GitHub Release title:** `WASP Mobile Slate v0.4.2 — Restore Slate Identity & Protect Releases`

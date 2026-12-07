@@ -1,11 +1,9 @@
-# WASP Mobile Slate v0.4.1 — Test report
+# WASP Mobile Slate v0.4.2 — Test report
 
-**Baseline:** User's last corrected v0.4.0 repository archive (successful debug CI build).
+Baseline: WASP Mobile Slate v0.4.1 full-source ZIP plus synchronized signed-release workflow and updater test. Android Studio `.rar` was used only for comparison and contributed **no source files**.
 
-- 24 standalone Java URL/probe/version tests passed locally.
-- Bundled WASP offline-shell asset assertions passed.
-- Updater release-workflow contract assertions passed.
-- New v0.4.1 source checks: installed version reads `PackageInfo.versionName`; displayed directly beneath the Check for updates button; asynchronous updater status change hooks are wired to General settings; current code/name increase to 5 / 0.4.1.
-- Android SDK is unavailable in this environment; the actual APK compilation and device UI have **not** been run here.
+Local checks: see commands in terminal, includes 24 Java address/probe/version tests, `tests/check_offline_shell.py`, `tests/check_updater.py`, `tests/check_slate_identity.py`, and JavaScript syntax (`node --check`).
 
-**Device acceptance:** Open General settings, check that `Installed version: v0.4.1` appears beneath Check for updates; tap the button and verify the right-hand status changes appropriately. If the GitHub Release is public and newer, expect an update prompt. Test the signature-matching in-place upgrade on a separate 0.4.0 signed installation.
+CI workflow now includes APK checks for exact Slate application ID, label and bundled site assets before artifact upload and signed release.
+
+Not performed in this environment: Android Gradle compilation, signed release creation, GitHub push, or phone-side update and playback tests.
