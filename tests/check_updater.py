@@ -10,7 +10,8 @@ app=(root/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_tex
 gradle=(root/'app/build.gradle').read_text()
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
 workflow=(root/'.github/workflows/publish-signed-release.yml').read_text()
-assert 'versionCode 4' in gradle and "versionName '0.4.0'" in gradle
+assert re.search(r'(?m)^\s*versionCode\s+[1-9][0-9]*\s*$', gradle)
+assert re.search(r"(?m)^\s*versionName\s+'[0-9]+\.[0-9]+\.[0-9]+'\s*$", gradle)
 assert 'AppUpdater' in app and 'Check for updates' in app
 assert 'appUpdater.check(false)' in app and 'appUpdater.check(true)' in app
 assert 'sha256:' in up and 'MessageDigest' in up
@@ -24,7 +25,17 @@ ET.fromstring(manifest)
 ET.parse(root/'app/src/main/res/xml/update_file_paths.xml')
 for key in ('WASP_KEYSTORE_FILE','WASP_KEYSTORE_PASSWORD','WASP_KEY_ALIAS','WASP_KEY_PASSWORD'):
     assert key in gradle and key in workflow
-assert 'gh release create' in workflow and '--latest' in workflow
-assert 'push:' in workflow and 'steps.release.outputs.publish' in workflow
+assert 'gh release create' in workflow and 'gh release edit' in workflow and '--latest' in workflow
+assert 'WASP-Mobile-Slate.apk.sha256' in workflow and 'apksigner' in workflow
+assert 'sha256:' in workflow and '--draft' in workflow and '--draft=false' in workflow
+for feature, fragment in (
+    ('push-triggered release automation', 'push:'),
+    ('release publication guard', 'steps.release.outputs.publish'),
+):
+    if fragment not in workflow:
+        raise AssertionError(
+            f'Missing {feature} in .github/workflows/publish-signed-release.yml. '
+            'Upload BOTH the workflow and tests/check_updater.py from the same patch.'
+        )
 assert '--notes-file RELEASE_NOTES.md' in workflow
 print('PASS: verified APK update checks and signed release workflow contract')
