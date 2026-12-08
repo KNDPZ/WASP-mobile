@@ -13,8 +13,14 @@ for expected in ('Support independent projects and hosting','Buy me a coffee',
                  'https://buymeacoffee.com/kndpz','Intent.ACTION_VIEW',
                  'Gravity.CENTER_HORIZONTAL','outline.setStroke(dp(1),ACCENT)'):
     assert expected in footer, expected
+# The deployment helper is intentionally excluded from some GitHub checkouts.
+# Verify the documentation present in the repository; if the optional helper
+# exists, validate it as well rather than requiring it for a signed release.
 for doc in ['README.md','RELEASE_NOTES.md','HOTFIX_INSTRUCTIONS.md','UPDATE_SETUP.md','DEPLOY_POWERSHELL.md']:
-    contents=(root/doc).read_text().lower()
+    path = root / doc
+    if doc == 'DEPLOY_POWERSHELL.md' and not path.is_file():
+        continue
+    contents = path.read_text(encoding='utf-8').lower()
     assert 'buymeacoffee' not in contents and 'buy me a coffee' not in contents and 'support independent projects and hosting' not in contents, doc
 assert "versionName '0.4.16'" in (root/'app/build.gradle').read_text()
 assert 'versionCode 21' in (root/'app/build.gradle').read_text()
