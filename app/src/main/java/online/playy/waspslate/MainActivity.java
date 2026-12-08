@@ -94,6 +94,7 @@ public final class MainActivity extends Activity {
     private OfflineMusicStore offlineMusic;
     private OfflineDownloadQueue downloadQueue;
     private String downloadSort="songs";
+    private boolean downloadAscending=true;
     private long lastQueuePageRefresh=0;
     private Button generalDownloadButton;
     private ProgressBar generalDownloadBar;
@@ -329,70 +330,132 @@ public final class MainActivity extends Activity {
             String key=sort.toLowerCase(Locale.ROOT);
             smallButton(toolbar,sort,key.equals(downloadSort),()->{downloadSort=key;renderSection();});
         }
+        ImageView reverseSort=new ImageView(this);
+        reverseSort.setImageResource(R.drawable.up_and_down_arrows);
+        reverseSort.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        reverseSort.setPadding(dp(5),dp(6),dp(5),dp(6));
+        reverseSort.setBackground(shape(SURFACE,12));
+        reverseSort.setContentDescription(downloadAscending?"Reverse sort: descending":"Reverse sort: ascending");
+        reverseSort.setOnClickListener(v->{downloadAscending=!downloadAscending;renderSection();});
+        LinearLayout.LayoutParams reverseLayout=new LinearLayout.LayoutParams(dp(42),dp(43));
+        toolbar.addView(reverseSort,reverseLayout);
         space(page,12);
-        if(songs.isEmpty()){
+        JSONArray lists=index.optJSONArray("playlists");
+        if(songs.isEmpty()&&(lists==null||lists.length()==0)){
             subtitle(page,"No downloaded songs yet. Connect to a WASP server and use a song or playlist download button.");return;
         }
-        Map<String,String> playlists=new HashMap<>();
-        JSONArray lists=index.optJSONArray("playlists");
-        if(lists!=null)for(int i=0;i<lists.length();i++){
-            JSONObject pl=lists.optJSONObject(i);if(pl==null)continue;
-            String name=pl.optString("name","Playlist");JSONArray ids=pl.optJSONArray("songs");
-            if(ids!=null)for(int j=0;j<ids.length();j++){
-                String uid=ids.optString(j,"");String previous=playlists.get(uid);
-                if(previous==null||name.compareToIgnoreCase(previous)<0)playlists.put(uid,name);
-            }
+        Comparator<JSONObject> byName=Comparator.comparing((JSONObject v)->v.optString("title","").toLowerCase(Locale.ROOT));
+        Comparator<JSONObject> order;
+        if("artists".equals(downloadSort))
+            order=Comparator.comparing((JSONObject v)->v.optString("artist","").toLowerCase(Locale.ROOT)).thenComparing(byName);
+        else if("size".equals(downloadSort))
+            order=Comparator.comparingLong((JSONObject v)->v.optLong("bytes",0)).thenComparing(byName);
+        else order=byName;
+        if(!downloadAscending)order=order.reversed();
+        if(songs.isEmpty()&&!"playlists".equals(downloadSort)){
+            subtitle(page,"No songs remain. Select Playlists to manage any empty downloaded playlists.");return;
         }
-        Comparator<JSONObject> byName=Comparator.comparing(v->v.optString("title","").toLowerCase(Locale.ROOT));
-        if("artists".equals(downloadSort))songs.sort(Comparator.comparing((JSONObject v)->v.optString("artist","").toLowerCase(Locale.ROOT)).thenComparing(byName));
-        else if("size".equals(downloadSort))songs.sort(Comparator.comparingLong((JSONObject v)->v.optLong("bytes",0)).thenComparing(byName));
-        else if("playlists".equals(downloadSort))songs.sort(Comparator.comparing((JSONObject v)->playlists.getOrDefault(v.optString("uid"),"zzzz · Not in a playlist").toLowerCase(Locale.ROOT)).thenComparing(byName));
-        else songs.sort(byName);
-        String lastGroup="";
-        for(JSONObject item:songs){
-            String uid=item.optString("uid","");
-            String group="artists".equals(downloadSort)?item.optString("artist","Unknown artist"):
-                "playlists".equals(downloadSort)?playlists.getOrDefault(uid,"Not in a downloaded playlist"):"";
-            if(!group.isEmpty()&&!group.equals(lastGroup)){
-                TextView header=text(group,14,ACCENT,true);page.addView(header);space(page,7);lastGroup=group;
+        if("playlists".equals(downloadSort)){
+            // Sort only the playlist *names*. Never rearrange the songs in them.
+            List<JSONObject> orderedPlaylists=new ArrayList<>();
+            if(lists!=null)for(int i=0;i<lists.length();i++){
+                JSONObject pl=lists.optJSONObject(i);if(pl!=null)orderedPlaylists.add(pl);
             }
-            LinearLayout entry=row();entry.setPadding(dp(11),dp(7),dp(10),dp(7));
-            entry.setBackground(shape(SURFACE,13));
-            LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.bottomMargin=dp(7);
-            page.addView(entry,layout);
-            LinearLayout detail=column();entry.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
-            TextView name=text(item.optString("title","Untitled song"),14,WHITE,true);
-            name.setMaxLines(1);name.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.addView(name);
-            TextView description=text(item.optString("artist","Unknown artist")+
-                (item.optString("album","").isEmpty()?"":" · "+item.optString("album","")),11,MUTED,false);
-            description.setMaxLines(1);description.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            detail.addView(description);
-            detail.addView(text(formatBytes(item.optLong("bytes",0)),11,MUTED,false));
-            View delete=new View(this){
-                private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
-                @Override protected void onDraw(Canvas canvas){
-                    super.onDraw(canvas);brush.setColor(Color.rgb(223,56,69));brush.setStyle(Paint.Style.STROKE);
-                    brush.setStrokeWidth(dp(2.7f));brush.setStrokeCap(Paint.Cap.ROUND);
-                    float x=getWidth()/2f,y=getHeight()/2f,d=dp(1);
-                    canvas.drawRoundRect(x-7*d,y-6*d,x+7*d,y+10*d,2*d,2*d,brush);
-                    canvas.drawLine(x-10*d,y-9*d,x+10*d,y-9*d,brush);
-                    canvas.drawLine(x-4*d,y-12*d,x+4*d,y-12*d,brush);
-                    canvas.drawLine(x-3*d,y-2*d,x-3*d,y+6*d,brush);
-                    canvas.drawLine(x+3*d,y-2*d,x+3*d,y+6*d,brush);
+            Comparator<JSONObject> playlistNames=Comparator.comparing(
+                (JSONObject pl)->pl.optString("name","").toLowerCase(Locale.ROOT));
+            orderedPlaylists.sort(downloadAscending?playlistNames:playlistNames.reversed());
+            Map<String,JSONObject> byUid=new HashMap<>();
+            for(JSONObject item:songs)byUid.put(item.optString("uid",""),item);
+            java.util.Set<String> included=new java.util.HashSet<>();
+            for(JSONObject playlist:orderedPlaylists){
+                String id=playlist.optString("id","");
+                String title=playlist.optString("name","Downloaded playlist");
+                JSONArray uids=playlist.optJSONArray("songs");
+                LinearLayout playlistHeading=row();page.addView(playlistHeading);
+                TextView label=text(title,14,ACCENT,true);
+                playlistHeading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
+                View deletePlaylist=trashButton("playlist "+title);
+                deletePlaylist.setOnClickListener(v->confirmDeletePlaylist(id,title));
+                LinearLayout.LayoutParams delParams=new LinearLayout.LayoutParams(dp(40),dp(40));
+                playlistHeading.addView(deletePlaylist,delParams);
+                space(page,7);
+                if(uids!=null)for(int i=0;i<uids.length();i++){
+                    String uid=uids.optString(i,"");JSONObject song=byUid.get(uid);
+                    if(song!=null){included.add(uid);renderDownloadedSongRow(page,song);}
                 }
-            };
-            delete.setContentDescription("Delete "+item.optString("title","download"));
-            delete.setBackground(shape(Color.rgb(47,29,31),12));
-            delete.setOnClickListener(v->new AlertDialog.Builder(this)
-                .setTitle("Remove downloaded song?")
-                .setMessage("Delete this encrypted local copy? The server copy remains available.")
-                .setPositiveButton("Delete",(d,w)->worker.execute(()->{
-                    offlineMusic.deleteTrack(uid);
-                    ui.post(()->{if(!destroyed){renderSection();toast("Song deleted");}});
-                })).setNegativeButton("Cancel",null).show());
-            LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(dp(44),dp(44));dp.leftMargin=dp(9);
-            entry.addView(delete,dp);
+                space(page,8);
+            }
+            List<JSONObject> ungrouped=new ArrayList<>();
+            for(JSONObject song:songs)if(!included.contains(song.optString("uid","")))ungrouped.add(song);
+            if(!ungrouped.isEmpty()){
+                TextView label=text("Not in a downloaded playlist",14,ACCENT,true);page.addView(label);space(page,7);
+                // Independent songs remain alphabetical; the reverse toggle only orders playlist names.
+                ungrouped.sort(byName);
+                for(JSONObject song:ungrouped)renderDownloadedSongRow(page,song);
+            }
+        }else{
+            songs.sort(order);
+            String lastGroup="";
+            for(JSONObject song:songs){
+                String group="artists".equals(downloadSort)?song.optString("artist","Unknown artist"):"";
+                if(!group.isEmpty()&&!group.equals(lastGroup)){
+                    TextView header=text(group,14,ACCENT,true);page.addView(header);space(page,7);lastGroup=group;
+                }
+                renderDownloadedSongRow(page,song);
+            }
         }
+    }
+    /** WASP-themed native red trash icon shared by song and playlist rows. */
+    private View trashButton(String description){
+        View delete=new View(this){
+            private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
+            @Override protected void onDraw(Canvas canvas){
+                super.onDraw(canvas);brush.setColor(Color.rgb(223,56,69));brush.setStyle(Paint.Style.STROKE);
+                brush.setStrokeWidth(dp(2.7f));brush.setStrokeCap(Paint.Cap.ROUND);
+                float x=getWidth()/2f,y=getHeight()/2f,d=dp(1);
+                canvas.drawRoundRect(x-7*d,y-6*d,x+7*d,y+10*d,2*d,2*d,brush);
+                canvas.drawLine(x-10*d,y-9*d,x+10*d,y-9*d,brush);
+                canvas.drawLine(x-4*d,y-12*d,x+4*d,y-12*d,brush);
+                canvas.drawLine(x-3*d,y-2*d,x-3*d,y+6*d,brush);
+                canvas.drawLine(x+3*d,y-2*d,x+3*d,y+6*d,brush);
+            }
+        };
+        delete.setContentDescription("Delete "+description);
+        delete.setBackground(shape(Color.rgb(47,29,31),12));
+        return delete;
+    }
+    private void confirmDeletePlaylist(String id,String name){
+        new AlertDialog.Builder(this).setTitle("Delete downloaded playlist?")
+            .setMessage("Remove '"+name+"' and its downloaded songs from this phone? Songs shared with other downloaded playlists are preserved. Nothing on your WASP server will be deleted.")
+            .setPositiveButton("Delete",(dialog,which)->worker.execute(()->{
+                int removed=offlineMusic.deletePlaylistAndExclusiveTracks(id);
+                ui.post(()->{if(!destroyed){renderSection();toast("Playlist deleted · "+removed+" exclusive songs removed");}});
+            })).setNegativeButton("Cancel",null).show();
+    }
+    private void renderDownloadedSongRow(LinearLayout page,JSONObject item){
+        String uid=item.optString("uid","");
+        LinearLayout entry=row();entry.setPadding(dp(11),dp(7),dp(10),dp(7));
+        entry.setBackground(shape(SURFACE,13));
+        LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.bottomMargin=dp(7);
+        page.addView(entry,layout);
+        LinearLayout detail=column();entry.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
+        TextView name=text(item.optString("title","Untitled song"),14,WHITE,true);
+        name.setMaxLines(1);name.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.addView(name);
+        TextView description=text(item.optString("artist","Unknown artist")+
+            (item.optString("album","").isEmpty()?"":" · "+item.optString("album","")),11,MUTED,false);
+        description.setMaxLines(1);description.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        detail.addView(description);
+        detail.addView(text(formatBytes(item.optLong("bytes",0)),11,MUTED,false));
+        View delete=trashButton("song "+item.optString("title","download"));
+        delete.setOnClickListener(v->new AlertDialog.Builder(this)
+            .setTitle("Remove downloaded song?")
+            .setMessage("Delete this encrypted local copy? The server copy remains available.")
+            .setPositiveButton("Delete",(d,w)->worker.execute(()->{
+                offlineMusic.deleteTrack(uid);
+                ui.post(()->{if(!destroyed){renderSection();toast("Song deleted");}});
+            })).setNegativeButton("Cancel",null).show());
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(44),dp(44));p.leftMargin=dp(9);
+        entry.addView(delete,p);
     }
     private void renderDownloadQueue(LinearLayout page){
         heading(page,"Downloading");
@@ -1051,7 +1114,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.13");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.14");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");

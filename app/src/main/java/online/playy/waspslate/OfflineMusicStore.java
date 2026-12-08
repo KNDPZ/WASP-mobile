@@ -195,7 +195,7 @@ final class OfflineMusicStore {
         if(!sameOrigin(originalOrigin,u.toString()))throw new SecurityException("Offline download must use this WASP server's origin");
         HttpURLConnection c=(HttpURLConnection)u.openConnection();
         c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.13");
+        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.14");
         if(cookie!=null&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
         int code=c.getResponseCode();
         if(code!=200){c.disconnect();throw new IOException("Server did not allow download (HTTP "+code+")");}
@@ -287,12 +287,76 @@ final class OfflineMusicStore {
         JSONObject pl=new JSONObject();pl.put("id",UUID.randomUUID().toString());pl.put("name",name);pl.put("songs",songUids);pl.put("savedAt",System.currentTimeMillis());
         next.put(pl);catalogue.put("playlists",next);saveIndex();
     }
+    /** Remove a downloaded playlist and only the encrypted songs exclusive to it.
+     * Shared tracks remain available to other downloaded playlists. Neither
+     * server-side playlists nor tracks are contacted or modified.
+     * @return the number of exclusive song files removed.
+     */
+    synchronized int deletePlaylistAndExclusiveTracks(String playlistId){
+        if(pathId(playlistId).isEmpty())return 0;
+        JSONArray current=catalogue.optJSONArray("playlists");
+        if(current==null)return 0;
+        JSONArray remaining=new JSONArray();
+        java.util.Set<String> candidates=new java.util.HashSet<>();
+        java.util.Set<String> protectedSongs=new java.util.HashSet<>();
+        boolean found=false;
+        for(int i=0;i<current.length();i++){
+            JSONObject playlist=current.optJSONObject(i);
+            if(playlist==null)continue;
+            JSONArray ids=playlist.optJSONArray("songs");
+            boolean target=playlistId.equals(playlist.optString("id"));
+            if(target)found=true;
+            else remaining.put(playlist);
+            if(ids!=null)for(int j=0;j<ids.length();j++){
+                String uid=ids.optString(j,"");
+                if(!pathId(uid).isEmpty()){
+                    if(target)candidates.add(uid);
+                    else protectedSongs.add(uid);
+                }
+            }
+        }
+        if(!found)return 0;
+        candidates.removeAll(protectedSongs);
+        JSONArray allSongs=catalogue.optJSONArray("songs"),kept=new JSONArray();
+        int removed=0;
+        if(allSongs!=null)for(int i=0;i<allSongs.length();i++){
+            JSONObject song=allSongs.optJSONObject(i);
+            if(song==null)continue;
+            String uid=song.optString("uid","");
+            if(candidates.contains(uid)){
+                removed++;
+                new File(root,uid+".wasp").delete();
+                new File(root,uid+".cover").delete();
+            }else kept.put(song);
+        }
+        try{
+            catalogue.put("playlists",remaining);
+            catalogue.put("songs",kept);
+        }catch(Exception e){throw new IllegalStateException("Could not update local playlist catalogue",e);}
+        saveIndex();
+        return removed;
+    }
     synchronized void deleteTrack(String uid){
         if(pathId(uid).isEmpty())return;
         JSONArray songs=catalogue.optJSONArray("songs"),next=new JSONArray();
-        for(int i=0;i<songs.length();i++){JSONObject x=songs.optJSONObject(i);if(x!=null&&!uid.equals(x.optString("uid")))next.put(x);}
-        try{catalogue.put("songs",next);}catch(Exception ignored){}
-        File f=new File(root,uid+".wasp");f.delete();new File(root,uid+".cover").delete();
+        for(int i=0;i<songs.length();i++){
+            JSONObject x=songs.optJSONObject(i);if(x!=null&&!uid.equals(x.optString("uid")))next.put(x);
+        }
+        try{
+            catalogue.put("songs",next);
+            // Keep downloaded playlist membership accurate after removing one song.
+            JSONArray playlists=catalogue.optJSONArray("playlists");
+            if(playlists!=null)for(int i=0;i<playlists.length();i++){
+                JSONObject playlist=playlists.optJSONObject(i);if(playlist==null)continue;
+                JSONArray uids=playlist.optJSONArray("songs");if(uids==null)continue;
+                JSONArray remaining=new JSONArray();
+                for(int j=0;j<uids.length();j++){
+                    String member=uids.optString(j,"");if(!uid.equals(member))remaining.put(member);
+                }
+                playlist.put("songs",remaining);
+            }
+        }catch(Exception e){throw new IllegalStateException("Cannot update local music catalogue",e);}
+        new File(root,uid+".wasp").delete();new File(root,uid+".cover").delete();
         saveIndex();
     }
     private synchronized JSONObject byUid(String uid){

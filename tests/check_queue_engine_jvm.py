@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile and execute the real v0.4.13 queue engine with tiny JVM JSON/storage fixtures.
+"""Compile and execute the real v0.4.14 queue engine with tiny JVM JSON/storage fixtures.
 The Android Keystore and actual networking still require device validation.
 """
 from pathlib import Path

@@ -857,14 +857,17 @@ const sourceGlyphs={
 function sourcesForTrack(t){
   const alternatives=Array.isArray(t?.alternates)?t.alternates:[];
   const origins=[t?.origin||'',...alternatives.map(a=>a.origin||'')];
-  return {local:origins.includes(''),peer:origins.some(Boolean),device:downloadedKeys.has(String(t?.id))};
+  return {local:origins.includes(''),peer:origins.some(Boolean),device:Boolean(t?.offline_download)||downloadedKeys.has(String(t?.id))||downloadedKeys.has(String(t?.local_uid))};
 }
 function sourceIcons(source){
   const parts=[];
-  if(source.local)parts.push(`<span class="source-location local" title="Stored on this WASP server" aria-label="Local server">${sourceGlyphs.server}</span>`);
-  if(source.peer)parts.push(`<span class="source-location peer" title="Available from another WASP peer" aria-label="Peer server">${sourceGlyphs.cloud}</span>`);
+  // A downloaded copy takes precedence over server/peer icons in every WASP mode.
   if(source.device)parts.push(`<span class="source-location device" title="Stored on this phone" aria-label="Downloaded to phone">${deviceIcon}</span>`);
-  return parts.length?`<span class="source-icons" role="group" aria-label="${source.local&&source.peer?'Local and peer sources':source.local?'Local source':'Peer source'}">${parts.join('')}</span>`:'';
+  else {
+    if(source.local)parts.push(`<span class="source-location local" title="Stored on this WASP server" aria-label="Local server">${sourceGlyphs.server}</span>`);
+    if(source.peer)parts.push(`<span class="source-location peer" title="Available from another WASP peer" aria-label="Peer server">${sourceGlyphs.cloud}</span>`);
+  }
+  return parts.length?`<span class="source-icons" role="group" aria-label="${source.device?'Available on this phone':source.local&&source.peer?'Local and peer sources':source.local?'Local source':'Peer source'}">${parts.join('')}</span>`:'';
 }
 function artistSources(name){
   return getArtistIndex().sources.get(artistIdentity(name)) || {local:false,peer:false};

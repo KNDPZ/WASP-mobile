@@ -4,7 +4,7 @@ WASP's original dark/lime music interface, with encrypted local song downloads, 
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [All releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
-## v0.4.13 additions
+## v0.4.14 additions
 
 - Track, playlist and full-artist encrypted download jobs with native progress notifications
 - Downloading queue under General Settings (cancel, progress and completed results)
@@ -22,3 +22,8 @@ The app checks the official GitHub release channel in General Settings → App u
 
 ## Privacy and download limitations
 Music stays on the user's selected server unless they explicitly download it. Downloaded audio is stored in app-private encrypted files; the app checks integrity, and retains artist metadata when available. Download jobs are active only while the app process is running; they do not automatically resume after the app is killed. Only use downloads for music you are authorized to access.
+
+## v0.4.14 improvements
+- Downloaded tracks display the micro-SD card location indicator across WASP views.
+- Downloaded playlist headings have a red delete action that removes the playlist and its exclusive local tracks.
+- Downloaded songs sorting includes the supplied reverse-order toggle, without changing song order inside playlists.

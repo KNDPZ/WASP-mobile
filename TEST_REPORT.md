@@ -1,6 +1,3 @@
-# WASP v0.4.13 — Validation
+# WASP v0.4.14 — Validation report
 
-- All standalone Java and existing static regression tests should be run using `bash tests/run-tests.sh` and the Python checks in GitHub Actions.
-- New download-queue contract test covers native progress callback, queued/active/finished/canceled states, JSON bridge, activity queue/management controls, JavaScript floating status, rings, and playlist/artist hooks.
-- JavaScript syntax is checked with Node.js locally.
-- A full Android APK build/sign and hardware phone test are still required; JVM/static checks cannot prove the real UI or OS lifecycle behavior.
+Checks provided in `tests/check_download_management_0414.py` verify source-icon priority, app-private playlist deletion, name/size sorting and reverse toggle, asset inclusion, and Android version compatibility. Run `bash tests/run-tests.sh` and the Python source checks in both GitHub CI workflows. The Android signed APK and physical-device behavior remain to be verified after CI.
