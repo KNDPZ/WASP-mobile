@@ -812,7 +812,7 @@ function updatePublishNoticeBadges(){
 let lastNavMarkup = null;
 function renderNav(tab) {
   const entries=mobileNavMedia.matches?[['home','Home'],...Object.entries(TABS)]:Object.entries(TABS);
-  const markup = entries.filter(([k]) => k !== "user" || currentAccount?.authenticated).map(([k, v]) =>
+  const markup = entries.filter(([k]) => k !== "user" || currentAccount?.authenticated || isWaspOfflineMode()).map(([k, v]) =>
     `<a class="nav-item" href="#${k}" aria-label="${esc(v)}" data-label="${esc(v)}"${(k === tab || (k === "home" && tab === "")) ? ' aria-current="page"' : ""}><span class="nav-icon-frame" aria-hidden="true"><img class="nav-icon${["hearts","stars"].includes(k) ? " nav-icon-color" : ""}" src="${NAV_ICONS[k]}" alt=""></span><span class="nav-label">${esc(v)}</span></a>`).join("");
   if(markup!==lastNavMarkup){
     hideSidebarTooltip();
@@ -1042,6 +1042,86 @@ async function paintSpotifyImportStatus(playlistId){
   }catch{}
 }
 
+// User-created playlists live in Android's encrypted-download catalogue.
+// No WASP server, account, or network request is involved in these actions.
+function localOfflinePlaylists(){
+  if(!isWaspOfflineMode()||!window.WaspOffline?.localPlaylists)return [];
+  try{return arr(JSON.parse(window.WaspOffline.localPlaylists()));}catch{return [];}
+}
+function editOfflinePlaylist(input){
+  if(!isWaspOfflineMode()||!window.WaspOffline?.editLocalPlaylist)
+    throw Error('Offline playlists require WASP Android in Offline mode.');
+  const result=JSON.parse(window.WaspOffline.editLocalPlaylist(JSON.stringify(input))||'{}');
+  if(!result.ok)throw Error(result.error||'Unable to update local playlist.');
+  return result;
+}
+async function refreshOfflinePlaylists(){
+  // Reread native /api/playlists so a newly saved playlist appears both in
+  // My playlists and in downloaded/offline playlist browsing.
+  if(!(await load({force:true})))render();
+}
+function renderMyOfflinePlaylists(el){
+  renderNav('user');renderSub('',null);noView();
+  const items=localOfflinePlaylists();
+  el.innerHTML=`<h1>My playlists</h1><p class="muted">Your playlists are stored on this phone. No account or internet connection is needed.</p>`+
+    (items.length?`<div class="grid s my-playlists-grid">${items.map(p=>
+      `<div class="tile sq pltile"><div class="covwrap"><a class="covlink" href="#userplaylist/${enc(p.id)}" aria-label="Edit ${esc(p.name)}">${ownedPlaylistCover(p)}</a><span class="fabcell"><button type="button" class="fab" data-playpl="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></span></div><a class="ttl" href="#userplaylist/${enc(p.id)}"><b>${esc(p.name)}</b><span class="muted">${plural(arr(p.tracks).length,'downloaded song')} · Edit playlist</span></a></div>`).join('')}</div>`:
+      empty('No offline playlists yet. Play a downloaded song, tap + Add to playlist, and give your first playlist a name.'));
+}
+function renderMyOfflinePlaylist(el,id){
+  const p=localOfflinePlaylists().find(item=>item.id===id);
+  renderNav('user');renderSub('',null);noView();
+  if(!p){el.innerHTML='<a class="back" href="#user">← My playlists</a>'+empty('Offline playlist not found.');return;}
+  const ids=arr(p.tracks).filter(uid=>byId[uid]);
+  view={ids,label:p.name,pl:p};
+  el.innerHTML=`<a class="back" href="#user">← My playlists</a>
+    <div class="playlist-detail-hero"><div class="playlist-detail-cover">${ownedPlaylistCover(p)}</div>
+      <h1>${esc(p.name)}</h1><p class="muted">My offline playlist · ${plural(ids.length,'downloaded song')}</p>
+      <div class="offline-owned-actions"><button type="button" class="btn" data-local-pl-play>▶ Play playlist</button>
+      <button type="button" class="btn ghost" data-local-pl-rename>Rename</button>
+      <button type="button" class="btn danger" data-local-pl-delete>Delete playlist</button></div></div>
+    <p class="muted">To add songs, browse your downloaded music and tap + Add to playlist. Changes stay on this device.</p>
+    <div class="offline-owned-tracks">${ids.map((uid,i)=>{
+      const t=byId[uid];return `<div class="offline-owned-track">${row(t,i+1,'',true)}
+        <div class="offline-owned-track-actions"><button class="btn ghost" type="button" data-local-pl-move="-1" data-uid="${esc(uid)}" ${i===0?'disabled':''} aria-label="Move ${esc(t.title)} up">↑</button><button class="btn ghost" type="button" data-local-pl-move="1" data-uid="${esc(uid)}" ${i===ids.length-1?'disabled':''} aria-label="Move ${esc(t.title)} down">↓</button><button class="btn ghost" type="button" data-local-pl-remove data-uid="${esc(uid)}" aria-label="Remove ${esc(t.title)} from playlist">Remove</button></div></div>`;
+    }).join('')||empty('This playlist is empty. Add a downloaded song using the + button in Playing.')}</div>`;
+  const openLocalEditor=(mode)=>{
+    document.getElementById('waspOfflinePlaylistEdit')?.remove();
+    const d=document.createElement('dialog');d.id='waspOfflinePlaylistEdit';d.className='playlist-edit-dialog';
+    const deleting=mode==='delete';
+    d.innerHTML=`<form method="dialog" class="playlist-copy-form"><div class="playlist-edit-modal-header"><h2>${deleting?'Delete offline playlist':'Rename offline playlist'}</h2><button class="playlist-modal-close" type="button" data-local-edit-close aria-label="Close">×</button></div>
+      ${deleting?`<p>Delete <strong>${esc(p.name)}</strong> from this phone?</p><p class="muted">The playlist will be removed, but your downloaded songs will remain available.</p>`:
+        `<label class="playlist-copy-field">Playlist name<input id="waspOfflineNewName" type="text" maxlength="80" required value="${esc(p.name)}"></label>`}
+      <p id="waspOfflineEditError" class="msg err" role="alert"></p>
+      <div class="playlist-edit-actions"><button type="button" class="btn ghost" data-local-edit-close>Cancel</button><button type="submit" class="btn${deleting?' danger':''}">${deleting?'Delete playlist':'Save name'}</button></div></form>`;
+    document.body.append(d);d.showModal();
+    d.querySelectorAll('[data-local-edit-close]').forEach(button=>button.onclick=()=>d.close());
+    d.addEventListener('close',()=>d.remove(),{once:true});
+    d.querySelector('form').onsubmit=async event=>{
+      event.preventDefault();const submit=d.querySelector('[type="submit"]');submit.disabled=true;
+      try{
+        if(deleting){editOfflinePlaylist({action:'delete',id});d.close();location.hash='#user';}
+        else{editOfflinePlaylist({action:'rename',id,name:d.querySelector('#waspOfflineNewName').value.trim()});d.close();}
+        await refreshOfflinePlaylists();
+      }catch(err){d.querySelector('#waspOfflineEditError').textContent=err.message||'Unable to save.';submit.disabled=false;}
+    };
+  };
+  el.querySelector('[data-local-pl-rename]').onclick=()=>openLocalEditor('rename');
+  el.querySelector('[data-local-pl-delete]').onclick=()=>openLocalEditor('delete');
+  el.querySelector('[data-local-pl-play]').onclick=()=>{
+    const first=ids[0];if(!first)return popup('Empty playlist','Add a downloaded song first.');
+    const button=el.querySelector('.offline-owned-tracks [data-id]');if(button)button.click();
+  };
+  el.querySelectorAll('[data-local-pl-remove],[data-local-pl-move]').forEach(button=>button.onclick=async()=>{
+    const uid=button.dataset.uid;
+    try{
+      if(button.hasAttribute('data-local-pl-remove'))editOfflinePlaylist({action:'remove',id,uid});
+      else editOfflinePlaylist({action:'move',id,uid,direction:Number(button.dataset.localPlMove)});
+      await refreshOfflinePlaylists();
+    }catch(err){popup('Unable to edit playlist',err.message);}
+  });
+}
+
 let lastBrowseHash = location.hash && !/^#settings(?:\/|$)/.test(location.hash) ? location.hash : "#home";
 function render() {
   // Legacy thumbs-up and thumbs-down bookmarks now show star-vote rankings.
@@ -1065,6 +1145,12 @@ function renderPage() {
   releaseArtistGridObserver();
   releaseBrowseGridObserver();
   const { a, arg } = parse();
+  if(isWaspOfflineMode() && a==='user'){
+    renderMyOfflinePlaylists($('#list'));return;
+  }
+  if(isWaspOfflineMode() && a==='userplaylist'){
+    renderMyOfflinePlaylist($('#list'),dec(arg));return;
+  }
   if (a === "user") {
     renderNav("user");renderSub("",null);
     const section=arg||"private";
@@ -4229,6 +4315,7 @@ document.addEventListener('click',e=>{
 },true);
 
 function requireUserForPlaylist() {
+  if(isWaspOfflineMode() && window.WaspOffline?.editLocalPlaylist)return false;
   if (currentAccount?.role === "user") return false;
   $("#signinRequiredDlg").showModal();
   return true;
@@ -4246,6 +4333,15 @@ async function openPlaylistAdd(ids){
   if(requireUserForPlaylist()) return;
   const d=$("#playlistDialog"), list=$("#playlistOptions");
   d.dataset.ids=ids.join(",");
+  if(isWaspOfflineMode()){
+    const ps=localOfflinePlaylists();
+    list.innerHTML=ps.length?`<option value="">Choose a playlist or create new</option>`+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">Create your first offline playlist</option>';
+    $('#newPlaylistPublic').closest('.playlist-check').hidden=true;
+    $('#newPlaylistName').value='';
+    $('#playlistMessage').textContent='Only songs downloaded to this phone can be added. No sign-in required.';
+    d.showModal();return;
+  }
+  $('#newPlaylistPublic').closest('.playlist-check').hidden=false;
   const r=await fetch("/api/user/playlists");
   if(!r.ok){alert("Please sign in again.");return;}
   const ps=await r.json();
@@ -4343,6 +4439,21 @@ $("#playlistCancel").onclick=()=>$("#playlistDialog").close();
 $("#playlistSave").onclick=async()=>{
  const b=$("#playlistSave"), ids=$("#playlistDialog").dataset.ids.split(",");b.disabled=true;
  try{
+  if(isWaspOfflineMode()){
+    const name=$('#newPlaylistName').value.trim(),target=$('#playlistOptions').value;
+    const downloaded=ids.filter(uid=>byId[uid]?.offline_download);
+    if(downloaded.length!==ids.length || !downloaded.length)throw Error('Only downloaded songs can be added in Offline mode.');
+    let id=target;
+    if(name){
+      const created=editOfflinePlaylist({action:'create',name,uid:downloaded[0]});id=created.id;
+      if(downloaded.length>1)editOfflinePlaylist({action:'add',id,uids:downloaded.slice(1)});
+    }else if(id){editOfflinePlaylist({action:'add',id,uids:downloaded});}
+    else throw Error('Give your new playlist a name or select an existing playlist.');
+    $('#playlistDialog').close();$('#newPlaylistName').value='';
+    await refreshOfflinePlaylists();
+    popup('Saved on this phone','Added downloaded songs to your offline playlist. You can edit it from My playlists.');
+    return;
+  }
   let id=$("#playlistOptions").value;
   const name=$("#newPlaylistName").value.trim();
   if(name){const r=await postJSON("/api/user/playlists",{name,is_public:$("#newPlaylistPublic").checked});const j=await r.json();if(!r.ok)throw Error(j.error);id=j.id;}
@@ -4469,9 +4580,14 @@ function renderDownloadedPlaylists(el){
   noView();
   if(offlineSource){
     // Same WASP playlist tiles, pagination, artwork and routes as online mode.
-    el.innerHTML='<h1>Downloaded playlists</h1><p class="muted">Saved to this phone · No server connection required.</p><div id="offlinePlaylistCards"></div>';
-    renderPlaylistPages(el.querySelector('#offlinePlaylistCards'),available,p=>playlistTile(p,plural(arr(p.tracks).length,'downloaded song')),
-      'No downloaded playlists yet. Connect to your server to download one.');
+    const personal=available.filter(p=>p.offline_owned),fromServer=available.filter(p=>!p.offline_owned);
+    el.innerHTML='<h1>Offline playlists</h1><p class="muted">Saved to this phone · No server connection required.</p>'+
+      '<h2>My offline playlists</h2><p class="muted"><a href="#user">Open My playlists</a> to rename, rearrange or remove songs.</p><div id="offlineMyPlaylistCards"></div>'+
+      '<h2>Downloaded playlists</h2><div id="offlinePlaylistCards"></div>';
+    renderPlaylistPages(el.querySelector('#offlineMyPlaylistCards'),personal,p=>playlistTile(p,plural(arr(p.tracks).length,'song')),
+      'No personal playlists yet. Tap + on a downloaded song to create one.');
+    renderPlaylistPages(el.querySelector('#offlinePlaylistCards'),fromServer,p=>playlistTile(p,plural(arr(p.tracks).length,'downloaded song')),
+      'No downloaded server playlists yet. Connect to a WASP server and download one.');
     return;
   }
   el.innerHTML='<h1>Downloaded playlists</h1><p class="muted">Download music to your phone, then choose Offline mode to play without Wi-Fi or mobile data.</p>'+

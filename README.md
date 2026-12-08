@@ -4,6 +4,15 @@ WASP's familiar dark-and-lime music interface for Android, with private encrypte
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [GitHub Releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
+## v0.4.18 — Personal playlists in Offline mode
+
+- Create a local playlist from one downloaded song without creating or signing into a WASP server account.
+- Add already downloaded tracks from different saved servers to the same playlist.
+- Open **My playlists** from the Offline mode menu to rename playlists, change song order, remove entries or delete a playlist without deleting encrypted audio.
+- Display user-created playlists alongside downloaded server playlists under **Playlists → Downloaded playlists**.
+- Hide server-only Private/Public playlist tabs and Spotify/Deezer import in Offline mode; online behavior stays unchanged.
+- All edits are stored in the Android app-private offline music catalogue; no account, network request, or server migration is needed.
+
 ## v0.4.17
 
 Lock-screen Lyrics and Up Next notifications now return to the regular mobile Playing page, and switching tabs dismisses their expanded panels. Offline tracks can show their locally cached album cover in Android's lock-screen media card. Download, playlist, and theme behavior from previous versions is preserved.

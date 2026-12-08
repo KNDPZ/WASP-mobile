@@ -49,7 +49,7 @@
       const method=String(options?.method||(typeof input==='object'?input.method:'GET')||'GET').toUpperCase();
       if(target.origin!==location.origin)return Promise.reject(new Error('Offline mode cannot access network servers.'));
       if(method!=='GET'&&method!=='HEAD')return Promise.resolve(new Response(
-        JSON.stringify({error:'Offline music is read only. Connect to your server to modify your online library.'}),
+        JSON.stringify({error:'Online server accounts and libraries cannot be changed in Offline mode. You can create and edit My offline playlists on this phone.'}),
         {status:503,headers:{'content-type':'application/json'}}));
       return oldFetch(input,options);
     };

@@ -1797,3 +1797,13 @@ body.sidebar-collapsed .nav-notice-dot.notice-compact{display:block;position:abs
 #offlinePlaylistCards .pltile .fab{opacity:1;transform:none;visibility:visible}
 #offlinePlaylistCards .pltile .fabcell{pointer-events:none}
 #offlinePlaylistCards .pltile .fabcell .fab{pointer-events:auto}
+
+/* WASP Android 0.4.18 · locally created playlists, same WASP theme. */
+.offline-owned-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 20px}
+.offline-owned-track{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
+.offline-owned-track>.row{flex:1;min-width:0}
+.offline-owned-track-actions{display:flex;gap:4px;align-items:center;flex:none}
+.offline-owned-track-actions .btn{min-height:34px;padding:5px 11px;font-size:12px}
+@media(max-width:760px){.offline-owned-track{align-items:stretch;flex-wrap:wrap}.offline-owned-track>.row{flex-basis:100%}.offline-owned-track-actions{margin-left:auto;margin-bottom:10px}.offline-owned-actions .btn{padding:10px 14px}}
+
+html.wasp-offline-source .server-only-playlists-link{display:none!important}

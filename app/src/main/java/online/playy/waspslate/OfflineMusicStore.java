@@ -107,14 +107,128 @@ final class OfflineMusicStore {
                     String uid=uids.optString(j);
                     if(!pathId(uid).isEmpty()&&byUid(uid)!=null&&new File(root,uid+".wasp").isFile())valid.put(uid);
                 }
-                row.put("tracks",valid);row.put("downloaded",true);
+                row.put("tracks",valid);row.put("downloaded",true);row.put("offline_owned",false);
                 String playlistId=pl.optString("id","");
                 if(!pathId(playlistId).isEmpty() && new File(root,playlistId+".cover").isFile())
                     row.put("cover_url",BASE+"cover/"+playlistId);
                 result.put(row);
             }catch(Exception ignored){}
         }
+        JSONArray owned=localPlaylistArray();
+        for(int i=0;i<owned.length();i++){
+            JSONObject pl=owned.optJSONObject(i);if(pl==null)continue;
+            try{result.put(publicLocalPlaylist(pl));}catch(Exception ignored){}
+        }
         return result.toString();
+    }
+    // On-device playlists are personal app data, not WASP server accounts.
+    // Store only references to existing encrypted downloads; never copy MP3s.
+    private JSONArray localPlaylistArray(){
+        JSONArray a=catalogue.optJSONArray("userPlaylists");
+        return a==null?new JSONArray():a;
+    }
+    private boolean validLocalSong(String uid){
+        return !pathId(uid).isEmpty()&&byUid(uid)!=null&&new File(root,uid+".wasp").isFile();
+    }
+    private JSONObject publicLocalPlaylist(JSONObject playlist) throws Exception {
+        JSONObject item=new JSONObject();
+        item.put("id",playlist.optString("id"));
+        item.put("name",playlist.optString("name"));
+        item.put("downloaded",true);
+        item.put("offline_owned",true);
+        item.put("kind","offline-user");
+        item.put("updated_at",playlist.optLong("updatedAt",0));
+        JSONArray tracks=new JSONArray(),old=playlist.optJSONArray("songs");
+        for(int k=0;old!=null&&k<old.length();k++){
+            String uid=old.optString(k,"");
+            if(validLocalSong(uid))tracks.put(uid);
+        }
+        item.put("tracks",tracks);
+        return item;
+    }
+    synchronized String localUserPlaylists(){
+        JSONArray output=new JSONArray(),saved=localPlaylistArray();
+        for(int i=0;i<saved.length();i++)try{
+            JSONObject pl=saved.optJSONObject(i);
+            if(pl!=null)output.put(publicLocalPlaylist(pl));
+        }catch(Exception ignored){}
+        return output.toString();
+    }
+    /** Atomic playlist-only edits. Never remove encrypted recordings from here. */
+    synchronized String changeLocalPlaylist(JSONObject input){
+        try{
+            String action=input.optString("action","");
+            String id=input.optString("id","");
+            JSONArray saved=localPlaylistArray();
+            JSONObject current=null;
+            for(int i=0;i<saved.length();i++){
+                JSONObject row=saved.optJSONObject(i);
+                if(row!=null&&id.equals(row.optString("id")))current=row;
+            }
+            if("create".equals(action)){
+                String name=input.optString("name","").trim();
+                String uid=input.optString("uid","");
+                if(name.isEmpty()||name.length()>80)throw new IllegalArgumentException("Playlist name must be 1 to 80 characters.");
+                if(!validLocalSong(uid))throw new IllegalArgumentException("Download a song before adding it to a playlist.");
+                String newId=UUID.randomUUID().toString();
+                JSONObject row=new JSONObject();row.put("id",newId);row.put("name",name);
+                JSONArray songs=new JSONArray();songs.put(uid);row.put("songs",songs);
+                row.put("createdAt",System.currentTimeMillis());row.put("updatedAt",System.currentTimeMillis());
+                saved.put(row);catalogue.put("userPlaylists",saved);saveIndex();
+                JSONObject result=new JSONObject();result.put("ok",true);result.put("id",newId);
+                return result.toString();
+            }
+            if(current==null||pathId(id).isEmpty())throw new IllegalArgumentException("Local playlist not found.");
+            if("delete".equals(action)){
+                JSONArray next=new JSONArray();
+                for(int i=0;i<saved.length();i++){
+                    JSONObject row=saved.optJSONObject(i);
+                    if(row!=null&&!id.equals(row.optString("id")))next.put(row);
+                }
+                catalogue.put("userPlaylists",next);
+            }else if("rename".equals(action)){
+                String name=input.optString("name","").trim();
+                if(name.isEmpty()||name.length()>80)throw new IllegalArgumentException("Playlist name must be 1 to 80 characters.");
+                current.put("name",name);
+            }else if("add".equals(action)){
+                JSONArray members=current.optJSONArray("songs");if(members==null)members=new JSONArray();
+                JSONArray incoming=input.optJSONArray("uids");
+                if(incoming==null||incoming.length()<1||incoming.length()>1000)throw new IllegalArgumentException("Choose downloaded songs to add.");
+                java.util.LinkedHashSet<String> ids=new java.util.LinkedHashSet<>();
+                for(int j=0;j<members.length();j++)ids.add(members.optString(j));
+                for(int j=0;j<incoming.length();j++){
+                    String uid=incoming.optString(j,"");
+                    if(!validLocalSong(uid))throw new IllegalArgumentException("A song is not available offline.");
+                    ids.add(uid);
+                }
+                if(ids.size()>3000)throw new IllegalArgumentException("Playlist is full.");
+                JSONArray next=new JSONArray();for(String uid:ids)next.put(uid);
+                current.put("songs",next);
+            }else if("remove".equals(action)||"move".equals(action)){
+                String uid=input.optString("uid","");
+                JSONArray members=current.optJSONArray("songs");
+                if(members==null)throw new IllegalArgumentException("Playlist is empty.");
+                java.util.ArrayList<String> ids=new java.util.ArrayList<>();
+                for(int j=0;j<members.length();j++)ids.add(members.optString(j));
+                int position=ids.indexOf(uid);
+                if(position<0)throw new IllegalArgumentException("Song is not in this playlist.");
+                if("remove".equals(action))ids.remove(position);
+                else{
+                    int direction=input.optInt("direction",0),newPosition=position+direction;
+                    if((direction!=-1&&direction!=1)||newPosition<0||newPosition>=ids.size())throw new IllegalArgumentException("Cannot move this song farther.");
+                    java.util.Collections.swap(ids,position,newPosition);
+                }
+                JSONArray next=new JSONArray();for(String member:ids)next.put(member);
+                current.put("songs",next);
+            }else throw new IllegalArgumentException("Unsupported local playlist action.");
+            if(!"delete".equals(action))current.put("updatedAt",System.currentTimeMillis());
+            saveIndex();
+            return "{\"ok\":true}";
+        }catch(Exception e){
+            JSONObject result=new JSONObject();
+            try{result.put("error",e.getMessage()==null?"Playlist change failed.":e.getMessage());}catch(Exception ignored){}
+            return result.toString();
+        }
     }
     synchronized String artistBiography(String name){
         if(name==null||name.length()>160)return "{}";
@@ -142,7 +256,7 @@ final class OfflineMusicStore {
         catalogue=blank();saveIndex();
     }
     private static void remove(File f){if(f.isDirectory()){File[] a=f.listFiles();if(a!=null)for(File e:a)remove(e);}f.delete();}
-    private static JSONObject blank(){JSONObject d=new JSONObject();try{d.put("songs",new JSONArray());d.put("playlists",new JSONArray());}catch(Exception ignored){}return d;}
+    private static JSONObject blank(){JSONObject d=new JSONObject();try{d.put("songs",new JSONArray());d.put("playlists",new JSONArray());d.put("userPlaylists",new JSONArray());}catch(Exception ignored){}return d;}
     private synchronized void readIndex(){
         catalogue=blank();
         if(!indexFile.isFile())return;
@@ -150,7 +264,10 @@ final class OfflineMusicStore {
             ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[4096];int n;
             while((n=in.read(b))>0){out.write(b,0,n);if(out.size()>5_000_000)throw new IOException("Large index");}
             JSONObject j=new JSONObject(out.toString("UTF-8"));
-            if(j.optJSONArray("songs")!=null&&j.optJSONArray("playlists")!=null)catalogue=j;
+            if(j.optJSONArray("songs")!=null&&j.optJSONArray("playlists")!=null){
+                if(j.optJSONArray("userPlaylists")==null)j.put("userPlaylists",new JSONArray());
+                catalogue=j;
+            }
         }catch(Exception ignored){ /* A damaged catalogue must not make the whole app unavailable. */ }
     }
     private void saveIndex(){
@@ -347,6 +464,11 @@ final class OfflineMusicStore {
         if(!found)return 0;
         // Remove only this playlist's cached cover, not song art used elsewhere.
         new File(root,playlistId+".cover").delete();
+        for(int i=0;i<localPlaylistArray().length();i++){
+            JSONObject owned=localPlaylistArray().optJSONObject(i);
+            JSONArray entries=owned==null?null:owned.optJSONArray("songs");
+            for(int j=0;entries!=null&&j<entries.length();j++)protectedSongs.add(entries.optString(j));
+        }
         candidates.removeAll(protectedSongs);
         JSONArray allSongs=catalogue.optJSONArray("songs"),kept=new JSONArray();
         int removed=0;
@@ -383,6 +505,15 @@ final class OfflineMusicStore {
                 JSONArray remaining=new JSONArray();
                 for(int j=0;j<uids.length();j++){
                     String member=uids.optString(j,"");if(!uid.equals(member))remaining.put(member);
+                }
+                playlist.put("songs",remaining);
+            }
+            JSONArray owned=localPlaylistArray();
+            for(int i=0;i<owned.length();i++){
+                JSONObject playlist=owned.optJSONObject(i);if(playlist==null)continue;
+                JSONArray members=playlist.optJSONArray("songs"),remaining=new JSONArray();
+                for(int j=0;members!=null&&j<members.length();j++){
+                    String member=members.optString(j,"");if(!uid.equals(member))remaining.put(member);
                 }
                 playlist.put("songs",remaining);
             }

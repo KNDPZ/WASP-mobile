@@ -1063,6 +1063,16 @@ public final class MainActivity extends Activity {
     /** A bounded, same-origin bridge for downloaded music; no arbitrary file paths. */
     private final class OfflineMusicBridge {
         @JavascriptInterface public String list(){return offlineMusic.snapshot();}
+        // Offline playlists are local-only app metadata; no account or server calls.
+        @JavascriptInterface public String localPlaylists(){
+            return usingLocalDownloads?offlineMusic.localUserPlaylists():"[]";
+        }
+        @JavascriptInterface public String editLocalPlaylist(String payload){
+            if(!usingLocalDownloads)return "{\"error\":\"Switch to Offline mode first.\"}";
+            if(payload==null||payload.length()>100000)return "{\"error\":\"Invalid playlist request.\"}";
+            try{return offlineMusic.changeLocalPlaylist(new JSONObject(payload));}
+            catch(Exception e){return "{\"error\":\"Invalid playlist request.\"}";}
+        }
         @JavascriptInterface public String downloadStatus(){return downloadQueue.snapshot();}
         @JavascriptInterface public void showDownloads(){ui.post(()->showSection(Section.DOWNLOAD_QUEUE));}
         @JavascriptInterface public void cancelDownload(String token){if(token!=null&&token.matches("[a-f0-9-]{36}"))downloadQueue.cancel(token);}

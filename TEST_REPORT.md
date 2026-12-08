@@ -1,15 +1,6 @@
-# WASP v0.4.17 — Validation report
+# WASP v0.4.18 — Validation
 
-## Local checks completed
-- 39 standalone Java checks passed: server/address, HTTP probe, release version-order and executable AES-GCM encryption codec.
-- 17 Android Python/JVM source regression checks passed, including the new lock-screen media/navigation and artwork route check.
-- 12 JVM artwork-source security assertions passed (offline origin, allowed image path, malicious paths, alternate hosts and query strings).
-- Browser interaction check passed on the bundled Android mobile Playing UI: opening Lyrics or Up Next from a simulated notification and exiting to Home/Playlists.
-- JavaScript syntax checks passed.
-- Signed-release workflow retains the prior fix for test-only commits and the optional deployment document.
-
-## Verification still required
-- GitHub Actions debug and permanently signed APK builds.
-- On-phone lock-screen notification taps followed by repeated Home/Playlists/Menu navigation and Android Back.
-- On-phone offline music with Wi-Fi/mobile data disabled: correct track cover on lock screen; blank fallback if a downloaded cover is missing.
-- Signed update over installed v0.4.16 without clearing downloads.
+- Existing 39 standalone Java checks and Android source regressions included.
+- New offline personal playlist regression checks: separate on-device catalogue collection, authenticated local-only playlist mutation, no login requirement in offline mode, menu visibility, playlist edit/delete/reorder, share-protection and version metadata.
+- JavaScript syntax and archive integrity checked.
+- Note: Browser harness cannot execute the Android Keystore or actual JavaScriptInterface implementation on a real device. Build, signing and physical-device smoke tests are still required.

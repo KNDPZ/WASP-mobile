@@ -1,5 +1,5 @@
-# Signed WASP Android updates
+# WASP v0.4.18 — Install / upgrade
 
-App name WASP · Android package `online.playy.waspslate` · v0.4.17 (`versionCode 22`). Signing secrets remain configured in GitHub Actions. The release workflow publishes a signed `WASP-Mobile-Slate.apk` and checks its SHA-256 before making the release visible. Do not reuse a debug APK as an in-app update. Android requires installer confirmation. Check the GitHub Actions signed-release workflow and release asset before testing the update.
+Save WASP-v0.4.18-source.zip under `D:\Project\WASP mobile 2\v.0.4.18`. Extract it, then run its `APPLY-TO-GITHUB.ps1 -SourceZip` script and review the Git diff before committing and pushing. GitHub Actions will test, sign, and publish the APK when the required signing secrets are configured.
 
-For CI-only corrections, the signed-release workflow responds to changes in `tests/**`, avoiding the v0.4.16 deployment-document test mismatch.
+Package `online.playy.waspslate`, versionName `0.4.18`, versionCode `23`. Keep the original signing keystore and package identity. Install in place over v0.4.17 (matching signature). Offline user playlists are local to this device; uninstalling or clearing app data can erase them.
