@@ -132,6 +132,7 @@ jobs:
           python3 tests/check_download_queue_0413.py
           python3 tests/check_queue_engine_jvm.py
           python3 tests/check_download_management_0414.py
+          python3 tests/check_v0415_fixes.py
           python3 tests/check_offline_source_unification.py
           python3 tests/check_v049_features.py
           python3 tests/check_v0410_controls.py

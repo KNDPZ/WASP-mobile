@@ -27,14 +27,14 @@ final class OfflineDownloadQueue {
 
     static final class Job {
         final String token=UUID.randomUUID().toString();
-        final String kind,ref,title,origin;
+        final String kind,ref,title,origin,coverUrl;
         final JSONArray songs;
         volatile boolean canceled;
         String status="queued",currentTitle="",error="";
         int completed,failed;
         long currentBytes,currentTotal,downloadedBytes,lastEmission;
-        Job(String kind,String ref,String title,String origin,JSONArray songs){
-            this.kind=kind;this.ref=ref;this.title=title;this.origin=origin;this.songs=songs;
+        Job(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl){
+            this.kind=kind;this.ref=ref;this.title=title;this.origin=origin;this.songs=songs;this.coverUrl=coverUrl;
         }
         int percent(){
             if("complete".equals(status)||"partial".equals(status)||"failed".equals(status))return 100;
@@ -80,18 +80,49 @@ final class OfflineDownloadQueue {
         for(String token:remove)jobs.remove(token);
     }
     String enqueue(String kind,String ref,String title,String origin,JSONArray songs){
+        return enqueue(kind,ref,title,origin,songs,"");
+    }
+    String enqueue(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl){
         if(!"track".equals(kind)&&!"playlist".equals(kind)&&!"artist".equals(kind))
             throw new IllegalArgumentException("Unknown download type");
         if(songs==null||songs.length()==0||songs.length()>3000)
             throw new IllegalArgumentException("Download must contain 1 to 3000 tracks");
-        Job job=new Job(kind,ref==null?"":ref,title==null?"Download":title,origin,songs);
-        synchronized(this){jobs.put(job.token,job);trimHistory();}
+        String safeRef=ref==null?"":ref;
+        String safeOrigin=origin==null?"":origin;
+        Job job;
+        // The Android JS bridge is called from a separate thread. Native-level
+        // deduplication, while holding the queue lock, handles simultaneous taps.
+        synchronized(this){
+            for(Job current:jobs.values()){
+                if(current.finished()||current.canceled)continue;
+                // Same artist/playlist identity can legitimately have multiple
+                // different batches, e.g. a catalogue larger than 3000 songs.
+                if(current.kind.equals(kind)&&current.origin.equals(safeOrigin)&&current.ref.equals(safeRef)
+                    &&sameTracks(current.songs,songs))return current.token;
+            }
+            job=new Job(kind,safeRef,title==null?"Download":title,safeOrigin,songs,coverUrl==null?"":coverUrl);
+            jobs.put(job.token,job);trimHistory();
+        }
         notifyListener();
         runner.execute(()->run(job));
         return job.token;
     }
+    private static boolean sameTracks(JSONArray a,JSONArray b){
+        if(a.length()!=b.length())return false;
+        for(int i=0;i<a.length();i++){
+            JSONObject x=a.optJSONObject(i),y=b.optJSONObject(i);
+            if(x==null||y==null)return false;
+            if(!x.optString("id","").equals(y.optString("id","")) ||
+               !x.optString("url","").equals(y.optString("url","")))return false;
+        }
+        return true;
+    }
     private void run(Job job){
-        synchronized(this){job.status="downloading";}
+        synchronized(this){
+            // A queued job may be canceled before the serialized worker reaches it.
+            if(job.canceled)return;
+            job.status="downloading";
+        }
         notifyListener();
         JSONArray savedIds=new JSONArray();
         for(int i=0;i<job.songs.length();i++){
@@ -124,7 +155,7 @@ final class OfflineDownloadQueue {
             notifyListener();
         }
         if("playlist".equals(job.kind)&&savedIds.length()>0){
-            try{store.addPlaylist(job.title,savedIds);}catch(Exception error){
+            try{store.addPlaylist(job.title,savedIds,job.origin,job.coverUrl);}catch(Exception error){
                 synchronized(this){job.error="Saved songs, but could not save playlist: "+error.getMessage();job.failed++;}
             }
         }
@@ -140,6 +171,9 @@ final class OfflineDownloadQueue {
         Job job=jobs.get(token);
         if(job==null||job.finished())return false;
         job.canceled=true;
+        // Immediately mark a waiting job as canceled. It must never start
+        // downloading when an earlier playlist finishes.
+        if("queued".equals(job.status))job.status="canceled";
         notifyListener();return true;
     }
     synchronized void clearFinished(){

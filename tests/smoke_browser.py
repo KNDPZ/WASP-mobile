@@ -22,8 +22,9 @@ with sync_playwright() as p:
  page.locator('#slateServerButton').click()
  assert page.get_by_text('Main music',exact=False).is_visible()
  assert page.locator('.slate-server-entry strong').nth(1).is_visible()
- assert page.locator('.slate-server-entry').count()==2
+ assert page.locator('.slate-server-entry').count()==3
+ assert page.locator('.slate-local-entry').count()==1
  page.locator('#slateServerButton').click()
  assert not page.get_by_text('Main music',exact=False).is_visible()
- print('PASS: bundled server dropdown opens, renders 2 servers, and closes in Chromium DOM harness.')
+ print('PASS: bundled server dropdown opens, renders 2 servers plus Offline mode, and closes in Chromium DOM harness.')
  browser.close()

@@ -100,7 +100,11 @@ final class OfflineMusicStore {
                     String uid=uids.optString(j);
                     if(!pathId(uid).isEmpty()&&byUid(uid)!=null&&new File(root,uid+".wasp").isFile())valid.put(uid);
                 }
-                row.put("tracks",valid);row.put("downloaded",true);result.put(row);
+                row.put("tracks",valid);row.put("downloaded",true);
+                String playlistId=pl.optString("id","");
+                if(!pathId(playlistId).isEmpty() && new File(root,playlistId+".cover").isFile())
+                    row.put("cover_url",BASE+"cover/"+playlistId);
+                result.put(row);
             }catch(Exception ignored){}
         }
         return result.toString();
@@ -195,7 +199,7 @@ final class OfflineMusicStore {
         if(!sameOrigin(originalOrigin,u.toString()))throw new SecurityException("Offline download must use this WASP server's origin");
         HttpURLConnection c=(HttpURLConnection)u.openConnection();
         c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.14");
+        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.15");
         if(cookie!=null&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
         int code=c.getResponseCode();
         if(code!=200){c.disconnect();throw new IOException("Server did not allow download (HTTP "+code+")");}
@@ -280,11 +284,29 @@ final class OfflineMusicStore {
         finally{if(c!=null)c.disconnect();}
     }
     synchronized void addPlaylist(String name,JSONArray songUids) throws Exception {
+        addPlaylist(name,songUids,"","");
+    }
+    synchronized void addPlaylist(String name,JSONArray songUids,String origin,String coverUrl) throws Exception {
         if(name==null||name.isEmpty())name="Downloaded playlist";
         if(name.length()>160)name=name.substring(0,160);
         JSONArray pls=catalogue.getJSONArray("playlists"),next=new JSONArray();
-        for(int i=0;i<pls.length();i++)if(!name.equals(pls.getJSONObject(i).optString("name")))next.put(pls.getJSONObject(i));
-        JSONObject pl=new JSONObject();pl.put("id",UUID.randomUUID().toString());pl.put("name",name);pl.put("songs",songUids);pl.put("savedAt",System.currentTimeMillis());
+        // Retain the same local ID for a refreshed playlist so its saved cover
+        // and existing references stay stable across updates.
+        JSONObject previous=null;
+        for(int i=0;i<pls.length();i++){
+            JSONObject candidate=pls.optJSONObject(i);
+            if(candidate==null)continue;
+            if(name.equals(candidate.optString("name")))previous=candidate;
+            else next.put(candidate);
+        }
+        String id=previous==null?UUID.randomUUID().toString():previous.optString("id",UUID.randomUUID().toString());
+        if(!pathId(id).equals(id))id=UUID.randomUUID().toString();
+        JSONObject pl=new JSONObject();pl.put("id",id);pl.put("name",name);pl.put("songs",songUids);pl.put("savedAt",System.currentTimeMillis());
+        // A playlist's own artwork is separate from the songs' covers. Never
+        // fetch an unapproved peer origin, and never save a remote URL for offline use.
+        if(origin!=null&&coverUrl!=null&&!coverUrl.isEmpty()&&sameOrigin(origin,coverUrl)){
+            try{downloadArt(coverUrl,origin,id);}catch(Exception ignored){ /* mosaic fallback */ }
+        }
         next.put(pl);catalogue.put("playlists",next);saveIndex();
     }
     /** Remove a downloaded playlist and only the encrypted songs exclusive to it.
@@ -316,6 +338,8 @@ final class OfflineMusicStore {
             }
         }
         if(!found)return 0;
+        // Remove only this playlist's cached cover, not song art used elsewhere.
+        new File(root,playlistId+".cover").delete();
         candidates.removeAll(protectedSongs);
         JSONArray allSongs=catalogue.optJSONArray("songs"),kept=new JSONArray();
         int removed=0;
@@ -364,12 +388,23 @@ final class OfflineMusicStore {
         for(int i=0;i<songs.length();i++){JSONObject row=songs.optJSONObject(i);if(row!=null&&uid.equals(row.optString("uid")))return row;}
         return null;
     }
+    private synchronized boolean hasPlaylistId(String id){
+        JSONArray playlists=catalogue.optJSONArray("playlists");
+        for(int i=0;playlists!=null&&i<playlists.length();i++){
+            JSONObject p=playlists.optJSONObject(i);
+            if(p!=null&&id.equals(p.optString("id","")))return true;
+        }
+        return false;
+    }
     WebResourceResponse intercept(String url,Map<String,String> requestHeaders){
         Uri u=Uri.parse(url);String p=u.getPath();if(p==null||!p.startsWith(BASE))return null;
         String[] parts=p.substring(BASE.length()).split("/");
         if(parts.length!=2||pathId(parts[1]).isEmpty())return denied(404,"Not found");
         String uid=parts[1];JSONObject meta=byUid(uid);
-        if(meta==null)return denied(404,"Not found");
+        // Cached playlist covers use the same isolated local endpoint, but
+        // their UUIDs must be present in the downloaded playlist catalogue.
+        if(meta==null && !("cover".equals(parts[0])&&hasPlaylistId(uid)))
+            return denied(404,"Not found");
         try{
             if("cover".equals(parts[0])){
                 File image=new File(root,uid+".cover");if(!image.isFile())return denied(404,"No cached artwork");

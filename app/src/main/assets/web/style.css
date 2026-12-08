@@ -1791,3 +1791,9 @@ body.sidebar-collapsed .nav-notice-dot.notice-compact{display:block;position:abs
  .album-grid-detail,.artist-release-inline{padding:11px;max-width:100%}
  .album-grid-detail .row,.artist-release-inline .row{min-width:0}
 }
+
+/* v0.4.15: Offline playlist tiles retain the online Play button, including
+   Android WebViews reporting hover capabilities on touch screens. */
+#offlinePlaylistCards .pltile .fab{opacity:1;transform:none;visibility:visible}
+#offlinePlaylistCards .pltile .fabcell{pointer-events:none}
+#offlinePlaylistCards .pltile .fabcell .fab{pointer-events:auto}

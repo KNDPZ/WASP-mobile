@@ -44,8 +44,10 @@ jobs:
         run: |
           python3 tests/check_download_queue_0413.py
           python3 tests/check_queue_engine_jvm.py
-      - name: Verify download-management v0.4.14
+      - name: Verify download-management v0.4.15
         run: python3 tests/check_download_management_0414.py
+      - name: Verify v0.4.15 offline playlist and navigation fixes
+        run: python3 tests/check_v0415_fixes.py
       - name: Verify unified offline source and management page
         run: python3 tests/check_offline_source_unification.py
       - name: Verify WASP v0.4.12 floating controls and album playback

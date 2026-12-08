@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v0.4.14: mobile Up Next must show history, current, future, without reordering."""
+"""v0.4.15: mobile Up Next must show history, current, future, without reordering."""
 from pathlib import Path
 p=Path(__file__).resolve().parents[1]
 w=p/'app/src/main/assets/web'
@@ -29,5 +29,5 @@ assert '.wasp-playing-queue-row.is-current' in css
 assert '.wasp-playing-queue-row.is-played' in css
 assert '.wasp-playing-queue-list{max-height:55vh' in css
 assert 'class="wasp-playing-queue-list"' in html
-assert "versionName '0.4.14'" in gradle and 'versionCode 19' in gradle
+assert "versionName '0.4.15'" in gradle and 'versionCode 20' in gradle
 print('PASS: Android Up Next full queue, prior/current/upcoming status, stable position, duplicate-safe queue selection')

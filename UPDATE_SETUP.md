@@ -1,5 +1,3 @@
-# WASP Android v0.4.14 release
+# Signed WASP Android updates
 
-Use `publish-signed-release.yml` with the same four WASP_* permanent signing secrets. Keep the artifact filename `WASP-Mobile-Slate.apk` and Android app ID `online.playy.waspslate`. This source uses versionName 0.4.14 and versionCode 19; no server migration is necessary.
-
-The app preserves the encrypted download queue from v0.4.13 and adds local-storage icon priority, playlist deletion, and reverse sorting. An interrupted download batch is not persisted for automatic restart.
+App name WASP · Android package `online.playy.waspslate` · v0.4.15 (`versionCode 20`). Signing secrets remain configured in GitHub Actions. The release workflow publishes a signed `WASP-Mobile-Slate.apk` and checks its SHA-256 before making the release visible. Do not reuse a debug APK as an in-app update. Android requires installer confirmation. Check the GitHub Actions signed-release workflow and release asset before testing the update.

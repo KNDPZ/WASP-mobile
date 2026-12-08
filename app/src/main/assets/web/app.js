@@ -842,6 +842,7 @@ const byTrack = (x, y) => (x.track_no || 999) - (y.track_no || 999) || x.title.l
 
 // v17.0.2: exact location indicators, including hidden duplicate sources.
 // A primary peer remains remote storage even if its copy is preferred for playback.
+const isWaspOfflineMode=()=>new URLSearchParams(location.search).get('offline')==='1';
 const deviceDownloadedKeys=()=>{
   try{
     const records=JSON.parse(window.WaspOffline?.list()||'{}').songs||[];
@@ -857,10 +858,12 @@ const sourceGlyphs={
 function sourcesForTrack(t){
   const alternatives=Array.isArray(t?.alternates)?t.alternates:[];
   const origins=[t?.origin||'',...alternatives.map(a=>a.origin||'')];
-  return {local:origins.includes(''),peer:origins.some(Boolean),device:Boolean(t?.offline_download)||downloadedKeys.has(String(t?.id))||downloadedKeys.has(String(t?.local_uid))};
+  return {local:origins.includes(''),peer:origins.some(Boolean),device:isWaspOfflineMode()||Boolean(t?.offline_download)||downloadedKeys.has(String(t?.id))||downloadedKeys.has(String(t?.local_uid))};
 }
 function sourceIcons(source){
   const parts=[];
+  // Offline mode never represents content as server- or peer-hosted.
+  if(isWaspOfflineMode())source={...source,device:true};
   // A downloaded copy takes precedence over server/peer icons in every WASP mode.
   if(source.device)parts.push(`<span class="source-location device" title="Stored on this phone" aria-label="Downloaded to phone">${deviceIcon}</span>`);
   else {
@@ -870,6 +873,7 @@ function sourceIcons(source){
   return parts.length?`<span class="source-icons" role="group" aria-label="${source.device?'Available on this phone':source.local&&source.peer?'Local and peer sources':source.local?'Local source':'Peer source'}">${parts.join('')}</span>`:'';
 }
 function artistSources(name){
+  if(isWaspOfflineMode())return {local:false,peer:false,device:true};
   return getArtistIndex().sources.get(artistIdentity(name)) || {local:false,peer:false};
 }
 const sourceTitle=(text,src)=>`${sourceIcons(src)}${esc(text)}`;
@@ -4399,7 +4403,15 @@ window.waspMobileDownloadPlaylist=async p=>{
     }catch{failed++;}
   }
   if(!selected.length){popup('Unable to download','No tracks have a permitted same-origin playback URL.');return;}
-  window.WaspOffline.downloadPlaylist(JSON.stringify({name:p.name||'Downloaded playlist',ref:String(p.id),tracks:selected}));
+  // Preserve the actual playlist cover, not just a mosaic assembled from song art.
+  // The native downloader only accepts approved same-origin image URLs.
+  let coverUrl='';
+  try{
+    const raw=playlistCoverUrl(p)||((!p.origin&&!p.user_id&&!p.username)?
+      '/art/playlist?id='+encodeURIComponent(String(p.id)):'');
+    if(raw){const target=new URL(raw,location.origin);if(target.origin===location.origin)coverUrl=target.href;}
+  }catch{}
+  window.WaspOffline.downloadPlaylist(JSON.stringify({name:p.name||'Downloaded playlist',ref:String(p.id),coverUrl,tracks:selected}));
   popup('Download started',`${selected.length} songs queued for encrypted offline storage.${failed?' '+failed+' unavailable tracks skipped.':''}`);
 };
 // Download the artist's complete available catalogue using the same protected
@@ -4433,8 +4445,7 @@ window.waspMobileDownloadArtist=async name=>{
 function renderDownloadedPlaylists(el){
   let library={playlists:[],songs:[]};try{library=JSON.parse(window.WaspOffline?.list()||'{}');}catch{}
   const items=Array.isArray(library.playlists)?library.playlists:[];
-  const offlineSource=location.origin==='https://appassets.androidplatform.net' &&
-    new URL(location.href).searchParams.has('offline');
+  const offlineSource=isWaspOfflineMode();
   const available=offlineSource?playlists.filter(p=>p.downloaded):[];
   noView();
   if(offlineSource){

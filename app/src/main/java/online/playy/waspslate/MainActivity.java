@@ -470,8 +470,11 @@ public final class MainActivity extends Activity {
         for(int i=total-1;i>=0;i--){
             JSONObject item=items.optJSONObject(i);if(item==null)continue;
             LinearLayout job=card(page);
-            job.addView(text(item.optString("title","Download"),15,WHITE,true));space(job,4);
             String status=item.optString("status","queued");
+            // Retain canceled jobs as history until Clear finished jobs, but
+            // make them unmistakable without introducing a new app color theme.
+            if("canceled".equals(status))job.setBackground(shape(Color.rgb(78,18,24),17));
+            job.addView(text(item.optString("title","Download"),15,WHITE,true));space(job,4);
             job.addView(text(status.toUpperCase(Locale.ROOT)+" · "+item.optInt("done")+"/"+item.optInt("count")+
                 " songs"+(item.optInt("failed")>0?" · "+item.optInt("failed")+" failed":""),12,MUTED,false));
             String current=item.optString("currentTitle","");if(!current.isEmpty())job.addView(text(current,12,WHITE,false));
@@ -1050,7 +1053,7 @@ public final class MainActivity extends Activity {
             try{
                 JSONObject input=new JSONObject(json);JSONArray tracks=input.optJSONArray("tracks");
                 if(tracks==null||tracks.length()<1||tracks.length()>3000)throw new IllegalArgumentException("Choose 1 to 3000 tracks per batch");
-                downloadQueue.enqueue(kind,input.optString("ref",input.optString("name","")),input.optString("name","Download"),activeOrigin,tracks);
+                downloadQueue.enqueue(kind,input.optString("ref",input.optString("name","")),input.optString("name","Download"),activeOrigin,tracks,input.optString("coverUrl",""));
             }catch(Exception e){reportOfflineResult(kind,false,e.getMessage(),"");}
         }
         @JavascriptInterface public void removeTrack(String uid){
@@ -1114,7 +1117,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.14");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.15");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");
@@ -1291,7 +1294,29 @@ public final class MainActivity extends Activity {
     }
     private void finishAndroidBack(){
         if(destroyed)return;
-        if(web!=null&&web.canGoBack()&&!activeOrigin.isEmpty()){web.goBack();return;}
+        if(web!=null&&web.canGoBack()&&!activeOrigin.isEmpty()){
+            android.webkit.WebBackForwardList history=web.copyBackForwardList();
+            int previous=history.getCurrentIndex()-1;
+            android.webkit.WebHistoryItem item=previous>=0?history.getItemAtIndex(previous):null;
+            String previousUrl=item==null?"":item.getUrl();
+            if(ServerAddress.isAllowedNavigation(activeOrigin,previousUrl)){
+                web.goBack();return;
+            }
+            // A server/offline source switch can leave an older origin in the
+            // WebView history. Never navigate to a blocked main-frame response.
+            // Go to the *current* WASP home rather than changing the source.
+            String currentUrl=web.getUrl();
+            if(ServerAddress.isAllowedNavigation(activeOrigin,currentUrl)){
+                String currentRoute=Uri.parse(currentUrl).getFragment();
+                if(currentRoute!=null&&!currentRoute.isEmpty()&&!"home".equals(currentRoute)){
+                    web.evaluateJavascript("location.hash='#home'",null);return;
+                }
+                // Already at Home: fall through to the normal Exit dialog.
+            } else {
+                String suffix=usingOfflineSlate?"/?offline=1#home":"/#home";
+                web.loadUrl(activeOrigin+suffix);return;
+            }
+        }
         new AlertDialog.Builder(this).setTitle("Close WASP?")
             .setMessage("Leaving the application may stop audio playback.")
             .setPositiveButton("Exit",(d,w)->finish()).setNegativeButton("Stay",null).show();

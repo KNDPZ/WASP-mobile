@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile and execute the real v0.4.14 queue engine with tiny JVM JSON/storage fixtures.
+"""Compile and execute the real v0.4.15 queue engine with tiny JVM JSON/storage fixtures.
 The Android Keystore and actual networking still require device validation.
 """
 from pathlib import Path
@@ -42,7 +42,7 @@ class OfflineMusicStore {
     listener.report(200,200);
     return new JSONObject().put("uid",item.optString("id",""));
   }
-  void addPlaylist(String name,JSONArray ids){playlistWrites++;if(ids.length()!=2)throw new AssertionError("Playlist IDs were lost");}
+  void addPlaylist(String name,JSONArray ids,String origin,String coverUrl){playlistWrites++;if(ids.length()!=2)throw new AssertionError("Playlist IDs were lost");}
 }''',
 'online/playy/waspslate/QueueHarness.java':'''package online.playy.waspslate;
 import org.json.JSONArray;import org.json.JSONObject;
@@ -55,6 +55,14 @@ public class QueueHarness {
       .put(new JSONObject().put("id","def").put("title","Second"));
     String token=queue.enqueue("playlist","playlist-1","My Playlist","https://test.example",tracks);
     ensure(token.length()>0,"No queue token");
+    // Native deduplication must reject rapid repeat taps even before the worker runs.
+    String duplicate=queue.enqueue("playlist","playlist-1","My Playlist","https://test.example",tracks);
+    ensure(token.equals(duplicate),"Double tap created a second active download job");
+    ensure(queue.snapshot().contains("active=1"),"Duplicate active queue entry");
+    JSONArray otherBatch=new JSONArray().put(new JSONObject().put("id","another").put("title","Different batch"));
+    String otherToken=queue.enqueue("playlist","playlist-1","My Playlist","https://test.example",otherBatch);
+    ensure(!token.equals(otherToken),"Distinct batch with same playlist reference should be allowed");
+    ensure(queue.cancel(otherToken),"Unable to cancel second batch");
     boolean completed=false;
     for(int i=0;i<300;i++){
       String status=queue.snapshot();
@@ -72,6 +80,13 @@ public class QueueHarness {
       if(queue.snapshot().contains("status=canceled")){canceled=true;break;}Thread.sleep(10);
     }
     ensure(canceled,"Job never canceled");
+    // A second queued job canceled before its worker turn must never start.
+    JSONArray huge=new JSONArray();for(int i=0;i<75;i++)huge.put(new JSONObject().put("id","busy-"+i).put("title","Song "+i));
+    String first=queue.enqueue("artist","busy","Slow","https://test.example",huge);
+    String second=queue.enqueue("artist","waiting","Waiting","https://test.example",huge);
+    ensure(queue.cancel(second),"Queued job refused cancellation");
+    ensure(queue.snapshot().contains("status=canceled"),"Queued job was not marked canceled immediately");
+    queue.cancel(first);
     queue.shutdown();
     System.out.println("PASS: real queue engine compiled; progress, saved playlists, history clearing, and cancel behavior");
   }
