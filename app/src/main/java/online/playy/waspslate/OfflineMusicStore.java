@@ -199,7 +199,7 @@ final class OfflineMusicStore {
         if(!sameOrigin(originalOrigin,u.toString()))throw new SecurityException("Offline download must use this WASP server's origin");
         HttpURLConnection c=(HttpURLConnection)u.openConnection();
         c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.15");
+        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.16");
         if(cookie!=null&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
         int code=c.getResponseCode();
         if(code!=200){c.disconnect();throw new IOException("Server did not allow download (HTTP "+code+")");}

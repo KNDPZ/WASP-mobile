@@ -257,6 +257,34 @@ public final class MainActivity extends Activity {
         if(section==Section.STORAGE||section==Section.SERVERS||section==Section.ACCOUNTS||section==Section.DOWNLOADS||section==Section.DOWNLOAD_QUEUE)
             fullButton(page,"Back to general settings",false,()->showSection(Section.GENERAL));
         fullButton(page,"Back to WASP",false,this::closeSettings);
+        // The optional support action belongs only to General settings, after Back to WASP.
+        if(section==Section.GENERAL) addSupportFooter(page);
+    }
+    private void addSupportFooter(LinearLayout page){
+        space(page,18);
+        TextView message=text("Support independent projects and hosting",12,MUTED,false);
+        message.setGravity(Gravity.CENTER);
+        page.addView(message,new LinearLayout.LayoutParams(-1,-2));
+        space(page,10);
+        Button support=button("☕ Buy me a coffee",false);
+        support.setTextColor(ACCENT);
+        GradientDrawable outline=shape(SURFACE,22);
+        outline.setStroke(dp(1),ACCENT);
+        support.setBackground(outline);
+        support.setMinWidth(dp(184));
+        support.setPadding(dp(19),0,dp(19),0);
+        LinearLayout.LayoutParams supportParams=new LinearLayout.LayoutParams(-2,dp(48));
+        supportParams.gravity=Gravity.CENTER_HORIZONTAL;
+        supportParams.bottomMargin=dp(12);
+        page.addView(support,supportParams);
+        support.setOnClickListener(v->{
+            try{
+                Intent open=new Intent(Intent.ACTION_VIEW,Uri.parse("https://buymeacoffee.com/kndpz"));
+                startActivity(open);
+            }catch(ActivityNotFoundException | SecurityException error){
+                toast("No browser is available to open the support page.");
+            }
+        });
     }
     private void renderWelcome(LinearLayout page){
         space(page,25);
@@ -1117,7 +1145,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.15");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.16");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");

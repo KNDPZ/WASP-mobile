@@ -1,4 +1,4 @@
-"""v0.4.15: offline music must use exactly the WASP shell, not a second player."""
+"""v0.4.16: offline music must use exactly the WASP shell, not a second player."""
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 j=root/'app/src/main/java/online/playy/waspslate'
@@ -10,8 +10,8 @@ slate=(w/'slate.js').read_text()
 app=(w/'app.js').read_text()
 mobile=(w/'slate-mobile.js').read_text()
 legacy=(w/'offline-library.html').read_text()
-assert 'versionName \'0.4.15\'' in (root/'app/build.gradle').read_text()
-assert 'versionCode 20' in (root/'app/build.gradle').read_text()
+assert 'versionName \'0.4.16\'' in (root/'app/build.gradle').read_text()
+assert 'versionCode 21' in (root/'app/build.gradle').read_text()
 assert 'section==Section.DOWNLOADS' in main
 assert 'renderDownloadedSongs(page)' in main
 assert '"Downloaded songs",false,()->showSection(Section.DOWNLOADS)' in main

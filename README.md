@@ -4,15 +4,11 @@ WASP's familiar dark-and-lime music interface for Android, with private encrypte
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [GitHub Releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
-## What's new in v0.4.15
+## v0.4.16
 
-- Atomic duplicate-download prevention (double taps cannot queue a second active job).
-- Immediate cancellation for queued downloads and deep-red canceled-job history.
-- Saved playlist artwork and visible offline playlist Play controls.
-- Micro-SD badges across all offline songs and artists.
-- Safer Android system Back navigation between local and online sources.
+A small General Settings interface refinement. The download reliability, offline playlists, media playback and Back navigation improvements from v0.4.15 are preserved.
 
-Read `RELEASE_NOTES.md` for detailed changes and cover-download compatibility.
+Read `RELEASE_NOTES.md` for compatibility information.
 
 ## Requirements & safety
 Android 8.0+; connect a WASP server to stream and save music. Offline mode uses only already-downloaded encrypted files. Download music only when authorized. The installed APK contains the WASP interface, not a bundled music catalogue.

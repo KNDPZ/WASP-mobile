@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression checks for v0.4.15 downloaded music indicators and management."""
+"""Regression checks for v0.4.16 downloaded music indicators and management."""
 from pathlib import Path
 import struct
 r=Path(__file__).resolve().parents[1]
@@ -7,7 +7,7 @@ main=(r/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text(
 store=(r/'app/src/main/java/online/playy/waspslate/OfflineMusicStore.java').read_text()
 app=(r/'app/src/main/assets/web/app.js').read_text()
 layout=(r/'app/build.gradle').read_text()
-assert "versionName '0.4.15'" in layout and 'versionCode 20' in layout
+assert "versionName '0.4.16'" in layout and 'versionCode 21' in layout
 assert "applicationId 'online.playy.waspslate'" in layout
 # Device icon takes precedence, in BOTH origin-backed and offline catalogue views.
 assert "Boolean(t?.offline_download)" in app
