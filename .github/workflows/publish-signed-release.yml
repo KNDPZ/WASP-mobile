@@ -129,6 +129,8 @@ jobs:
           python3 tests/check_mobile_navigation.py
           python3 tests/check_offline_downloads.py
           python3 tests/check_keystore_iv.py
+          python3 tests/check_download_queue_0413.py
+          python3 tests/check_queue_engine_jvm.py
           python3 tests/check_offline_source_unification.py
           python3 tests/check_v049_features.py
           python3 tests/check_v0410_controls.py
@@ -172,6 +174,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'" || { echo 'Wrong app label; refusing to release'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Missing offline WASP interface'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Missing WASP Slate navigation'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/download-ui.js' || { echo 'Missing WASP download queue UI'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js' || { echo 'Missing WASP mobile navigation'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.css' || { echo 'Missing WASP Slate styling'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.html' || { echo 'Missing offline asset: assets/web/offline-library.html'; exit 1; }
@@ -268,6 +271,7 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Draft APK missing Slate frontend'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js' || { echo 'Draft APK missing mobile navigation'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Draft APK missing offline website'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/download-ui.js' || { echo 'Draft APK missing download UI'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.html' || { echo 'Draft APK missing offline asset: assets/web/offline-library.html'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.js' || { echo 'Draft APK missing offline asset: assets/web/offline-library.js'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.css' || { echo 'Draft APK missing offline asset: assets/web/offline-library.css'; exit 1; }

@@ -1,4 +1,4 @@
-# WASP v0.4.12 — AES-GCM Download Hotfix
+# WASP v0.4.13 — AES-GCM Download Hotfix
 
 This package fixes `Caller-provided IV not permitted` in the Android offline download flow. The change is isolated to Android's local encrypted-block handling and the accompanying tests; it does **not** modify the main WASP webapp.
 

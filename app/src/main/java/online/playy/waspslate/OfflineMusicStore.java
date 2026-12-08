@@ -195,7 +195,7 @@ final class OfflineMusicStore {
         if(!sameOrigin(originalOrigin,u.toString()))throw new SecurityException("Offline download must use this WASP server's origin");
         HttpURLConnection c=(HttpURLConnection)u.openConnection();
         c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.7");
+        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.13");
         if(cookie!=null&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
         int code=c.getResponseCode();
         if(code!=200){c.disconnect();throw new IOException("Server did not allow download (HTTP "+code+")");}
@@ -207,13 +207,18 @@ final class OfflineMusicStore {
         OfflineGcmBlocks.write(out,key,id,index,plain,len);
     }
     /** Returns stored metadata, never the remote URL or any keystore secret. */
-    JSONObject download(JSONObject input,String origin) throws Exception {
+    interface Progress { void report(long downloadedBytes,long expectedBytes) throws IOException; }
+    JSONObject download(JSONObject input,String origin) throws Exception {return download(input,origin,null);}
+    JSONObject download(JSONObject input,String origin,Progress progress) throws Exception {
         for(String key:new String[]{"title","artist","album","genre","url","id","coverUrl","bio"})bounded(input,key,15000);
         String url=input.optString("url","").trim();
         if(!sameOrigin(origin,url))throw new SecurityException("Audio source must be on your selected WASP server");
         String keyId=hash(origin+"|"+input.optString("id","")+"|"+url);
         JSONObject prior=existing(keyId);
-        if(prior!=null&&new File(root,prior.optString("uid")+".wasp").isFile())return prior;
+        if(prior!=null&&new File(root,prior.optString("uid")+".wasp").isFile()){
+            if(progress!=null)progress.report(1,1);
+            return prior;
+        }
         String uid=UUID.randomUUID().toString();File temp=new File(root,uid+".part"),dest=new File(root,uid+".wasp");
         SecretKey k=secret();HttpURLConnection connection=null;long total=0;String checksum;String mime;
         try {
@@ -227,6 +232,7 @@ final class OfflineMusicStore {
             mime=sanitizeMime(remoteType);
             long declared=connection.getContentLengthLong();
             if(declared>LIMIT)throw new IOException("Song is too large for secure offline storage");
+            if(progress!=null)progress.report(0,declared);
             MessageDigest digest=MessageDigest.getInstance("SHA-256");
             try(InputStream in=connection.getInputStream();RandomAccessFile out=new RandomAccessFile(temp,"rw")){
                 byte[] block=new byte[BLOCK];int index=0,filled=0,read;
@@ -234,12 +240,14 @@ final class OfflineMusicStore {
                     if(read==0)continue;
                     filled+=read;total+=read;
                     if(total>LIMIT)throw new IOException("Song exceeded the offline download limit");
+                    if(progress!=null)progress.report(total,declared);
                     if(filled==BLOCK){digest.update(block,0,filled);writeBlock(out,k,uid,index++,block,filled);filled=0;}
                 }
                 if(filled>0){digest.update(block,0,filled);writeBlock(out,k,uid,index,block,filled);}
                 out.getFD().sync();
             }
             if(total==0)throw new IOException("Audio download was empty");
+            if(progress!=null)progress.report(total,declared>0?declared:total);
             checksum=hex(digest.digest());
             if(!temp.renameTo(dest))throw new IOException("Could not finalize secure audio file");
         }catch(Exception e){temp.delete();dest.delete();throw e;}

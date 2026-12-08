@@ -8,6 +8,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -57,6 +59,11 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.io.File;
 import java.util.Locale;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -85,6 +92,12 @@ public final class MainActivity extends Activity {
     private ServerRegistry servers;
     private StaticWaspAssets assets;
     private OfflineMusicStore offlineMusic;
+    private OfflineDownloadQueue downloadQueue;
+    private String downloadSort="songs";
+    private long lastQueuePageRefresh=0;
+    private Button generalDownloadButton;
+    private ProgressBar generalDownloadBar;
+    private Section lastRenderedSection=null;
     private AppUpdater appUpdater;
     // These status fields are updated by the native release checker and survive
     // closing/reopening General settings within the current app session.
@@ -95,7 +108,7 @@ public final class MainActivity extends Activity {
     private boolean destroyed=false;
     private volatile boolean usingOfflineSlate=false;
     private volatile boolean usingLocalDownloads=false;
-    private enum Section { HOME, GENERAL, STORAGE, DOWNLOADS, SERVERS, ACCOUNTS }
+    private enum Section { HOME, GENERAL, STORAGE, DOWNLOADS, DOWNLOAD_QUEUE, SERVERS, ACCOUNTS }
     private Section section=Section.HOME;
 
     @Override public void onCreate(Bundle saved) {
@@ -105,6 +118,7 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
         offlineMusic=new OfflineMusicStore(this);
+        downloadQueue=new OfflineDownloadQueue(offlineMusic,this::onDownloadQueueChanged);
         assets=new StaticWaspAssets(this,offlineMusic);
         MediaPlaybackService.attach(this);
         appUpdater=new AppUpdater(this);
@@ -205,12 +219,20 @@ public final class MainActivity extends Activity {
     }
     private void renderSection(){
         updateStatusLabel=null;
+        generalDownloadButton=null;
+        generalDownloadBar=null;
+        int previousY=0;
+        if(section==lastRenderedSection && overlay.getChildCount()>0 && overlay.getChildAt(0) instanceof ScrollView)
+            previousY=((ScrollView)overlay.getChildAt(0)).getScrollY();
+        final int preserveY=previousY;
         overlay.removeAllViews();overlay.setVisibility(View.VISIBLE);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(false);
         overlay.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout page=column();page.setPadding(dp(22),dp(27),dp(22),dp(22));
         scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+        lastRenderedSection=section;
+        if(preserveY>0)scroll.post(()->scroll.scrollTo(0,preserveY));
         if(section==Section.HOME){renderWelcome(page);return;}
         // Detail pages are standalone. The former General / Servers / Accounts
         // tab strip is deliberately hidden for future Slate navigation work.
@@ -223,13 +245,15 @@ public final class MainActivity extends Activity {
             renderStorage(page);
         }else if(section==Section.DOWNLOADS){
             renderDownloadedSongs(page);
+        }else if(section==Section.DOWNLOAD_QUEUE){
+            renderDownloadQueue(page);
         }else if(section==Section.SERVERS){
             renderServers(page);
         }else{
             renderAccounts(page);
         }
         space(page,14);
-        if(section==Section.STORAGE||section==Section.SERVERS||section==Section.ACCOUNTS||section==Section.DOWNLOADS)
+        if(section==Section.STORAGE||section==Section.SERVERS||section==Section.ACCOUNTS||section==Section.DOWNLOADS||section==Section.DOWNLOAD_QUEUE)
             fullButton(page,"Back to general settings",false,()->showSection(Section.GENERAL));
         fullButton(page,"Back to WASP",false,this::closeSettings);
     }
@@ -288,33 +312,151 @@ public final class MainActivity extends Activity {
     }
     private void renderDownloadedSongs(LinearLayout page){
         heading(page,"Downloaded songs");
-        subtitle(page,"Songs stored on this device. Manage these downloads without switching away from your selected WASP server or Offline mode.");
+        subtitle(page,"Manage encrypted songs on your phone. Sorting or deleting here does not switch your current WASP source.");
         JSONObject index;
         try{index=new JSONObject(offlineMusic.snapshot());}catch(Exception e){index=new JSONObject();}
-        JSONArray songs=index.optJSONArray("songs");
-        int count=songs==null?0:songs.length();
-        LinearLayout summary=card(page);
-        summary.addView(text(count+" downloaded "+(count==1?"song":"songs"),18,WHITE,true));
-        space(summary,7);
-        summary.addView(text(formatBytes(offlineMusic.occupiedBytes())+" · encrypted, stored on this phone",12,MUTED,false));
-        if(count==0){subtitle(page,"No downloaded songs yet. While connected to a WASP server, open a song and use its download button.");return;}
-        for(int i=0;i<count;i++){
-            JSONObject item=songs.optJSONObject(i);if(item==null)continue;
-            String uid=item.optString("uid","");
-            LinearLayout card=card(page);
-            card.addView(text(item.optString("title","Untitled song"),16,WHITE,true));space(card,4);
-            card.addView(text(item.optString("artist","Unknown artist")+
-                (item.optString("album","").isEmpty()?"":" · "+item.optString("album","")),12,MUTED,false));space(card,4);
-            card.addView(text(formatBytes(item.optLong("bytes",0)),12,MUTED,false));space(card,10);
-            fullButton(card,"Remove download",false,()->new AlertDialog.Builder(this)
-                .setTitle("Remove downloaded song?")
-                .setMessage("Delete the encrypted local copy of this song? Your server copy stays unchanged.")
-                .setPositiveButton("Remove",(d,w)->worker.execute(()->{
-                    offlineMusic.deleteTrack(uid);
-                    ui.post(()->{if(!destroyed){renderSection();toast("Download removed");}});
-                }))
-                .setNegativeButton("Cancel",null).show());
+        JSONArray stored=index.optJSONArray("songs");
+        List<JSONObject> songs=new ArrayList<>();
+        if(stored!=null)for(int i=0;i<stored.length();i++){
+            JSONObject item=stored.optJSONObject(i);if(item!=null)songs.add(item);
         }
+        LinearLayout summary=card(page);
+        summary.addView(text(songs.size()+" downloaded "+(songs.size()==1?"song":"songs"),18,WHITE,true));
+        space(summary,4);
+        summary.addView(text(formatBytes(offlineMusic.occupiedBytes())+" · encrypted on this phone",12,MUTED,false));
+        LinearLayout toolbar=row();page.addView(toolbar);
+        for(String sort:new String[]{"Songs","Artists","Size","Playlists"}){
+            String key=sort.toLowerCase(Locale.ROOT);
+            smallButton(toolbar,sort,key.equals(downloadSort),()->{downloadSort=key;renderSection();});
+        }
+        space(page,12);
+        if(songs.isEmpty()){
+            subtitle(page,"No downloaded songs yet. Connect to a WASP server and use a song or playlist download button.");return;
+        }
+        Map<String,String> playlists=new HashMap<>();
+        JSONArray lists=index.optJSONArray("playlists");
+        if(lists!=null)for(int i=0;i<lists.length();i++){
+            JSONObject pl=lists.optJSONObject(i);if(pl==null)continue;
+            String name=pl.optString("name","Playlist");JSONArray ids=pl.optJSONArray("songs");
+            if(ids!=null)for(int j=0;j<ids.length();j++){
+                String uid=ids.optString(j,"");String previous=playlists.get(uid);
+                if(previous==null||name.compareToIgnoreCase(previous)<0)playlists.put(uid,name);
+            }
+        }
+        Comparator<JSONObject> byName=Comparator.comparing(v->v.optString("title","").toLowerCase(Locale.ROOT));
+        if("artists".equals(downloadSort))songs.sort(Comparator.comparing((JSONObject v)->v.optString("artist","").toLowerCase(Locale.ROOT)).thenComparing(byName));
+        else if("size".equals(downloadSort))songs.sort(Comparator.comparingLong((JSONObject v)->v.optLong("bytes",0)).thenComparing(byName));
+        else if("playlists".equals(downloadSort))songs.sort(Comparator.comparing((JSONObject v)->playlists.getOrDefault(v.optString("uid"),"zzzz · Not in a playlist").toLowerCase(Locale.ROOT)).thenComparing(byName));
+        else songs.sort(byName);
+        String lastGroup="";
+        for(JSONObject item:songs){
+            String uid=item.optString("uid","");
+            String group="artists".equals(downloadSort)?item.optString("artist","Unknown artist"):
+                "playlists".equals(downloadSort)?playlists.getOrDefault(uid,"Not in a downloaded playlist"):"";
+            if(!group.isEmpty()&&!group.equals(lastGroup)){
+                TextView header=text(group,14,ACCENT,true);page.addView(header);space(page,7);lastGroup=group;
+            }
+            LinearLayout entry=row();entry.setPadding(dp(11),dp(7),dp(10),dp(7));
+            entry.setBackground(shape(SURFACE,13));
+            LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.bottomMargin=dp(7);
+            page.addView(entry,layout);
+            LinearLayout detail=column();entry.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
+            TextView name=text(item.optString("title","Untitled song"),14,WHITE,true);
+            name.setMaxLines(1);name.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.addView(name);
+            TextView description=text(item.optString("artist","Unknown artist")+
+                (item.optString("album","").isEmpty()?"":" · "+item.optString("album","")),11,MUTED,false);
+            description.setMaxLines(1);description.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            detail.addView(description);
+            detail.addView(text(formatBytes(item.optLong("bytes",0)),11,MUTED,false));
+            View delete=new View(this){
+                private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
+                @Override protected void onDraw(Canvas canvas){
+                    super.onDraw(canvas);brush.setColor(Color.rgb(223,56,69));brush.setStyle(Paint.Style.STROKE);
+                    brush.setStrokeWidth(dp(2.7f));brush.setStrokeCap(Paint.Cap.ROUND);
+                    float x=getWidth()/2f,y=getHeight()/2f,d=dp(1);
+                    canvas.drawRoundRect(x-7*d,y-6*d,x+7*d,y+10*d,2*d,2*d,brush);
+                    canvas.drawLine(x-10*d,y-9*d,x+10*d,y-9*d,brush);
+                    canvas.drawLine(x-4*d,y-12*d,x+4*d,y-12*d,brush);
+                    canvas.drawLine(x-3*d,y-2*d,x-3*d,y+6*d,brush);
+                    canvas.drawLine(x+3*d,y-2*d,x+3*d,y+6*d,brush);
+                }
+            };
+            delete.setContentDescription("Delete "+item.optString("title","download"));
+            delete.setBackground(shape(Color.rgb(47,29,31),12));
+            delete.setOnClickListener(v->new AlertDialog.Builder(this)
+                .setTitle("Remove downloaded song?")
+                .setMessage("Delete this encrypted local copy? The server copy remains available.")
+                .setPositiveButton("Delete",(d,w)->worker.execute(()->{
+                    offlineMusic.deleteTrack(uid);
+                    ui.post(()->{if(!destroyed){renderSection();toast("Song deleted");}});
+                })).setNegativeButton("Cancel",null).show());
+            LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(dp(44),dp(44));dp.leftMargin=dp(9);
+            entry.addView(delete,dp);
+        }
+    }
+    private void renderDownloadQueue(LinearLayout page){
+        heading(page,"Downloading");
+        subtitle(page,"Current and recent encrypted downloads. Cancel a queued or active job without removing songs that were already saved.");
+        JSONObject snapshot;
+        try{snapshot=new JSONObject(downloadQueue.snapshot());}catch(Exception e){snapshot=new JSONObject();}
+        JSONArray items=snapshot.optJSONArray("items");
+        int total=items==null?0:items.length();
+        TextView summary=text(snapshot.optInt("active",0)+" active · "+total+" total",14,ACCENT,true);
+        page.addView(summary);space(page,12);
+        if(total==0)subtitle(page,"No download jobs yet. Start a track, playlist or artist download from WASP.");
+        for(int i=total-1;i>=0;i--){
+            JSONObject item=items.optJSONObject(i);if(item==null)continue;
+            LinearLayout job=card(page);
+            job.addView(text(item.optString("title","Download"),15,WHITE,true));space(job,4);
+            String status=item.optString("status","queued");
+            job.addView(text(status.toUpperCase(Locale.ROOT)+" · "+item.optInt("done")+"/"+item.optInt("count")+
+                " songs"+(item.optInt("failed")>0?" · "+item.optInt("failed")+" failed":""),12,MUTED,false));
+            String current=item.optString("currentTitle","");if(!current.isEmpty())job.addView(text(current,12,WHITE,false));
+            ProgressBar bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(100);bar.setProgress(item.optInt("percent",0));
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            LinearLayout.LayoutParams progress=new LinearLayout.LayoutParams(-1,dp(7));progress.topMargin=dp(10);
+            job.addView(bar,progress);space(job,6);
+            job.addView(text(item.optInt("percent",0)+"% · "+formatBytes(item.optLong("bytes",0))+
+                " received"+(item.optLong("currentTotal")>0?" · current file "+formatBytes(item.optLong("currentBytes"))+" / "+formatBytes(item.optLong("currentTotal")):""),11,MUTED,false));
+            String error=item.optString("error","");if(!error.isEmpty())job.addView(text(error,11,DANGER,false));
+            if("queued".equals(status)||"downloading".equals(status)){
+                String token=item.optString("token");
+                fullButton(job,"Cancel download",false,()->downloadQueue.cancel(token));
+            }
+        }
+        if(total>0)fullButton(page,"Clear finished jobs",false,()->downloadQueue.clearFinished());
+    }
+    private void updateGeneralDownloadControls(String snapshot){
+        if(generalDownloadButton==null||generalDownloadBar==null)return;
+        try{
+            JSONObject data=new JSONObject(snapshot);JSONArray jobs=data.optJSONArray("items");
+            int remaining=0,total=0;double overall=0;
+            if(jobs!=null)for(int i=0;i<jobs.length();i++){
+                JSONObject j=jobs.optJSONObject(i);if(j==null)continue;
+                String state=j.optString("status","");
+                if("queued".equals(state)||"downloading".equals(state)){
+                    remaining++;int count=Math.max(1,j.optInt("count",1));total+=count;
+                    overall+=j.optInt("percent")*count;
+                }
+            }
+            generalDownloadButton.setText(remaining>0?"Downloading · "+remaining+" job"+(remaining==1?"":"s"):"Downloading");
+            generalDownloadBar.setVisibility(remaining>0?View.VISIBLE:View.GONE);
+            generalDownloadBar.setProgress(total>0?(int)(overall/total):0);
+        }catch(Exception ignored){}
+    }
+    private void onDownloadQueueChanged(String snapshot){
+        ui.post(()->{
+            if(destroyed)return;
+            if(web!=null && activeOrigin!=null&&!activeOrigin.isEmpty())
+                web.evaluateJavascript("window.waspAndroidDownloadUpdate&&window.waspAndroidDownloadUpdate("+snapshot+")",null);
+            if(section==Section.GENERAL && overlay!=null && overlay.getVisibility()==View.VISIBLE)
+                updateGeneralDownloadControls(snapshot);
+            if(section==Section.DOWNLOAD_QUEUE && overlay!=null && overlay.getVisibility()==View.VISIBLE){
+                long now=System.currentTimeMillis();
+                if(now-lastQueuePageRefresh>800){lastQueuePageRefresh=now;renderSection();}
+            }
+        });
     }
     private void renderGeneral(LinearLayout page){
         heading(page,"Server settings");
@@ -342,6 +484,18 @@ public final class MainActivity extends Activity {
         subtitle(page,"See how much phone storage WASP is using for app data, cache, and downloaded tracks. You can clear each section independently without touching your WASP servers.");
         fullButton(page,"Manage",true,()->showSection(Section.STORAGE));
         fullButton(page,"Downloaded songs",false,()->showSection(Section.DOWNLOADS));
+        FrameLayout queueButton=new FrameLayout(this);
+        LinearLayout.LayoutParams queueLayout=new LinearLayout.LayoutParams(-1,dp(55));queueLayout.bottomMargin=dp(11);
+        page.addView(queueButton,queueLayout);
+        generalDownloadButton=button("Downloading",false);
+        generalDownloadButton.setOnClickListener(v->showSection(Section.DOWNLOAD_QUEUE));
+        queueButton.addView(generalDownloadButton,new FrameLayout.LayoutParams(-1,-1));
+        generalDownloadBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        generalDownloadBar.setMax(100);
+        generalDownloadBar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        FrameLayout.LayoutParams queueProgress=new FrameLayout.LayoutParams(-1,dp(5),Gravity.BOTTOM);
+        queueProgress.setMargins(dp(16),0,dp(16),dp(7));queueButton.addView(generalDownloadBar,queueProgress);
+        updateGeneralDownloadControls(downloadQueue.snapshot());
         space(page,12);heading(page,"App updates");
         subtitle(page,"WASP checks the official GitHub Releases feed when opened (at most once daily). New versions download inside the app with a progress bar, then Android asks to confirm installation. No need to download an APK manually.");
         fullButton(page,"Check for updates",true,()->appUpdater.check(true));
@@ -408,6 +562,7 @@ public final class MainActivity extends Activity {
         addInfoLine(tracksCard,"Downloaded song count",String.valueOf(offlineMusic.count()));
         addInfoLine(tracksCard,"Folder",tracksDirectory().getAbsolutePath());
         fullButton(tracksCard,"Browse downloaded songs",true,()->showSection(Section.DOWNLOADS));
+        fullButton(tracksCard,"Download queue",false,()->showSection(Section.DOWNLOAD_QUEUE));
         fullButton(tracksCard,"Clear downloaded tracks",false,this::confirmClearDownloadedTracks);
     }
 
@@ -576,7 +731,10 @@ public final class MainActivity extends Activity {
                     web.clearCache(true);
                 }
                 servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
+                if(downloadQueue!=null)downloadQueue.shutdown();
                 offlineMusic=new OfflineMusicStore(this);
+                downloadQueue=new OfflineDownloadQueue(offlineMusic,this::onDownloadQueueChanged);
+                assets=new StaticWaspAssets(this,offlineMusic);
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
                 openOfflineSlate();
                 showSection(Section.STORAGE);
@@ -811,32 +969,26 @@ public final class MainActivity extends Activity {
     /** A bounded, same-origin bridge for downloaded music; no arbitrary file paths. */
     private final class OfflineMusicBridge {
         @JavascriptInterface public String list(){return offlineMusic.snapshot();}
+        @JavascriptInterface public String downloadStatus(){return downloadQueue.snapshot();}
+        @JavascriptInterface public void showDownloads(){ui.post(()->showSection(Section.DOWNLOAD_QUEUE));}
+        @JavascriptInterface public void cancelDownload(String token){if(token!=null&&token.matches("[a-f0-9-]{36}"))downloadQueue.cancel(token);}
+        @JavascriptInterface public void clearDownloadHistory(){downloadQueue.clearFinished();}
         @JavascriptInterface public void downloadTrack(String json){
-            if(json==null||json.length()>35000||usingOfflineSlate)return;
-            final String origin=activeOrigin;
-            worker.execute(()->{
-                try{JSONObject meta=offlineMusic.download(new JSONObject(json),origin);
-                    reportOfflineResult("download",true,"Saved encrypted track: "+meta.optString("title"),meta.optString("uid"));
-                }catch(Exception ex){reportOfflineResult("download",false,ex.getMessage(),"");}
-            });
+            if(json==null||json.length()>35000||usingOfflineSlate||usingLocalDownloads)return;
+            try{
+                JSONObject track=new JSONObject(json);JSONArray tracks=new JSONArray();tracks.put(track);
+                downloadQueue.enqueue("track",track.optString("id",""),track.optString("title","Song"),activeOrigin,tracks);
+            }catch(Exception e){reportOfflineResult("download",false,e.getMessage(),"");}
         }
-        @JavascriptInterface public void downloadPlaylist(String json){
-            if(json==null||json.length()>650000||usingOfflineSlate)return;
-            final String origin=activeOrigin;
-            worker.execute(()->{
-                int ok=0,failed=0;JSONArray ids=new JSONArray();String title="Downloaded playlist";
-                try{
-                    JSONObject request=new JSONObject(json);title=request.optString("name",title);
-                    JSONArray tracks=request.optJSONArray("tracks");
-                    if(tracks==null||tracks.length()>200)throw new IllegalArgumentException("Playlist is limited to 200 songs per download");
-                    for(int i=0;i<tracks.length();i++){
-                        try{JSONObject meta=offlineMusic.download(tracks.getJSONObject(i),origin);ids.put(meta.getString("uid"));ok++;}
-                        catch(Exception e){failed++;}
-                    }
-                    if(ok>0)offlineMusic.addPlaylist(title,ids);
-                    reportOfflineResult("playlist",ok>0,ok+" tracks downloaded"+(failed>0?", "+failed+" unavailable":""),"");
-                }catch(Exception ex){reportOfflineResult("playlist",false,ex.getMessage(),"");}
-            });
+        @JavascriptInterface public void downloadPlaylist(String json){enqueueBatch(json,"playlist");}
+        @JavascriptInterface public void downloadArtist(String json){enqueueBatch(json,"artist");}
+        private void enqueueBatch(String json,String kind){
+            if(json==null||json.length()>3500000||usingOfflineSlate||usingLocalDownloads)return;
+            try{
+                JSONObject input=new JSONObject(json);JSONArray tracks=input.optJSONArray("tracks");
+                if(tracks==null||tracks.length()<1||tracks.length()>3000)throw new IllegalArgumentException("Choose 1 to 3000 tracks per batch");
+                downloadQueue.enqueue(kind,input.optString("ref",input.optString("name","")),input.optString("name","Download"),activeOrigin,tracks);
+            }catch(Exception e){reportOfflineResult(kind,false,e.getMessage(),"");}
         }
         @JavascriptInterface public void removeTrack(String uid){
             if(uid==null||!uid.matches("[a-f0-9-]{36}")||!usingLocalDownloads)return;
@@ -899,7 +1051,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.12");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.13");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");
@@ -982,6 +1134,7 @@ public final class MainActivity extends Activity {
         if("accounts".equals(action)){showSection(Section.ACCOUNTS);return;}
         if("servers".equals(action)){showSection(Section.SERVERS);return;}
         if("storage".equals(action)){showSection(Section.STORAGE);return;}
+        if("downloads".equals(action)){showSection(Section.DOWNLOAD_QUEUE);return;}
         if("local".equals(action)){
             String sub=uri.getPath();
             if(sub!=null&&sub.startsWith("/playlist/"))openLocalDownloads("#playlist/"+sub.substring("/playlist/".length()));
@@ -1104,6 +1257,7 @@ public final class MainActivity extends Activity {
         if(isFinishing())MediaPlaybackService.stop(this);
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
         if(web!=null){web.destroy();web=null;}
+        if(downloadQueue!=null)downloadQueue.shutdown();
         worker.shutdownNow();super.onDestroy();
     }
 }

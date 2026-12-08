@@ -963,7 +963,7 @@ async function reactEntity(type, key, kind) {
     popup('Reaction not saved',e.message||'Please try again.');
   }
 }
-const actions = (radio, ent) => `<div class="form" style="margin:12px 0"><button class="btn" data-act="play">Play</button><button class="btn ghost" data-act="shuf">Shuffle</button>${radio ? `<button class="btn ghost" data-act="radio" title="Songs from the same genre, to discover more music"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-radio"/></svg>Radio</button>` : ""}${ent ? reactCircles(ent.type, ent.key) : ""}</div>`;
+const actions = (radio, ent) => `<div class="form" style="margin:12px 0"><button class="btn" data-act="play">Play</button><button class="btn ghost" data-act="shuf">Shuffle</button>${radio ? `<button class="btn ghost" data-act="radio" title="Songs from the same genre, to discover more music"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-radio"/></svg>Radio</button>${ent?.type==='artist'?`<button type="button" class="btn ghost wasp-artist-download" data-download-artist="${esc(ent.key)}" aria-label="Download all available songs by ${esc(ent.key)}" title="Download entire artist catalogue to this phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 15v5h14v-5"/></svg></button>`:''}` : ""}${ent ? reactCircles(ent.type, ent.key) : ""}</div>`;
 const noView = () => { view = { ids: [], label: "", pl: null }; };
 
 async function paintSpotifyImportStatus(playlistId){
@@ -4290,6 +4290,14 @@ async function openPlaylistCopy(p){
 }
 
 document.addEventListener("click",async e=>{
+  const artistDownload=e.target.closest('[data-download-artist]');
+  if(artistDownload){
+    e.preventDefault();
+    artistDownload.classList.add('is-preparing');
+    try{await window.waspMobileDownloadArtist?.(artistDownload.dataset.downloadArtist);}
+    finally{artistDownload.classList.remove('is-preparing');}
+    return;
+  }
   const download=e.target.closest('[data-download-playlist]');
   if(download){
     e.preventDefault();
@@ -4388,8 +4396,36 @@ window.waspMobileDownloadPlaylist=async p=>{
     }catch{failed++;}
   }
   if(!selected.length){popup('Unable to download','No tracks have a permitted same-origin playback URL.');return;}
-  window.WaspOffline.downloadPlaylist(JSON.stringify({name:p.name||'Downloaded playlist',tracks:selected}));
+  window.WaspOffline.downloadPlaylist(JSON.stringify({name:p.name||'Downloaded playlist',ref:String(p.id),tracks:selected}));
   popup('Download started',`${selected.length} songs queued for encrypted offline storage.${failed?' '+failed+' unavailable tracks skipped.':''}`);
+};
+// Download the artist's complete available catalogue using the same protected
+// native queue as track and playlist downloads. Per-track metadata is resolved
+// on the web side; the Android side alone handles the encrypted file bytes.
+window.waspMobileDownloadArtist=async name=>{
+  if(!window.WaspOffline){popup('Android app only','Artist downloads require WASP Android.');return;}
+  const artist=String(name||'').trim();if(!artist)return;
+  let songs=getArtistIndex().tracksByNormalized.get(artistIdentity(artist))||[];
+  if(!songs.length)songs=[...peerTrackLookup.values()].filter(t=>artistsOf(t).some(a=>canonicalArtistKey(a,t)===artistIdentity(artist)));
+  const seen=new Set(),selected=[];let skipped=0;
+  let bio=null;try{bio=await window.waspMobileArtistBio?.(artist);}catch{}
+  for(const t of songs){
+    if(t.delisted||t.delist_hidden||seen.has(String(t.id)))continue;
+    seen.add(String(t.id));
+    try{
+      const meta=await downloadedMetadata(t,false);
+      meta.bio=String(bio?.text||'').slice(0,12000);
+      meta.bioSource=String(bio?.source||'').slice(0,200);
+      selected.push(meta);
+    }catch{skipped++;}
+  }
+  if(!selected.length){popup('Unable to download','No eligible tracks were available from this server origin.');return;}
+  const pages=Math.ceil(selected.length/3000);
+  for(let i=0;i<pages;i++){
+    const portion=selected.slice(i*3000,(i+1)*3000);
+    window.WaspOffline.downloadArtist(JSON.stringify({name:artist+(pages>1?` (${i+1}/${pages})`:''),ref:artist,tracks:portion}));
+  }
+  popup('Artist download queued',`${selected.length} tracks added to encrypted downloads.${skipped?' '+skipped+' unavailable tracks skipped.':''}`);
 };
 function renderDownloadedPlaylists(el){
   let library={playlists:[],songs:[]};try{library=JSON.parse(window.WaspOffline?.list()||'{}');}catch{}
@@ -4412,9 +4448,9 @@ function renderDownloadedPlaylists(el){
       return `<a class="tile sq" href="waspslate://local/playlist/${enc(p.id)}">${art(cover,p.name)}<b><img class="offline-mini-icon" src="/micro-sd-card.png" alt="Local storage"> ${esc(p.name||'Downloaded playlist')}</b><small class="muted">${songs.length} downloaded songs</small></a>`;
     }).join('')+'</div>':'<div class="empty">No downloaded playlists yet. Open a playlist and choose Download playlist.</div>');
 }
-window.waspOfflineResult=(kind,success,message)=>{
+window.waspOfflineResult=(kind,success,message,quiet=false)=>{
   downloadedKeys=deviceDownloadedKeys();
-  popup(success?'Offline library updated':'Download unavailable',message);
+  if(!quiet)popup(success?'Offline library updated':'Download unavailable',message);
   if(parse().a==='playlists'&&parse().arg==='downloaded')renderDownloadedPlaylists($('#list'));
 };
 

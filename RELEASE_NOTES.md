@@ -1,22 +1,20 @@
-# WASP v0.4.12 — Offline Download Encryption Hotfix
+# WASP v0.4.13 — Download Queue & Live Progress
 
-## Fixed
-- Resolved **"Download unavailable: Caller-provided IV not permitted"** on Android when saving tracks for offline listening.
-- AES-256-GCM encryption now requests a new IV directly from the cryptographic provider / Android Keystore (`Cipher.init(ENCRYPT_MODE, key)`), instead of passing a caller-created IV.
-- Persist the returned IV (`Cipher.getIV()`) with the encrypted block, preserving the existing `.wasp` block layout, per-block authenticated metadata (song ID and index), and the reader's decryption behavior.
-- No changes to the user's Keystore key alias or the stored download catalogue. Incomplete downloads can be retried normally.
+## Android changes
+- Native encrypted-download queue with ongoing jobs, completed/failed/canceled status, actual bytes received, and per-file progress when the server supplies Content-Length.
+- General Settings → Local storage → **Downloading**: persistent entry to the in-session queue with status bars, cancellation and clear-finished action. Previously completed tracks are retained if a multi-track job is stopped.
+- A dismissible, tappable floating download notification within the WASP mobile web UI. Tapping opens Downloading; closing dismisses only the notice, not the download.
+- Playing: animated counterclockwise circular download progress around the track-download icon.
+- Playlist: progress bar under the Download playlist button while its batch is running.
+- Artist: Android-only circular download button adjacent to Radio; queues all available same-origin artist tracks and shows a circular download progress ring.
+- Downloaded songs: compact rows, red trash icon with delete confirmation, and alphabetical Songs/Artists/Playlists sorting; Size sorts ascending.
+- Original WASP dark/lime theme retained, encrypted `.wasp` audio and Android Keystore IV fix retained.
 
-## Regression protection
-- Added JVM-based tests exercising **the same block encryption and decryption codec** used by Android: round-trip, random block seeking, unique IVs, tamper/AAD detection, and old-format readability.
-- Added an explicit source contract check to both debug and signed GitHub Actions workflows to prevent the original caller-IV bug from returning.
+## Compatibility and limits
+- Same signed Android package ID `online.playy.waspslate`, versionName 0.4.13, versionCode 18.
+- Download jobs run while the app process remains alive; unfinished jobs are not automatically resumed after a force-stop, crash or phone restart. Completed encrypted files remain in the device catalogue.
+- Percentage for the current file requires Content-Length from the server; unknown-size downloads show bytes received and a batch-item count.
+- Downloads still require same-origin WASP audio; external or cross-origin peer redirects are not automatically fetched.
+- This is a mobile-only update; no WASP webapp/server changes are required.
 
-## Preserved
-- WASP mobile theme, floating player, full Up Next history, offline source, downloads management, and playlists.
-- App package `online.playy.waspslate`, display name **WASP**, and release APK filename `WASP-Mobile-Slate.apk`.
-- Android `versionName 0.4.12` / `versionCode 17`; existing permanent signing setup.
-- No changes to the main WASP webapp, Worker, Docker, Cloudflare D1, or server music collection.
-
-## Verification status
-The executable Java crypto checks and source regression suite passed locally. The Android Keystore integration, a signed APK build, and download/playback on a real phone still require verification after GitHub Actions publishes the update.
-
-**GitHub Release title:** `WASP v0.4.12 — Android Offline Download Encryption Hotfix`
+**Release title:** WASP v0.4.13 — Download Queue, Progress & Download Management

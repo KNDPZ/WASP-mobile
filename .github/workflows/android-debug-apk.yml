@@ -40,6 +40,10 @@ jobs:
         run: python3 tests/check_offline_downloads.py
       - name: Verify Android Keystore-generated IV and encrypted block compatibility
         run: python3 tests/check_keystore_iv.py
+      - name: Verify download queue and native progress indicators
+        run: |
+          python3 tests/check_download_queue_0413.py
+          python3 tests/check_queue_engine_jvm.py
       - name: Verify unified offline source and management page
         run: python3 tests/check_offline_source_unification.py
       - name: Verify WASP v0.4.12 floating controls and album playback
@@ -57,6 +61,7 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "name='online.playy.waspslate'" 
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'"
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/download-ui.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' 
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.html'

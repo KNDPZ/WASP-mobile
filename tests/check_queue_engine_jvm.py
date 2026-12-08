@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Compile and execute the real v0.4.13 queue engine with tiny JVM JSON/storage fixtures.
+The Android Keystore and actual networking still require device validation.
+"""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from subprocess import run
+root=Path(__file__).resolve().parents[1]
+source=root/'app/src/main/java/online/playy/waspslate/OfflineDownloadQueue.java'
+fixtures={
+'org/json/JSONObject.java':'''package org.json;
+import java.util.HashMap;
+public class JSONObject {
+  private final HashMap<String,Object> items=new HashMap<>();
+  public JSONObject put(String key,Object value){items.put(key,value);return this;}
+  public String optString(String key,String fallback){Object val=items.get(key);return val==null?fallback:val.toString();}
+  public int optInt(String key){Object val=items.get(key);return val instanceof Number?((Number)val).intValue():0;}
+  public int optInt(String key,int fallback){Object val=items.get(key);return val instanceof Number?((Number)val).intValue():fallback;}
+  public long optLong(String key){Object val=items.get(key);return val instanceof Number?((Number)val).longValue():0;}
+  public String toString(){return items.toString();}
+}''',
+'org/json/JSONArray.java':'''package org.json;
+import java.util.ArrayList;
+public class JSONArray {
+  final ArrayList<Object> entries=new ArrayList<>();
+  public JSONArray put(Object o){entries.add(o);return this;}
+  public int length(){return entries.size();}
+  public JSONObject optJSONObject(int idx){Object o=idx>=0&&idx<entries.size()?entries.get(idx):null;return o instanceof JSONObject?(JSONObject)o:null;}
+  public String toString(){return entries.toString();}
+}''',
+'online/playy/waspslate/OfflineMusicStore.java':'''package online.playy.waspslate;
+import org.json.JSONArray;import org.json.JSONObject;import java.io.IOException;
+class OfflineMusicStore {
+  int playlistWrites=0;
+  interface Progress{void report(long current,long total)throws IOException;}
+  JSONObject download(JSONObject item,String origin,Progress listener)throws Exception{
+    if(!"https://test.example".equals(origin))throw new IOException("Origin mismatch");
+    listener.report(0,200);
+    Thread.sleep(7);
+    listener.report(100,200);
+    Thread.sleep(7);
+    listener.report(200,200);
+    return new JSONObject().put("uid",item.optString("id",""));
+  }
+  void addPlaylist(String name,JSONArray ids){playlistWrites++;if(ids.length()!=2)throw new AssertionError("Playlist IDs were lost");}
+}''',
+'online/playy/waspslate/QueueHarness.java':'''package online.playy.waspslate;
+import org.json.JSONArray;import org.json.JSONObject;
+public class QueueHarness {
+  static void ensure(boolean condition,String reason){if(!condition)throw new AssertionError(reason);}
+  public static void main(String[] args)throws Exception{
+    OfflineMusicStore store=new OfflineMusicStore();
+    OfflineDownloadQueue queue=new OfflineDownloadQueue(store,s->{});
+    JSONArray tracks=new JSONArray().put(new JSONObject().put("id","abc").put("title","First"))
+      .put(new JSONObject().put("id","def").put("title","Second"));
+    String token=queue.enqueue("playlist","playlist-1","My Playlist","https://test.example",tracks);
+    ensure(token.length()>0,"No queue token");
+    boolean completed=false;
+    for(int i=0;i<300;i++){
+      String status=queue.snapshot();
+      if(status.contains("status=complete")){completed=true;break;}
+      Thread.sleep(10);
+    }
+    ensure(completed,"Playlist did not finish");
+    ensure(store.playlistWrites==1,"Playlist metadata not stored");
+    ensure(queue.snapshot().contains("percent=100"),"Percentage not finished");
+    queue.clearFinished();ensure(queue.snapshot().contains("items=[]"),"Finished jobs not cleared");
+    JSONArray lots=new JSONArray();for(int i=0;i<70;i++)lots.put(new JSONObject().put("id","track-"+i).put("title","Song "+i));
+    String cancel=queue.enqueue("artist","artist-1","An Artist","https://test.example",lots);
+    Thread.sleep(30);ensure(queue.cancel(cancel),"Cancel refused");
+    boolean canceled=false;for(int i=0;i<300;i++){
+      if(queue.snapshot().contains("status=canceled")){canceled=true;break;}Thread.sleep(10);
+    }
+    ensure(canceled,"Job never canceled");
+    queue.shutdown();
+    System.out.println("PASS: real queue engine compiled; progress, saved playlists, history clearing, and cancel behavior");
+  }
+}'''
+}
+with TemporaryDirectory() as temporary:
+    d=Path(temporary); paths=[source]
+    for name,content in fixtures.items():
+        file=d/name;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(content);paths.append(file)
+    cls=d/'classes';cls.mkdir()
+    run(['javac','-d',str(cls),*[str(p) for p in paths]],check=True,capture_output=True,text=True)
+    result=run(['java','-cp',str(cls),'online.playy.waspslate.QueueHarness'],check=True,capture_output=True,text=True)
+    print(result.stdout.strip())

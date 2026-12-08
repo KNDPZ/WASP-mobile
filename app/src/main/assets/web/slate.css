@@ -259,3 +259,39 @@
   .wasp-floating-head-actions .wasp-float-top-action:focus-visible,
   .wasp-floating-controls button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 }
+
+/* v0.4.13 — WASP-themed real download progress (all sources share native state). */
+.wasp-download-float[hidden]{display:none!important}
+.wasp-download-float{position:fixed;z-index:59;left:12px;right:12px;top:calc(105px + env(safe-area-inset-top,0px));
+  display:flex;gap:5px;align-items:stretch;border:1px solid var(--line2);
+  border-radius:15px;background:var(--panel);color:var(--text);box-shadow:0 9px 30px #000a;
+  padding:9px;max-width:640px;margin:auto;box-sizing:border-box}
+.wasp-download-float-open{border:0;background:none;color:inherit;text-align:left;flex:1;min-width:0;
+  display:flex;flex-direction:column;gap:5px;padding:2px 6px;cursor:pointer;font:inherit}
+.wasp-download-float-title{font-size:12px;color:var(--accent)}
+.wasp-download-float-subtitle{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wasp-download-meter,.wasp-download-under{display:block;overflow:hidden;height:5px;border-radius:20px;background:var(--line2,#494b44)}
+.wasp-download-meter{width:100%}
+.wasp-download-meter-fill{display:block;height:100%;width:0;background:var(--accent);border-radius:inherit;transition:width .2s}
+.wasp-download-float-close{background:var(--bg);color:var(--text);border:0;border-radius:50%;height:36px;
+ width:36px;flex:none;font-size:23px;cursor:pointer}
+#waspPlayingDownload,.wasp-artist-download,button[data-download-playlist]{position:relative}
+.wasp-download-ring{pointer-events:none;position:absolute;inset:-4px;border-radius:50%;z-index:3;
+ background:conic-gradient(var(--accent) var(--download-progress,5%),transparent 0);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+ animation:wasp-download-counterspin 1.35s linear infinite reverse}
+@keyframes wasp-download-counterspin{to{transform:rotate(360deg)}}
+.wasp-download-under{pointer-events:none;position:absolute;bottom:-8px;left:0;right:0;height:4px;z-index:2}
+.wasp-download-under:before{content:'';display:block;height:100%;width:var(--download-progress,0%);
+ background:var(--accent);border-radius:inherit;transition:width .25s}
+.wasp-artist-download{display:none!important}
+body.wasp-mobile-shell .wasp-artist-download{display:inline-grid!important;place-items:center;width:44px;height:44px;
+ min-width:44px;padding:6px;border-radius:50%;border:1px solid var(--line2);color:var(--text)}
+.wasp-artist-download svg{height:22px;width:22px;stroke:currentColor;fill:none;stroke-width:2;
+ stroke-linecap:round;stroke-linejoin:round}
+.wasp-artist-download.is-preparing::after{content:'';position:absolute;inset:-4px;border:3px solid transparent;
+ border-top-color:var(--accent);border-left-color:var(--accent);border-radius:50%;
+ animation:wasp-download-counterspin 1s linear infinite reverse}
+@media(min-width:761px){.wasp-download-float{display:none!important}}
+@media(prefers-reduced-motion:reduce){.wasp-download-ring,.wasp-artist-download.is-preparing::after{animation:none}}
