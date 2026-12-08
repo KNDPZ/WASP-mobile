@@ -9,6 +9,7 @@ on:
       - 'app/build.gradle'
       - 'app/src/**'
       - 'RELEASE_NOTES.md'
+      - 'tests/**'
   workflow_dispatch:
     inputs:
       version:
