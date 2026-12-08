@@ -1145,7 +1145,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.16");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.17");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");

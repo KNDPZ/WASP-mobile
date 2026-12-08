@@ -59,6 +59,13 @@ final class OfflineMusicStore {
         readIndex();
     }
     File directory(){return root;}
+    // Native MediaSession artwork must come from encrypted-library metadata.
+    // Local WebView cover URLs cannot be fetched through HttpURLConnection.
+    synchronized File cachedArtworkFile(String id){
+        if(pathId(id).isEmpty()||(byUid(id)==null&&!hasPlaylistId(id)))return null;
+        File cover=new File(root,id+".cover");
+        return cover.isFile()&&cover.length()>0&&cover.length()<=2_000_000?cover:null;
+    }
     synchronized String snapshot(){return catalogue.toString();}
     synchronized int count(){return catalogue.optJSONArray("songs").length();}
     // Expose on-device recordings in the same JSON shape as WASP /api/tracks.
@@ -199,7 +206,7 @@ final class OfflineMusicStore {
         if(!sameOrigin(originalOrigin,u.toString()))throw new SecurityException("Offline download must use this WASP server's origin");
         HttpURLConnection c=(HttpURLConnection)u.openConnection();
         c.setConnectTimeout(15000);c.setReadTimeout(25000);c.setInstanceFollowRedirects(false);
-        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.16");
+        c.setRequestProperty("Accept",accept);c.setRequestProperty("User-Agent","WASP-Android/0.4.17");
         if(cookie!=null&&!cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
         int code=c.getResponseCode();
         if(code!=200){c.disconnect();throw new IOException("Server did not allow download (HTTP "+code+")");}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WASP 0.4.16 contract: album click queues release, one-instance mobile floating controls."""
+"""WASP 0.4.17 contract: album click queues release, one-instance mobile floating controls."""
 from pathlib import Path
 from html.parser import HTMLParser
 p=Path(__file__).resolve().parents[1]
@@ -10,8 +10,8 @@ html=(web/'index.html').read_text()
 css=(web/'slate.css').read_text()
 style=(web/'style.css').read_text()
 activity=(p/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text()
-assert "versionName '0.4.16'" in (p/'app/build.gradle').read_text()
-assert 'versionCode 21' in (p/'app/build.gradle').read_text()
+assert "versionName '0.4.17'" in (p/'app/build.gradle').read_text()
+assert 'versionCode 22' in (p/'app/build.gradle').read_text()
 assert 'id="waspFloatingPlayer"' in html and 'id="waspFloatClose"' in html
 assert 'id="waspFloatRadio"' in html and 'id="waspPlayingRadio"' in html
 assert 'id="trackRadio"' in html
@@ -35,4 +35,4 @@ class IDs(HTMLParser):
   if a.get('id'):self.ids.append(a['id'])
 parser=IDs();parser.feed(html)
 assert len(parser.ids)==len(set(parser.ids)), 'Duplicate HTML ids'
-print('PASS: v0.4.16 floating player, radio, inline album row and exact album track playback, test presets')
+print('PASS: v0.4.17 floating player, radio, inline album row and exact album track playback, test presets')

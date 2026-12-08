@@ -64,6 +64,9 @@
  }
  function closeInfo(){bio.hidden=true;$('waspPlayingArtistInfo').setAttribute('aria-expanded','false');bioToken++;}
  function closePlaying(){
+   // A notification opened on a pre-v0.4.17 build may have left a legacy
+   // fullscreen lyrics or queue overlay active. Dismiss that too.
+   window.waspCloseLegacyPanels?.();
    const wasPlayingScreen=nowOpen();
    screen.hidden=true;screen.setAttribute('aria-hidden','true');document.body.classList.remove('wasp-now-open');
    closeInfo();queueBox.hidden=true;$('waspPlayingUpNext').setAttribute('aria-expanded','false');
@@ -108,7 +111,8 @@
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nowOpen()){
    event.preventDefault();closePlaying();}});
  // Called by Android's Back button; returns true only when a Slate overlay was closed.
- window.waspMobileHandleBack=()=>{if(!nowOpen())return false;
+ window.waspMobileHandleBack=()=>{
+   if(!nowOpen())return Boolean(window.waspCloseLegacyPanels?.());
    if(!queueBox.hidden){closeQueue();return true;}
    if(!bio.hidden){closeInfo();return true;}
    if(!lyricsBox.hidden){lyricsToggle.click();return true;}
@@ -300,6 +304,25 @@
  // Floating Up Next opens the existing Playing view and its real playback queue.
  $('waspFloatUpNext').addEventListener('click',()=>{showPlaying();openQueue();});
  $('waspPlayingQueueClose').addEventListener('click',closeQueue);
+ // The Android notification's PendingIntent opens the same native Playing
+ // page users already know. Do not open the hidden legacy #lyrics/#upnext.
+ window.waspMobileOpenMediaPreview=(kind)=>{
+   if(!eligible()||(kind!=='lyrics'&&kind!=='queue'))return false;
+   window.waspCloseLegacyPanels?.();
+   showPlaying();
+   if(kind==='queue'){
+     if(!lyricsBox.hidden)lyricsToggle.click();
+     openQueue();
+   }else{
+     closeQueue();
+     if(lyricsBox.hidden)lyricsToggle.click();
+     requestAnimationFrame(()=>{
+       if(nowOpen()&&!lyricsBox.hidden)
+         $('waspPlayingLyrics').scrollIntoView({block:'start',behavior:'auto'});
+     });
+   }
+   return true;
+ };
  $('waspPlayingArtist').addEventListener('click',()=>{closePlaying();});
  $('waspPlayingArtistInfo').addEventListener('click',async()=>{
    if(!bio.hidden){closeInfo();return;}

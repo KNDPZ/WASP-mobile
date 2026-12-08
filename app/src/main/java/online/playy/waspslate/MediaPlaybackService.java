@@ -25,6 +25,8 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -159,41 +161,64 @@ public final class MediaPlaybackService extends Service {
     }
     private void fetchCover(String url,String allowedOrigin){
         if(url.isEmpty()||allowedOrigin.isEmpty())return;
-        try{
-            android.net.Uri artwork=android.net.Uri.parse(url),allowed=android.net.Uri.parse(allowedOrigin);
-            if(artwork.getHost()==null || allowed.getHost()==null ||
-               !artwork.getHost().equalsIgnoreCase(allowed.getHost()) ||
-               !TextUtils.equals(artwork.getScheme(),allowed.getScheme()) ||
-               artwork.getPort()!=allowed.getPort())return;
-        }catch(Exception e){return;}
-        covers.execute(()->{
-            HttpURLConnection c=null;
+        final String localId=LocalMediaArtwork.localCoverId(url,allowedOrigin);
+        final boolean localOrigin=LocalMediaArtwork.isLocalOrigin(allowedOrigin);
+        // The WebView can serve appassets.androidplatform.net without network,
+        // but HttpURLConnection cannot. Never network-fetch an offline cover.
+        if(localOrigin&&localId==null)return;
+        if(!localOrigin){
             try{
-                c=(HttpURLConnection)new URL(url).openConnection();
-                c.setInstanceFollowRedirects(false);c.setConnectTimeout(4000);c.setReadTimeout(4000);
-                String cookie=android.webkit.CookieManager.getInstance().getCookie(allowedOrigin);
-                if(cookie!=null)c.setRequestProperty("Cookie",cookie);
-                if(c.getResponseCode()!=200 || c.getContentLengthLong()>2_000_000)return;
-                ByteArrayOutputStream output=new ByteArrayOutputStream();
-                try(InputStream in=c.getInputStream()){
-                    byte[] buffer=new byte[8192];int count;
-                    while((count=in.read(buffer))!=-1){
-                        if(output.size()+count>2_000_000)return;
-                        output.write(buffer,0,count);
+                android.net.Uri artwork=android.net.Uri.parse(url),allowed=android.net.Uri.parse(allowedOrigin);
+                if(artwork.getHost()==null || allowed.getHost()==null ||
+                   !artwork.getHost().equalsIgnoreCase(allowed.getHost()) ||
+                   !TextUtils.equals(artwork.getScheme(),allowed.getScheme()) ||
+                   artwork.getPort()!=allowed.getPort())return;
+            }catch(Exception e){return;}
+        }
+        covers.execute(()->{
+            HttpURLConnection connection=null;
+            try{
+                byte[] bytes;
+                if(localId!=null){
+                    File file=new OfflineMusicStore(this).cachedArtworkFile(localId);
+                    if(file==null)return;
+                    try(InputStream in=new FileInputStream(file)){
+                        bytes=readCoverBytes(in);
+                    }
+                }else{
+                    connection=(HttpURLConnection)new URL(url).openConnection();
+                    connection.setInstanceFollowRedirects(false);
+                    connection.setConnectTimeout(4000);connection.setReadTimeout(4000);
+                    String cookie=android.webkit.CookieManager.getInstance().getCookie(allowedOrigin);
+                    if(cookie!=null)connection.setRequestProperty("Cookie",cookie);
+                    if(connection.getResponseCode()!=200 || connection.getContentLengthLong()>2_000_000)return;
+                    try(InputStream in=connection.getInputStream()){
+                        bytes=readCoverBytes(in);
                     }
                 }
-                byte[] bytes=output.toByteArray();
+                if(bytes==null||bytes.length==0)return;
                 BitmapFactory.Options options=new BitmapFactory.Options();options.inJustDecodeBounds=true;
                 BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
                 int max=Math.max(options.outWidth,options.outHeight),factor=1;
+                if(max<=0)return;
                 while(max/factor>512)factor*=2;
                 options.inJustDecodeBounds=false;options.inSampleSize=factor;
                 Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+                if(bitmap==null)return;
                 ui.post(()->{if(hasTrack&&url.equals(coverUrl)){
                     cover=bitmap;publish();
                 }});
-            }catch(Exception ignored){}finally{if(c!=null)c.disconnect();}
+            }catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}
         });
+    }
+    private static byte[] readCoverBytes(InputStream in) throws java.io.IOException{
+        ByteArrayOutputStream result=new ByteArrayOutputStream();
+        byte[] chunk=new byte[8192];int length;
+        while((length=in.read(chunk))!=-1){
+            if(result.size()+length>2_000_000)return null;
+            result.write(chunk,0,length);
+        }
+        return result.toByteArray();
     }
     private void publish(){
         if(!hasTrack)return;
@@ -202,7 +227,10 @@ public final class MediaPlaybackService extends Service {
             .putString(MediaMetadata.METADATA_KEY_ARTIST,artist)
             .putString(MediaMetadata.METADATA_KEY_ALBUM,album)
             .putLong(MediaMetadata.METADATA_KEY_DURATION,durationMs);
-        if(cover!=null)metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,cover);
+        if(cover!=null){
+            metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,cover);
+            metadata.putBitmap(MediaMetadata.METADATA_KEY_ART,cover);
+        }
         session.setMetadata(metadata.build());
         PlaybackState.Builder state=new PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|

@@ -2937,7 +2937,8 @@ function reportAndroidMedia(force=false){
   try{artwork=new URL(albumArt(t),location.href).href;}catch{}
   try{window.WaspNativeMedia.update(JSON.stringify({
     title:String(t.title||''),artist:String(artistLine(t)||''),album:String(albumName(t)||''),
-    artwork,playing:!!audio.currentSrc&&!audio.paused&&!audio.ended,
+    artwork,origin:location.origin,
+    playing:!!audio.currentSrc&&!audio.paused&&!audio.ended,
     position:Number(audio.currentTime)||0,duration:Number(audio.duration)||Number(t.duration)||0,
     queue:nativeQueuePreview()
   }));}catch{}
@@ -2953,8 +2954,17 @@ window.waspNativeCommand=(command)=>{
   else if(/^seek:\d+$/.test(c))audio.currentTime=Number(c.slice(5))/1000;
   else if(c==='lyrics'){void loadLyrics().finally(sendNativeMediaDetails);}
   else if(c==='queue')sendNativeMediaDetails();
-  else if(c==='open-lyrics'){$('#lybtn')?.click();}
-  else if(c==='open-queue'){$('#qbtn')?.click();}
+  else if(c==='open-lyrics'||c==='open-queue'){
+    // Lock-screen previews must open the Android Now Playing view. The old
+    // desktop lyrics/queue overlays can outlive a mobile route change and
+    // cover Home, playlists and other pages indefinitely.
+    window.waspCloseLegacyPanels?.();
+    if(window.waspMobileOpenMediaPreview?.(c==='open-lyrics'?'lyrics':'queue')!==true){
+      // Only use the legacy controls when a dedicated mobile view is absent.
+      if(c==='open-lyrics')$('#lybtn')?.click();
+      else $('#qbtn')?.click();
+    }
+  }
 };
 for(const name of ['playing','play','pause','loadedmetadata','emptied','ended','seeked'])
   audio.addEventListener(name,()=>reportAndroidMedia(true));
@@ -3660,6 +3670,15 @@ syncMobilePlayerTrackState();
 // Lyrics: 1st click opens a side panel, 2nd makes it full screen (everything except the player bar), 3rd closes it.
 // Up next opens on the right; next to full-screen lyrics it simply sits beside them and the lyrics make room.
 let lyMode = "closed", upOpen = false;
+// Android uses its own dedicated Playing screen. Always release the old
+// desktop panels before changing pages or returning from a notification.
+window.waspCloseLegacyPanels=()=>{
+  if(lyMode==='closed'&&!upOpen)return false;
+  lyMode='closed';upOpen=false;paintPanels();return true;
+};
+window.addEventListener('hashchange',()=>{
+  if(mobileNavMedia.matches)window.waspCloseLegacyPanels();
+});
 function paintPanels() {
   $("#lyrics").classList.toggle("hidden", lyMode === "closed");
   $("#lyrics").classList.toggle("full", lyMode === "full");

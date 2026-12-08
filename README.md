@@ -4,9 +4,9 @@ WASP's familiar dark-and-lime music interface for Android, with private encrypte
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [GitHub Releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
-## v0.4.16
+## v0.4.17
 
-A small General Settings interface refinement. The download reliability, offline playlists, media playback and Back navigation improvements from v0.4.15 are preserved.
+Lock-screen Lyrics and Up Next notifications now return to the regular mobile Playing page, and switching tabs dismisses their expanded panels. Offline tracks can show their locally cached album cover in Android's lock-screen media card. Download, playlist, and theme behavior from previous versions is preserved.
 
 Read `RELEASE_NOTES.md` for compatibility information.
 

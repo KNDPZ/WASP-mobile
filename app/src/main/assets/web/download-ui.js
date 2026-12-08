@@ -1,4 +1,4 @@
-/* WASP Android v0.4.16 — native encrypted-download status surfaces.
+/* WASP Android v0.4.17 — native encrypted-download status surfaces.
  * This module never downloads or caches bytes; Android owns all music storage.
  */
 (()=>{
