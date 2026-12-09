@@ -1,3 +1,5 @@
-# WASP v0.4.19 — Android Offline Playlist UI Fixes
+# WASP v0.4.20 — Personal Offline Playlist Play Button
 
-Use the complete source ZIP, run `APPLY-TO-GITHUB.ps1`, review the Git changes and push them to `main`. The deployment script does not commit or push automatically. This APK is an in-place signed update using the original WASP Android package ID and signing secrets. No WASP web-server changes.
+Small Android-only correction for locally created playlists. Their Play control is now a dedicated button anchored to the playlist artwork, rather than depending on the generic server playlist's hover styling. No audio files, signing keys or servers are changed.
+
+Use `APPLY-TO-GITHUB.ps1` from the full source ZIP and review the changes before committing.

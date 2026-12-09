@@ -1,3 +1,7 @@
-# WASP v0.4.19 — Validation
+# WASP v0.4.20 — Validation
 
-Source regression: `python3 tests/check_offline_playlist_ui_0419.py` checks the hidden public checkbox and touch-visible playback controls on both personal playlist views. The existing offline playlist and queue regression tests remain included in both GitHub workflows. The Android signed APK must still be compiled by GitHub Actions and tested on a phone.
+- The personal offline playlist now has a dedicated Play button on its image in both offline Playlists and My Playlists, not a hover-only generic control.
+- Browser regression test verifies visibility, button position within each personal card, and that a click starts only that playlist's tracks in saved order.
+- Server-downloaded playlist control and online UI are deliberately unchanged.
+- Existing source/Java/download/navigation tests must continue to pass.
+- Android build and signed update verification are performed by GitHub Actions; actual-phone playback still requires testing.

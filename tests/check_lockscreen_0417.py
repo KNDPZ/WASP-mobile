@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v0.4.19: lock-screen panels navigate safely and cached art works natively."""
+"""v0.4.20: lock-screen panels navigate safely and cached art works natively."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import subprocess
@@ -27,11 +27,11 @@ assert 'File cachedArtworkFile(String id)' in store
 assert 'METADATA_KEY_ALBUM_ART' in service and 'METADATA_KEY_ART' in service
 assert "      - 'tests/**'" in workflow
 assert 'DEPLOY_POWERSHELL.md' not in (root/'tests/check_settings_footer_0416.py').read_text()
-assert "versionName '0.4.19'" in (root/'app/build.gradle').read_text()
-assert 'versionCode 24' in (root/'app/build.gradle').read_text()
+assert "versionName '0.4.20'" in (root/'app/build.gradle').read_text()
+assert 'versionCode 25' in (root/'app/build.gradle').read_text()
 with TemporaryDirectory() as d:
     package=str(java/'LocalMediaArtwork.java')
     test=str(root/'tests/LocalMediaArtworkTest.java')
     subprocess.run(['javac','-encoding','UTF-8','-d',d,package,test],check=True)
     subprocess.run(['java','-cp',d,'online.playy.waspslate.LocalMediaArtworkTest'],check=True)
-print('PASS: v0.4.19 notification routing, offline artwork, and CI consistency')
+print('PASS: v0.4.20 notification routing, offline artwork, and CI consistency')

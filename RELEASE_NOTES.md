@@ -1,13 +1,12 @@
-# WASP v0.4.19 — Offline Playlist UI Fixes
+# WASP v0.4.20 — Personal Offline Playlist Play Button Fix
 
-- The **Public playlist** checkbox is no longer shown in Offline mode. Personal offline playlists remain private to the phone, with no account or publishing involved.
-- Personal offline playlist tiles now display the same lower-right **Play** button as downloaded server playlists, including on touch-screen Android devices.
-- The button plays the selected playlist through WASP's existing player and queue without changing its track order.
-- The same Play affordance remains visible in **My Playlists** and **Playlists → Downloaded playlists** in Offline mode.
-- Online playlist visibility controls remain unchanged. Existing encrypted downloaded songs, personal and server playlists, account settings and signing configuration are preserved.
+- Fixed the missing Play control on **user-created personal playlists** in Android Offline mode.
+- Added a dedicated, permanently visible, lime-green Play button anchored at the lower-right of each personal playlist's cover, in both **My Playlists** and **Playlists → Downloaded playlists**.
+- The button plays that specific playlist's downloaded tracks in their saved order, without signing in or requesting server content.
+- Downloaded server playlists retain their existing Play control. No online app/server changes, music-file changes, or local playlist migration.
 
-**Version:** `0.4.19` (`versionCode 24`) · Android 8.0+ · package `online.playy.waspslate` · signed APK `WASP-Mobile-Slate.apk`.
+**Version:** `0.4.20` (`versionCode 25`) · Android 8.0+ · package `online.playy.waspslate` · signed APK `WASP-Mobile-Slate.apk`.
 
-**GitHub release title:** `WASP v0.4.19 — Offline Playlist UI Fixes`
+**GitHub release title:** `WASP v0.4.20 — Personal Offline Playlist Play Button Fix`
 
-**Validation:** Local regression and browser CSS checks; Android CI release build and real-phone playback tests remain required.
+**Validation:** Existing standalone and regression tests plus new browser card-position and playback tests. Android release build and actual device testing remain required.

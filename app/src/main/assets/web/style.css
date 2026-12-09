@@ -363,7 +363,7 @@ body.up-open #lyrics.full{right:340px}
 .playlist-dialog-content input:not([type=checkbox]),.playlist-dialog-content select{box-sizing:border-box;min-width:0;max-width:100%;width:100%;height:46px;border:1px solid var(--line2);border-radius:9px;background:var(--bg);color:var(--text);padding:10px 12px;font:inherit}
 .playlist-dialog-content .playlist-check{display:flex;align-items:center;gap:9px;cursor:pointer}
 .playlist-dialog-content .playlist-check input{width:17px;height:17px;accent-color:var(--accent)}
-/* WASP Android v0.4.19: the offline-only playlist picker has no public/private
+/* WASP Android v0.4.20: the offline-only playlist picker has no public/private
    visibility. Ensure the [hidden] attribute wins over display:flex even on
    WebViews whose user-agent stylesheet has lower selector specificity. */
 #playlistDialog .playlist-check[hidden],
@@ -1811,7 +1811,7 @@ body.sidebar-collapsed .nav-notice-dot.notice-compact{display:block;position:abs
 #offlineMyPlaylistCards .pltile .fabcell .fab,
 #list .my-playlists-grid .pltile .fabcell .fab{pointer-events:auto}
 
-/* WASP Android 0.4.19 · locally created playlists, same WASP theme. */
+/* WASP Android 0.4.20 · locally created playlists, same WASP theme. */
 .offline-owned-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 20px}
 .offline-owned-track{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0}
 .offline-owned-track>.row{flex:1;min-width:0}
@@ -1820,3 +1820,29 @@ body.sidebar-collapsed .nav-notice-dot.notice-compact{display:block;position:abs
 @media(max-width:760px){.offline-owned-track{align-items:stretch;flex-wrap:wrap}.offline-owned-track>.row{flex-basis:100%}.offline-owned-track-actions{margin-left:auto;margin-bottom:10px}.offline-owned-actions .btn{padding:10px 14px}}
 
 html.wasp-offline-source .server-only-playlists-link{display:none!important}
+
+
+/* WASP Android v0.4.20 — personal playlists: anchored Play button in both
+   My Playlists and Playlists > Downloaded playlists. Do not rely on hover. */
+#list .offline-personal-card .offline-personal-cover{
+  position:relative;isolation:isolate;overflow:visible;
+}
+#list .offline-personal-card .offline-personal-play{
+  position:absolute;z-index:5;right:5%;bottom:5%;
+  width:31%;min-width:36px;max-width:72px;aspect-ratio:1;
+  display:grid!important;place-items:center;
+  padding:0;border:0;border-radius:50%;
+  background:var(--accent);color:#131211;
+  opacity:1!important;visibility:visible!important;transform:none!important;
+  pointer-events:auto!important;cursor:pointer;
+  box-shadow:0 5px 15px rgba(0,0,0,.55);
+}
+#list .offline-personal-card .offline-personal-play svg{
+  width:45%;height:45%;fill:currentColor;
+}
+#list .offline-personal-card .offline-personal-play:hover{
+  filter:brightness(1.08);
+}
+#list .offline-personal-card .offline-personal-play:focus-visible{
+  outline:2px solid var(--accent);outline-offset:3px;
+}

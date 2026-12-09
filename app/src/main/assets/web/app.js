@@ -1060,12 +1060,22 @@ async function refreshOfflinePlaylists(){
   // My playlists and in downloaded/offline playlist browsing.
   if(!(await load({force:true})))render();
 }
+// WASP Android v0.4.20: a dedicated, always-visible Play control for user-created
+// playlists. Do not depend on the generic server playlist's hover/fabcell rules:
+// some Android WebViews paint those controls outside the personal card.
+function personalOfflinePlaylistTile(p, subtext){
+  const link='#userplaylist/'+enc(p.id);
+  return `<div class="tile sq pltile offline-personal-card"><div class="covwrap offline-personal-cover">
+    <a class="covlink" href="${link}" aria-label="Edit ${esc(p.name)}">${ownedPlaylistCover(p)}</a>
+    <button type="button" class="offline-personal-play" data-offline-owned-play="${esc(p.id)}" aria-label="Play ${esc(p.name)}" title="Play this offline playlist"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
+    </div><a class="ttl" href="${link}"><b>${esc(p.name)}</b><span class="muted">${esc(subtext||plural(arr(p.tracks).length,'downloaded song'))}</span></a></div>`;
+}
 function renderMyOfflinePlaylists(el){
   renderNav('user');renderSub('',null);noView();
   const items=localOfflinePlaylists();
   el.innerHTML=`<h1>My playlists</h1><p class="muted">Your playlists are stored on this phone. No account or internet connection is needed.</p>`+
     (items.length?`<div class="grid s my-playlists-grid">${items.map(p=>
-      `<div class="tile sq pltile"><div class="covwrap"><a class="covlink" href="#userplaylist/${enc(p.id)}" aria-label="Edit ${esc(p.name)}">${ownedPlaylistCover(p)}</a><span class="fabcell"><button type="button" class="fab" data-playpl="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></span></div><a class="ttl" href="#userplaylist/${enc(p.id)}"><b>${esc(p.name)}</b><span class="muted">${plural(arr(p.tracks).length,'downloaded song')} · Edit playlist</span></a></div>`).join('')}</div>`:
+      personalOfflinePlaylistTile(p,plural(arr(p.tracks).length,'downloaded song')+' · Edit playlist')).join('')}</div>`:
       empty('No offline playlists yet. Play a downloaded song, tap + Add to playlist, and give your first playlist a name.'));
 }
 function renderMyOfflinePlaylist(el,id){
@@ -3575,6 +3585,22 @@ $("#list").addEventListener("click", (e) => {
   if(refresh){e.preventDefault();void refreshActiveStreams({force:true});return;}
   const ent = e.target.closest("[data-ent]");
   if (ent) { reactEntity(ent.dataset.ent, ent.dataset.key, ent.dataset.r); return; }
+  // User-created offline playlists use an independent card control. Its
+  // action is intentionally scoped to the local catalogue, never a server API.
+  const offlinePlay = e.target.closest('[data-offline-owned-play]');
+  if (offlinePlay) {
+    e.preventDefault();e.stopPropagation();
+    if(!isWaspOfflineMode())return;
+    const id=offlinePlay.dataset.offlineOwnedPlay;
+    const p=localOfflinePlaylists().find(x=>x.id===id)
+      ||playlists.find(x=>x.id===id&&x.offline_owned);
+    if(!p)return popup('Playlist unavailable','This playlist is not saved on this phone.');
+    const ids=arr(p.tracks).map(t=>typeof t==='object'?(t.ref||t.track_id||t.id):t)
+      .filter(uid=>byId[uid]&&!byId[uid].delisted);
+    if(!ids.length)return popup('No downloaded songs','Add a downloaded song to this playlist first.');
+    startQueue(ids,ids[0],`Playlist “${p.name}”`,p);
+    return;
+  }
   const pp = e.target.closest("[data-playpl]");
   if (pp) {
     const p=[...playlists,...peerPlaylists,...userPublicPlaylists].find(x=>x.id===pp.dataset.playpl);
@@ -4586,7 +4612,7 @@ function renderDownloadedPlaylists(el){
     el.innerHTML='<h1>Offline playlists</h1><p class="muted">Saved to this phone · No server connection required.</p>'+
       '<h2>My offline playlists</h2><p class="muted"><a href="#user">Open My playlists</a> to rename, rearrange or remove songs.</p><div id="offlineMyPlaylistCards"></div>'+
       '<h2>Downloaded playlists</h2><div id="offlinePlaylistCards"></div>';
-    renderPlaylistPages(el.querySelector('#offlineMyPlaylistCards'),personal,p=>playlistTile(p,plural(arr(p.tracks).length,'song')),
+    renderPlaylistPages(el.querySelector('#offlineMyPlaylistCards'),personal,p=>personalOfflinePlaylistTile(p,plural(arr(p.tracks).length,'song')),
       'No personal playlists yet. Tap + on a downloaded song to create one.');
     renderPlaylistPages(el.querySelector('#offlinePlaylistCards'),fromServer,p=>playlistTile(p,plural(arr(p.tracks).length,'downloaded song')),
       'No downloaded server playlists yet. Connect to a WASP server and download one.');

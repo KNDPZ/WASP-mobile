@@ -4,6 +4,10 @@ WASP's familiar dark-and-lime music interface for Android, with private encrypte
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [GitHub Releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
+## v0.4.20 — Personal offline playlist Play button
+
+Personal playlists made on the phone now have a dedicated, always-visible lime Play button anchored inside their artwork in **My Playlists** and **Playlists → Downloaded playlists**. The button starts that playlist's own saved track order; server-downloaded playlists and online mode are untouched.
+
 ## v0.4.19 — Offline playlist interface fixes
 
 Offline mode hides the online-only Public playlist setting and shows the lower-right Play button on personal playlist covers, in both My Playlists and Downloaded playlists. Online accounts and playlists are unchanged.

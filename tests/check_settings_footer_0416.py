@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ensure v0.4.19 support footer stays after Back to WASP, General Settings only."""
+"""Ensure v0.4.20 support footer stays after Back to WASP, General Settings only."""
 from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 src = (root / 'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text()
@@ -16,6 +16,6 @@ for expected in ('Support independent projects and hosting','Buy me a coffee',
 for doc in ['README.md','RELEASE_NOTES.md','HOTFIX_INSTRUCTIONS.md','UPDATE_SETUP.md']:
     contents=(root/doc).read_text().lower()
     assert 'buymeacoffee' not in contents and 'buy me a coffee' not in contents and 'support independent projects and hosting' not in contents, doc
-assert "versionName '0.4.19'" in (root/'app/build.gradle').read_text()
-assert 'versionCode 24' in (root/'app/build.gradle').read_text()
+assert "versionName '0.4.20'" in (root/'app/build.gradle').read_text()
+assert 'versionCode 25' in (root/'app/build.gradle').read_text()
 print('PASS: support footer placement, scope, URL, WASP theme and documentation omission')

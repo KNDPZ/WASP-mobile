@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Chromium/CSS smoke of v0.4.19 offline playlist form and touch Play actions."""
+"""Chromium/CSS smoke of v0.4.20 offline playlist form and touch Play actions."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]

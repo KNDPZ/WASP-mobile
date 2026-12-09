@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WASP v0.4.19: user-managed playlists must be local, no credentials/network.
+"""WASP v0.4.20: user-managed playlists must be local, no credentials/network.
 
 Source and interface checks do not replace a real Android WebView/Keystore test.
 """
@@ -13,7 +13,7 @@ app=(web/'app.js').read_text()
 slate=(web/'slate.js').read_text()
 html=(web/'index.html').read_text()
 gradle=(p/'app/build.gradle').read_text()
-assert "versionName '0.4.19'" in gradle and 'versionCode 24' in gradle
+assert "versionName '0.4.20'" in gradle and 'versionCode 25' in gradle
 assert 'userPlaylists' in store and 'synchronized String localUserPlaylists()' in store
 assert 'synchronized String changeLocalPlaylist(JSONObject input)' in store
 assert 'if(j.optJSONArray("userPlaylists")==null)' in store  # old catalogues migrate
