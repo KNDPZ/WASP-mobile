@@ -4336,7 +4336,9 @@ async function openPlaylistAdd(ids){
   if(isWaspOfflineMode()){
     const ps=localOfflinePlaylists();
     list.innerHTML=ps.length?`<option value="">Choose a playlist or create new</option>`+ps.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join(''):'<option value="">Create your first offline playlist</option>';
-    $('#newPlaylistPublic').closest('.playlist-check').hidden=true;
+    const visibilityRow=$('#newPlaylistPublic').closest('.playlist-check');
+    visibilityRow.hidden=true;
+    $('#newPlaylistPublic').checked=false; // Offline playlists are device-only; never public.
     $('#newPlaylistName').value='';
     $('#playlistMessage').textContent='Only songs downloaded to this phone can be added. No sign-in required.';
     d.showModal();return;

@@ -1,5 +1,3 @@
-# WASP v0.4.18 source update
+# WASP v0.4.19 — Android Offline Playlist UI Fixes
 
-Use `DEPLOY_POWERSHELL.md`. Apply the entire source ZIP to the `WASP-mobile` repository, preserving existing Git history and signing secrets. Do not upload ZIP files as GitHub source files. Verify the signed release publishes `WASP-Mobile-Slate.apk` before checking updates in WASP.
-
-The update does not erase downloaded music or modify WASP servers. Existing playlists without cached original artwork use the mosaic fallback until their artwork is refreshed by downloading the playlist again.
+Use the complete source ZIP, run `APPLY-TO-GITHUB.ps1`, review the Git changes and push them to `main`. The deployment script does not commit or push automatically. This APK is an in-place signed update using the original WASP Android package ID and signing secrets. No WASP web-server changes.

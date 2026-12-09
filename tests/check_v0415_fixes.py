@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v0.4.18: duplicate jobs, canceled styling, cached playlist covers, offline icons, safe Back."""
+"""v0.4.19: duplicate jobs, canceled styling, cached playlist covers, offline icons, safe Back."""
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 web=root/'app/src/main/assets/web'
@@ -10,7 +10,7 @@ store=(java/'OfflineMusicStore.java').read_text()
 main=(java/'MainActivity.java').read_text()
 app=(web/'app.js').read_text()
 style=(web/'style.css').read_text()
-assert "versionName '0.4.18'" in gradle and 'versionCode 23' in gradle
+assert "versionName '0.4.19'" in gradle and 'versionCode 24' in gradle
 # The dedup check and job insertion must be atomic; ignore canceled/history jobs.
 assert 'synchronized(this){' in queue and 'for(Job current:jobs.values())' in queue
 assert 'current.finished()||current.canceled' in queue
@@ -26,7 +26,7 @@ assert '"cover".equals(parts[0])&&hasPlaylistId(uid)' in store
 assert 'new File(root,playlistId+".cover").delete()' in store
 assert 'coverUrl,tracks:selected' in app
 # Album art fallback and visible play FAB in downloaded-playlists grid.
-assert '#offlinePlaylistCards .pltile .fab{opacity:1' in style
+assert '#offlinePlaylistCards .pltile .fab,' in style and '#list .my-playlists-grid .pltile .fab{opacity:1' in style
 assert 'p=>playlistTile(p,plural(arr(p.tracks).length' in app
 # Use SD-card for ALL source badges when Offline mode is active.
 assert "new URLSearchParams(location.search).get('offline')==='1'" in app

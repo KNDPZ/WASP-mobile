@@ -1,18 +1,13 @@
-# WASP v0.4.18 — Personal Offline Playlists
+# WASP v0.4.19 — Offline Playlist UI Fixes
 
-**New:** Create and manage personal playlists entirely on the phone in Offline mode. Start with a downloaded track using **+ Add to playlist**, then add more downloaded songs, including music downloaded from different WASP servers. No WASP account or network connection is required.
+- The **Public playlist** checkbox is no longer shown in Offline mode. Personal offline playlists remain private to the phone, with no account or publishing involved.
+- Personal offline playlist tiles now display the same lower-right **Play** button as downloaded server playlists, including on touch-screen Android devices.
+- The button plays the selected playlist through WASP's existing player and queue without changing its track order.
+- The same Play affordance remains visible in **My Playlists** and **Playlists → Downloaded playlists** in Offline mode.
+- Online playlist visibility controls remain unchanged. Existing encrypted downloaded songs, personal and server playlists, account settings and signing configuration are preserved.
 
-- **My playlists** in the Offline mode menu shows personal playlists instead of server-owned Private/Public playlists.
-- Edit local playlists: rename, rearrange song order, remove songs from a playlist, or delete the playlist while retaining encrypted tracks.
-- Personal playlists also appear under **Playlists → Downloaded playlists**, alongside previously downloaded server playlists, with the familiar cover and Play control.
-- Spotify/Deezer import, sign-in prompts, and server-side editing are not shown for offline playlists. Online playlist and account features are unchanged.
-- Safeguard: removing a downloaded server playlist cannot delete a locally saved track that is referenced by a personal offline playlist.
-- Existing encrypted files and local catalogue migrate additively. No re-download, re-signing, or server update required.
+**Version:** `0.4.19` (`versionCode 24`) · Android 8.0+ · package `online.playy.waspslate` · signed APK `WASP-Mobile-Slate.apk`.
 
-**Version:** Android `0.4.18` · `versionCode 23` · package `online.playy.waspslate` · signed asset `WASP-Mobile-Slate.apk`.
+**GitHub release title:** `WASP v0.4.19 — Offline Playlist UI Fixes`
 
-**Compatibility:** Signed in-place upgrade from 0.4.17; Android 8.0+. No cloud sync of personal offline playlists. Deleting app data or uninstalling can remove local playlist metadata and downloaded files.
-
-**Verification:** Local source tests and browser simulation. GitHub Actions APK compilation and device testing (including offline storage) remain necessary.
-
-**GitHub Release title:** `WASP v0.4.18 — Personal Offline Playlists`
+**Validation:** Local regression and browser CSS checks; Android CI release build and real-phone playback tests remain required.

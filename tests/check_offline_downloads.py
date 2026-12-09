@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WASP v0.4.18 contract checks: encrypted offline downloads and theme reuse.
+"""WASP v0.4.19 contract checks: encrypted offline downloads and theme reuse.
 
 Static check only; real Android/Keystore/WebView playback remains device-tested.
 """
@@ -17,7 +17,7 @@ index=(assets/'index.html').read_text()
 local=(assets/'offline-library.js').read_text()
 slate=(assets/'slate.js').read_text()
 gradle=(root/'app/build.gradle').read_text()
-assert "versionName '0.4.18'" in gradle and 'versionCode 23' in gradle
+assert "versionName '0.4.19'" in gradle and 'versionCode 24' in gradle
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert 'WaspOffline' in activity and 'new OfflineMusicStore(this)' in activity
 assert '@JavascriptInterface public void downloadTrack(String json)' in activity

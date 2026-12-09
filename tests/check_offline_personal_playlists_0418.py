@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WASP v0.4.18: user-managed playlists must be local, no credentials/network.
+"""WASP v0.4.19: user-managed playlists must be local, no credentials/network.
 
 Source and interface checks do not replace a real Android WebView/Keystore test.
 """
@@ -13,7 +13,7 @@ app=(web/'app.js').read_text()
 slate=(web/'slate.js').read_text()
 html=(web/'index.html').read_text()
 gradle=(p/'app/build.gradle').read_text()
-assert "versionName '0.4.18'" in gradle and 'versionCode 23' in gradle
+assert "versionName '0.4.19'" in gradle and 'versionCode 24' in gradle
 assert 'userPlaylists' in store and 'synchronized String localUserPlaylists()' in store
 assert 'synchronized String changeLocalPlaylist(JSONObject input)' in store
 assert 'if(j.optJSONArray("userPlaylists")==null)' in store  # old catalogues migrate
@@ -36,7 +36,7 @@ assert 'window.WaspOffline.editLocalPlaylist' in app
 assert 'window.WaspOffline.localPlaylists' in app
 assert "if(isWaspOfflineMode()){" in app[app.index('async function openPlaylistAdd'):app.index('async function addToPlaylist')]
 assert "if(isWaspOfflineMode()){\n    const name=$('#newPlaylistName')" in app
-assert "$('#newPlaylistPublic').closest('.playlist-check').hidden=true" in app
+assert "visibilityRow.hidden=true" in app
 assert 'No offline playlists yet. Play a downloaded song, tap + Add to playlist' in app
 assert 'My offline playlists' in app and 'Downloaded playlists' in app
 assert 'personal=available.filter(p=>p.offline_owned)' in app

@@ -14,7 +14,7 @@ release=(root/'.github/workflows/publish-signed-release.yml').read_text()
 debug=(root/'.github/workflows/android-debug-apk.yml').read_text()
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert "namespace 'online.playy.waspslate'" in gradle
-assert re.search(r"versionName '0\.4\.18'",gradle)
+assert re.search(r"versionName '0\.4\.19'",gradle)
 assert '<string name="app_name">WASP</string>' in strings
 assert 'MainActivity' in manifest
 assert 'openOfflineSlate' in main and 'setup_deferred' in main
@@ -24,8 +24,8 @@ assert 'WASP  ·  ON-DEVICE PLAYER' in main
 assert 'assets/web' not in static or 'context.getAssets().open("web"+path)' in static
 assert 'OFFLINE_ORIGIN' in static and 'offlineApi' in static
 assert 'WASP · Your servers' in slate
-assert 'id="slateServerRoot"' in index and '/slate.js?v=0.4.18' in index
-assert 'src="/slate-mobile.js?v=0.4.18"' in index
+assert 'id="slateServerRoot"' in index and '/slate.js?v=0.4.19' in index
+assert 'src="/slate-mobile.js?v=0.4.19"' in index
 assert not (root/'app/src/main/java/online/playy/wasp').exists(), 'Android Studio reference package must not be inside Slate'
 for w in (release,debug):
   assert 'online.playy.waspslate' in w

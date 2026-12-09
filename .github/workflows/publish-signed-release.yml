@@ -141,6 +141,7 @@ jobs:
           python3 tests/check_v0411_queue_history.py
           python3 tests/check_lockscreen_0417.py
           python3 tests/check_offline_personal_playlists_0418.py
+          python3 tests/check_offline_playlist_ui_0419.py
 
       - name: Restore original signing keystore securely
         if: steps.release.outputs.publish == 'true'

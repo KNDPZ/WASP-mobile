@@ -1,6 +1,3 @@
-# WASP v0.4.18 — Validation
+# WASP v0.4.19 — Validation
 
-- Existing 39 standalone Java checks and Android source regressions included.
-- New offline personal playlist regression checks: separate on-device catalogue collection, authenticated local-only playlist mutation, no login requirement in offline mode, menu visibility, playlist edit/delete/reorder, share-protection and version metadata.
-- JavaScript syntax and archive integrity checked.
-- Note: Browser harness cannot execute the Android Keystore or actual JavaScriptInterface implementation on a real device. Build, signing and physical-device smoke tests are still required.
+Source regression: `python3 tests/check_offline_playlist_ui_0419.py` checks the hidden public checkbox and touch-visible playback controls on both personal playlist views. The existing offline playlist and queue regression tests remain included in both GitHub workflows. The Android signed APK must still be compiled by GitHub Actions and tested on a phone.
