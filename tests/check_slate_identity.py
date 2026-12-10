@@ -14,7 +14,9 @@ release=(root/'.github/workflows/publish-signed-release.yml').read_text()
 debug=(root/'.github/workflows/android-debug-apk.yml').read_text()
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert "namespace 'online.playy.waspslate'" in gradle
-assert re.search(r"versionName '0\.4\.21'",gradle)
+# Validate the release version format without pinning this test to an old APK.
+assert re.search(r"(?m)^\s*versionName\s+\'[0-9]+\.[0-9]+\.[0-9]+\'\s*$", gradle)
+assert re.search(r"(?m)^\s*versionCode\s+[1-9][0-9]*\s*$", gradle)
 assert '<string name="app_name">WASP</string>' in strings
 assert 'MainActivity' in manifest
 assert 'openOfflineSlate' in main and 'setup_deferred' in main
