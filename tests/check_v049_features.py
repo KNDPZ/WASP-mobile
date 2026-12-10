@@ -10,8 +10,8 @@ html=(web/'index.html').read_text()
 css=(web/'slate.css').read_text()
 style=(web/'style.css').read_text()
 activity=(p/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text()
-assert "versionName '0.4.22'" in (p/'app/build.gradle').read_text()
-assert 'versionCode 27' in (p/'app/build.gradle').read_text()
+assert "versionName '0.4.23'" in (p/'app/build.gradle').read_text()
+assert 'versionCode 28' in (p/'app/build.gradle').read_text()
 assert 'id="waspFloatingPlayer"' in html and 'id="waspFloatClose"' in html
 assert 'id="waspFloatRadio"' in html and 'id="waspPlayingRadio"' in html
 assert 'id="trackRadio"' in html

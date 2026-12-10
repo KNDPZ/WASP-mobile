@@ -4,6 +4,10 @@ WASP's familiar dark-and-lime music interface for Android, with private encrypte
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [GitHub Releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
+## v0.4.23 — Network-constrained hourly presence (2026-12-10)
+
+An app-private installation UUID is reported on first successful launch, then reused in **best-effort hourly network-connected check-ins** with the current app version. A same-version check-in never increases registered installation count. The website's D1 now distinguishes lifetime installations, seen in last 24h/7d/30d, and adoption of the latest **reported** version. Java HTTP runs outside audio/UI threads; Android may defer background jobs for Doze/battery restrictions. Deploy Cloudflare migration 0002 and the updated Worker before installing this APK. See `RELEASE_NOTES.md`.
+
 ## v0.4.22 — App-initiated telemetry on workers.dev
 
 The Android APK reports its **first successful app launch** and the **first launch after a higher `versionCode` APK is installed** to `https://playy.kirbydepaz1236834.workers.dev/api/wasp-android/telemetry`. The website never requests device data. Repeated ordinary launches, music playback, and browsing do not generate new reports. On failure/offline, it retries at the next launch; the Worker deduplicates by installation and version. No account name, device/hardware ID, or music activity is included. This build is the first instrumented version, so earlier historical installs cannot be recovered.

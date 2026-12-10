@@ -1,5 +1,6 @@
-# WASP v0.4.22 — Install / upgrade
+# v0.4.23 compatibility
+Deploy `playy` Worker migration 0002 and new stats/POST handler before installing v0.4.23 on phones.
 
-Save `WASP-v0.4.22-source.zip` in `D:\Project\WASP mobile 2\v.0.4.22`, extract it, and run `APPLY-TO-GITHUB.ps1 -SourceZip` to update your Git checkout. Review the diff, commit, and push `main`.
+Version name `0.4.23`; version code `28`; package `online.playy.waspslate`. Signed in-place upgrade from v0.4.22 retains app-private installation identity and music downloads. New WorkManager network-only scheduled job submits a lightweight report around every hour (Android can delay work). The initial report after a new APK is installed occurs on app launch. No listening activity or phone hardware identifiers are collected.
 
-Package `online.playy.waspslate`, versionName `0.4.22`, versionCode `26`. Keep the existing permanent release keystore and signature. Compatible signed apps can upgrade in place; offline playlists and encrypted audio remain saved. Avoid uninstalling or clearing app data.
+Use `DEPLOY_POWERSHELL.md` for Windows commands. Existing telemetry HMAC secret must be retained.

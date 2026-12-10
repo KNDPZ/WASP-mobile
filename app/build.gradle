@@ -10,8 +10,8 @@ android {
         applicationId 'online.playy.waspslate'
         minSdk 26
         targetSdk 36
-        versionCode 27
-        versionName '0.4.22'
+        versionCode 28
+        versionName '0.4.23'
     }
 
     signingConfigs {
@@ -41,4 +41,5 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.work:work-runtime:2.12.0'
 }

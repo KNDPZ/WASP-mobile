@@ -1,6 +1,7 @@
-Worker endpoint POST /api/wasp-android/telemetry
-Required JSON keys: install_id UUID, version_name string, version_code integer
-Accepted response: HTTP 200 JSON {"ok":true,"recorded":true,"kind":"first_launch"}
-Duplicate retry: HTTP 200 JSON {"ok":true,"recorded":false}
-Read-only GET /api/wasp-android/telemetry/stats?period=weekly
-Worker must have D1 ANDROID_TELEMETRY and TELEMETRY_HASH_SECRET (at least 32 characters).
+Native POST https://playy.kirbydepaz1236834.workers.dev/api/wasp-android/telemetry
+Required JSON keys: install_id UUID, version_name string, version_code positive integer.
+New v0.4.23 optional event_type: presence (legacy payloads without this field still accepted).
+Accepted response: HTTP 200 JSON {"ok":true,"recorded":true,"kind":"first_launch"} or {"ok":true,"recorded":false,"kind":"checkin"}.
+Same ID checking in is deduplicated per UTC hour/day; a higher version modifies the same installation, never another install.
+Read-only GET /api/wasp-android/telemetry/stats?period=daily returns 24 UTC hourly buckets; weekly/monthly/yearly/all also supported.
+Worker requires D1 ANDROID_TELEMETRY, existing secret TELEMETRY_HASH_SECRET (>=32 characters), and migration 0002.

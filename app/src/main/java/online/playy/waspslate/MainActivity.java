@@ -159,7 +159,9 @@ public final class MainActivity extends Activity {
         }else{servers.activate(start);openServer(start);}
         ui.postDelayed(() -> { if(!destroyed&&!usingLocalDownloads) appUpdater.check(false); }, 2200);
         ui.postDelayed(() -> openRequestedMediaPanel(getIntent()), 900);
-        // Native-only install/version event. Never called from WebView or website JS.
+        // Native-only installation/version report and network-constrained hourly
+        // presence checks. Neither calls WebView or touches playback.
+        WaspTelemetry.startHourlyCheckins(this);
         WaspTelemetry.reportIfNeeded(this);
     }
 
