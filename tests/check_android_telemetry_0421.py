@@ -11,7 +11,7 @@ tele=(root/'app/src/main/java/online/playy/waspslate/WaspTelemetry.java').read_t
 gradle=(root/'app/build.gradle').read_text()
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
 worker=(root/'tests/telemetry_api_contract.txt').read_text()
-assert "versionName '0.4.21'" in gradle and 'versionCode 26' in gradle
+assert "versionName '0.4.22'" in gradle and 'versionCode 27' in gradle
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert main.count('WaspTelemetry.reportIfNeeded(this)')==1
 assert main.index('WaspTelemetry.reportIfNeeded(this)')>main.index('setContentView(root)')
@@ -82,4 +82,4 @@ if shutil.which('javac'):
     print('PASS: native WaspTelemetry.java compiled with Android/JSON interface stubs')
 else:
     print('SKIP: Javac not available; GitHub Actions will compile the full Android project')
-print('PASS: v0.4.21 native-only workers.dev event, no redirects, ack and dedup, permission, payload contract')
+print('PASS: v0.4.22 native-only workers.dev event, no redirects, ack and dedup, permission, payload contract')

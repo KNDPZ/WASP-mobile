@@ -1,4 +1,4 @@
-# WASP Android v0.4.21 — Telemetry Ping Test
+# WASP Android v0.4.22 — Telemetry Ping Test
 
 ## Exact destination
 
@@ -8,7 +8,7 @@
 
 ## What is sent
 
-A randomly generated installation UUID stored in Android app-private preferences, the installed `version_name` (0.4.21) and `version_code` (26). No user account, contact, song title, or hardware identifier. The Worker hashes the ID before D1 storage. The underlying HTTPS request necessarily has ordinary network metadata.
+A randomly generated installation UUID stored in Android app-private preferences, the installed `version_name` (0.4.22) and `version_code` (26). No user account, contact, song title, or hardware identifier. The Worker hashes the ID before D1 storage. The underlying HTTPS request necessarily has ordinary network metadata.
 
 ## One-time server prerequisites
 
@@ -21,7 +21,7 @@ The read-only GET endpoint can return 0 correctly even when the POST secret is a
 ## Device test
 
 1. Open `https://playy.kirbydepaz1236834.workers.dev/api/wasp-android/telemetry/stats?period=weekly` and note `total_installs` and `total_successful_updates`.
-2. Build/publish a **signed** v0.4.21 APK from the existing GitHub Actions workflow. Download `WASP-Mobile-Slate.apk` from the official release.
+2. Build/publish a **signed** v0.4.22 APK from the existing GitHub Actions workflow. Download `WASP-Mobile-Slate.apk` from the official release.
 3. Install it *over* your existing compatible signed WASP mobile app. **Do not uninstall or clear data**; that would erase your saved offline content and rotate the app identifier. Open WASP with Internet connectivity.
 4. If this is the first telemetry-enabled version the installation has run, `total_installs` should rise by 1 within a few seconds of the POST succeeding. An upgrade from v0.4.20 is counted as its initial telemetry registration, not yet an `updated` event. `total_successful_updates` can remain zero.
 5. Close/open the same app again: there should be **no increase**. When a future APK with a higher versionCode launches, it should add one update for that installation.

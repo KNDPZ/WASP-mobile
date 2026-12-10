@@ -4,7 +4,7 @@ WASP's familiar dark-and-lime music interface for Android, with private encrypte
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [GitHub Releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
-## v0.4.21 — App-initiated telemetry on workers.dev
+## v0.4.22 — App-initiated telemetry on workers.dev
 
 The Android APK reports its **first successful app launch** and the **first launch after a higher `versionCode` APK is installed** to `https://playy.kirbydepaz1236834.workers.dev/api/wasp-android/telemetry`. The website never requests device data. Repeated ordinary launches, music playback, and browsing do not generate new reports. On failure/offline, it retries at the next launch; the Worker deduplicates by installation and version. No account name, device/hardware ID, or music activity is included. This build is the first instrumented version, so earlier historical installs cannot be recovered.
 

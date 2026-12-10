@@ -47,6 +47,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -194,6 +195,19 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(55));lp.bottomMargin=dp(11);
         parent.addView(b,lp);b.setOnClickListener(v->action.run());
     }
+    private void fullIconButton(LinearLayout parent,int iconRes,String contentDescription,Runnable action){
+        ImageButton b=new ImageButton(this);
+        b.setImageResource(iconRes);
+        b.setImageTintList(ColorStateList.valueOf(WHITE));
+        b.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        b.setBackground(shape(SURFACE,16));
+        b.setPadding(dp(9),0,dp(9),0);
+        b.setContentDescription(contentDescription);
+        b.setAdjustViewBounds(false);
+        b.setElevation(0);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(55));lp.bottomMargin=dp(11);
+        parent.addView(b,lp);b.setOnClickListener(v->action.run());
+    }
     private void smallButton(LinearLayout parent,String label,boolean important,Runnable action){
         Button b=button(label,important);b.setTextSize(12);b.setMinHeight(dp(39));
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(43),1);p.rightMargin=dp(6);
@@ -259,6 +273,7 @@ public final class MainActivity extends Activity {
         if(section==Section.STORAGE||section==Section.SERVERS||section==Section.ACCOUNTS||section==Section.DOWNLOADS||section==Section.DOWNLOAD_QUEUE)
             fullButton(page,"Back to general settings",false,()->showSection(Section.GENERAL));
         fullButton(page,"Back to WASP",false,this::closeSettings);
+        if(section==Section.GENERAL) fullIconButton(page,android.R.drawable.ic_menu_share,"Share WASP for Android",this::shareLatestApkRelease);
         // The optional support action belongs only to General settings, after Back to WASP.
         if(section==Section.GENERAL) addSupportFooter(page);
     }
@@ -288,6 +303,18 @@ public final class MainActivity extends Activity {
             }
         });
     }
+    private void shareLatestApkRelease(){
+        try{
+            Intent share=new Intent(Intent.ACTION_SEND);
+            share.setType("text/plain");
+            share.putExtra(Intent.EXTRA_SUBJECT,"WASP for Android");
+            share.putExtra(Intent.EXTRA_TEXT,"https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk");
+            startActivity(Intent.createChooser(share,"Share WASP for Android"));
+        }catch(ActivityNotFoundException | SecurityException error){
+            toast("No app is available to share the WASP Android link.");
+        }
+    }
+
     private void renderWelcome(LinearLayout page){
         space(page,25);
         ImageView icon=new ImageView(this);icon.setImageResource(R.mipmap.ic_launcher);

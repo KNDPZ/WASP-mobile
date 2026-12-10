@@ -1,4 +1,4 @@
-# WASP v0.4.21 — Telemetry-only update validation
+# WASP v0.4.22 — Telemetry-only update validation
 
 Baseline: user library `WASP-v0.4.20-source.zip` (versionCode 25) with unchanged signed-release process and bundled WASP frontend.
 

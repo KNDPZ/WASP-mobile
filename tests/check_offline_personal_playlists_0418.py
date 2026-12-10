@@ -13,7 +13,7 @@ app=(web/'app.js').read_text()
 slate=(web/'slate.js').read_text()
 html=(web/'index.html').read_text()
 gradle=(p/'app/build.gradle').read_text()
-assert "versionName '0.4.21'" in gradle and 'versionCode 26' in gradle
+assert "versionName '0.4.22'" in gradle and 'versionCode 27' in gradle
 assert 'userPlaylists' in store and 'synchronized String localUserPlaylists()' in store
 assert 'synchronized String changeLocalPlaylist(JSONObject input)' in store
 assert 'if(j.optJSONArray("userPlaylists")==null)' in store  # old catalogues migrate

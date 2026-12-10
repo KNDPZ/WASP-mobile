@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $workspace = [IO.Path]::GetFullPath($Workspace)
 $repo = Join-Path $workspace 'WASP-mobile-repo'
-$staging = Join-Path $workspace 'WASP-v0.4.21-staging'
+$staging = Join-Path $workspace 'WASP-v0.4.22-staging'
 if (!(Test-Path -LiteralPath $SourceZip)) { throw "Source ZIP not found: $SourceZip" }
 New-Item -ItemType Directory -Force -Path $workspace | Out-Null
 if (!(Test-Path (Join-Path $repo '.git'))) {
@@ -38,8 +38,8 @@ Expand-Archive -LiteralPath $SourceZip -DestinationPath $staging -Force
 $gradle = Join-Path $staging 'app\build.gradle'
 if (!(Test-Path $gradle)) { throw 'ZIP must contain project files at root, not inside a nested folder' }
 $gradleText = Get-Content $gradle -Raw
-if ($gradleText -notmatch "applicationId 'online.playy.waspslate'" -or $gradleText -notmatch "versionName '0.4.21'") {
-   throw 'Refusing to deploy: selected archive is not WASP v0.4.21'
+if ($gradleText -notmatch "applicationId 'online.playy.waspslate'" -or $gradleText -notmatch "versionName '0.4.22'") {
+   throw 'Refusing to deploy: selected archive is not WASP v0.4.22'
 }
 # Copy each source file to its exact relative path. Never touch .git metadata.
 Get-ChildItem -LiteralPath $staging -Recurse -Force -File | ForEach-Object {
@@ -57,7 +57,7 @@ $referencePath = Join-Path $repo 'app\src\main\java\online\playy\wasp'
 if (Test-Path $referencePath) {
     throw "Detected Android Studio reference source in Slate checkout: $referencePath. Review it before committing; no files were deleted."
 }
-Write-Host "Applied WASP v0.4.21 sources into $repo" -ForegroundColor Green
+Write-Host "Applied WASP v0.4.22 sources into $repo" -ForegroundColor Green
 $projectGradle = Get-Content (Join-Path $repo 'app\build.gradle') -Raw
 $projectStrings = Get-Content (Join-Path $repo 'app\src\main\res\values\strings.xml') -Raw
 $offlineAssets = Join-Path $repo 'app\src\main\assets\web\index.html'
@@ -73,10 +73,10 @@ git -C $repo diff --check
 if ($LASTEXITCODE -ne 0) { throw 'Git whitespace check failed' }
 git -C $repo status --short
 Write-Host ''
-Write-Host 'Review changes, then push WASP v0.4.21 Android workers.dev telemetry ping:' -ForegroundColor Cyan
+Write-Host 'Review changes, then push WASP v0.4.22 Android workers.dev telemetry ping:' -ForegroundColor Cyan
 Write-Host ('cd "'+$repo+'"')
 Write-Host 'git add app .github/workflows tests README.md RELEASE_NOTES.md TEST_REPORT.md UPDATE_SETUP.md HOTFIX_INSTRUCTIONS.md TELEMETRY_TEST.md'
 Write-Host 'git diff --cached --stat'
 Write-Host 'git diff --cached --check'
-Write-Host 'git commit -m "feat(android): WASP v0.4.21 workers.dev telemetry ping"'
+Write-Host 'git commit -m "feat(android): WASP v0.4.22 workers.dev telemetry ping"'
 Write-Host 'git push origin main'
