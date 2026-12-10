@@ -73,6 +73,7 @@
    if(playButton)setIndicator(playButton,track?find('track',track.id):null,'circle');
    document.querySelectorAll('[data-download-playlist]').forEach(btn=>setIndicator(btn,find('playlist',btn.dataset.downloadPlaylist),'line'));
    document.querySelectorAll('[data-download-artist]').forEach(btn=>setIndicator(btn,find('artist',btn.dataset.downloadArtist),'circle'));
+   window.waspMobileUpdateOfflineButtons?.();
  }
  function receive(data){
    if(!data||!Array.isArray(data.items))return;
@@ -87,6 +88,7 @@
        if(before.some(old=>old.token===job.token&&isRunning(old))){
          // Update the WASP downloaded-playlist catalogue without interfering with playback.
          if(job.status==='complete'||job.status==='partial'){
+           window.waspMobileRefreshOfflineAvailability?.();
            window.waspOfflineResult?.(job.kind,true,
              `${job.done} song${job.done===1?'':'s'} saved${job.failed?' · '+job.failed+' failed':''}.`,true);
          }else if(job.status==='failed'){

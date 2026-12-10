@@ -1,6 +1,9 @@
-# v0.4.23 compatibility
-Deploy `playy` Worker migration 0002 and new stats/POST handler before installing v0.4.23 on phones.
+# v0.4.24 Upgrade
 
-Version name `0.4.23`; version code `28`; package `online.playy.waspslate`. Signed in-place upgrade from v0.4.22 retains app-private installation identity and music downloads. New WorkManager network-only scheduled job submits a lightweight report around every hour (Android can delay work). The initial report after a new APK is installed occurs on app launch. No listening activity or phone hardware identifiers are collected.
+Use the update-only archive with PowerShell commands in `DEPLOY_POWERSHELL.md`. The ZIP contains repository-relative file paths and should be extracted into your existing Git checkout. Do not upload the ZIP directly as a GitHub repository file.
 
-Use `DEPLOY_POWERSHELL.md` for Windows commands. Existing telemetry HMAC secret must be retained.
+- Android package: `online.playy.waspslate`
+- Version name/code: `0.4.24` / `29`
+- Upgrade in place with the same APK signing key; do **not** uninstall the existing app or clear app data.
+- No Cloudflare Worker, WASP server, or D1 migration is required.
+- Saved songs stay in the old encrypted format; the new local identity and song associations are stored additively when downloads are requested.

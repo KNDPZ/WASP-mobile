@@ -825,6 +825,7 @@ public final class MainActivity extends Activity {
             ui.post(()->{
                 if(destroyed)return;
                 toast("Downloaded tracks cleared.");
+                if(web!=null)web.evaluateJavascript("window.waspMobileRefreshOfflineAvailability&&window.waspMobileRefreshOfflineAvailability()",null);
                 if(section==Section.STORAGE)renderSection();
             });
         });
@@ -1105,6 +1106,20 @@ public final class MainActivity extends Activity {
             catch(Exception e){return "{\"error\":\"Invalid playlist request.\"}";}
         }
         @JavascriptInterface public String downloadStatus(){return downloadQueue.snapshot();}
+        // Exposes only this server's verified local track IDs/playlist links, no media bytes.
+        @JavascriptInterface public String downloadAvailability(){
+            return offlineMusic.availability(activeOrigin==null?"":activeOrigin);
+        }
+        @JavascriptInterface public void registerCredits(String payload){
+            if(payload==null||payload.length()>350000||usingOfflineSlate||usingLocalDownloads)return;
+            final String origin=activeOrigin;
+            if(origin==null||origin.isEmpty())return;
+            try{
+                JSONArray items=new JSONArray(payload);
+                if(items.length()>200)return;
+                worker.execute(()->offlineMusic.registerCredits(origin,items));
+            }catch(Exception ignored){}
+        }
         @JavascriptInterface public void showDownloads(){ui.post(()->showSection(Section.DOWNLOAD_QUEUE));}
         @JavascriptInterface public void cancelDownload(String token){if(token!=null&&token.matches("[a-f0-9-]{36}"))downloadQueue.cancel(token);}
         @JavascriptInterface public void clearDownloadHistory(){downloadQueue.clearFinished();}
@@ -1121,8 +1136,11 @@ public final class MainActivity extends Activity {
             if(json==null||json.length()>3500000||usingOfflineSlate||usingLocalDownloads)return;
             try{
                 JSONObject input=new JSONObject(json);JSONArray tracks=input.optJSONArray("tracks");
-                if(tracks==null||tracks.length()<1||tracks.length()>3000)throw new IllegalArgumentException("Choose 1 to 3000 tracks per batch");
-                downloadQueue.enqueue(kind,input.optString("ref",input.optString("name","")),input.optString("name","Download"),activeOrigin,tracks,input.optString("coverUrl",""));
+                JSONArray allIds=input.optJSONArray("allTrackIds");if(allIds==null)allIds=new JSONArray();
+                if(tracks==null||tracks.length()>3000||
+                    (tracks.length()==0&&!("playlist".equals(kind)&&allIds.length()>0)))
+                    throw new IllegalArgumentException("Choose 1 to 3000 tracks or an offline playlist to link");
+                downloadQueue.enqueue(kind,input.optString("ref",input.optString("name","")),input.optString("name","Download"),activeOrigin,tracks,input.optString("coverUrl",""),allIds);
             }catch(Exception e){reportOfflineResult(kind,false,e.getMessage(),"");}
         }
         @JavascriptInterface public void removeTrack(String uid){

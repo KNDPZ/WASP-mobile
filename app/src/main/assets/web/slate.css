@@ -295,3 +295,24 @@ body.wasp-mobile-shell .wasp-artist-download{display:inline-grid!important;place
  animation:wasp-download-counterspin 1s linear infinite reverse}
 @media(min-width:761px){.wasp-download-float{display:none!important}}
 @media(prefers-reduced-motion:reduce){.wasp-download-ring,.wasp-artist-download.is-preparing::after{animation:none}}
+
+/* v0.4.24 · Offline status follows WASP's accent in light and dark themes. */
+#waspPlayingDownload.wasp-offline-saved,
+.wasp-artist-download.wasp-offline-saved,
+button[data-download-playlist].wasp-offline-saved {
+  opacity:1!important;cursor:default;pointer-events:none;
+  color:var(--accent)!important;border-color:var(--accent)!important;
+}
+#waspPlayingDownload.wasp-offline-saved svg,
+.wasp-artist-download.wasp-offline-saved svg { visibility:hidden; }
+#waspPlayingDownload.wasp-offline-saved:after,
+.wasp-artist-download.wasp-offline-saved:after {
+  content:'✓';position:absolute;inset:0;display:grid;place-items:center;
+  font-size:29px;font-weight:800;color:var(--accent);pointer-events:none;
+}
+.wasp-artist-download.wasp-offline-partial{border-color:var(--accent);color:var(--accent)}
+.wasp-artist-offline-count{font-size:11px;color:var(--accent);align-self:center;white-space:nowrap}
+.wasp-offline-tile-tag{display:inline-flex;align-items:center;vertical-align:middle;font-size:10px;
+ color:var(--accent);font-weight:650;border:1px solid var(--accent);padding:2px 6px;border-radius:20px}
+.wasp-offline-tile-tag.partial{color:var(--muted,var(--text));border-color:var(--line2)}
+button[data-download-playlist].wasp-offline-partial{border-color:var(--accent)}

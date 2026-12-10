@@ -28,13 +28,14 @@ final class OfflineDownloadQueue {
     static final class Job {
         final String token=UUID.randomUUID().toString();
         final String kind,ref,title,origin,coverUrl;
-        final JSONArray songs;
+        final JSONArray songs,allTrackIds;
         volatile boolean canceled;
         String status="queued",currentTitle="",error="";
         int completed,failed;
         long currentBytes,currentTotal,downloadedBytes,lastEmission;
-        Job(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl){
+        Job(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl,JSONArray allTrackIds){
             this.kind=kind;this.ref=ref;this.title=title;this.origin=origin;this.songs=songs;this.coverUrl=coverUrl;
+            this.allTrackIds=allTrackIds;
         }
         int percent(){
             if("complete".equals(status)||"partial".equals(status)||"failed".equals(status))return 100;
@@ -83,10 +84,16 @@ final class OfflineDownloadQueue {
         return enqueue(kind,ref,title,origin,songs,"");
     }
     String enqueue(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl){
+        return enqueue(kind,ref,title,origin,songs,coverUrl,new JSONArray());
+    }
+    String enqueue(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl,JSONArray allTrackIds){
         if(!"track".equals(kind)&&!"playlist".equals(kind)&&!"artist".equals(kind))
             throw new IllegalArgumentException("Unknown download type");
-        if(songs==null||songs.length()==0||songs.length()>3000)
-            throw new IllegalArgumentException("Download must contain 1 to 3000 tracks");
+        if(songs==null||songs.length()>3000||
+            (songs.length()==0&&!("playlist".equals(kind)&&allTrackIds!=null&&allTrackIds.length()>0)))
+            throw new IllegalArgumentException("Download must contain tracks or an existing offline playlist to link");
+        if(allTrackIds==null||allTrackIds.length()>3000)
+            throw new IllegalArgumentException("Playlist track list is too large");
         String safeRef=ref==null?"":ref;
         String safeOrigin=origin==null?"":origin;
         Job job;
@@ -98,14 +105,19 @@ final class OfflineDownloadQueue {
                 // Same artist/playlist identity can legitimately have multiple
                 // different batches, e.g. a catalogue larger than 3000 songs.
                 if(current.kind.equals(kind)&&current.origin.equals(safeOrigin)&&current.ref.equals(safeRef)
-                    &&sameTracks(current.songs,songs))return current.token;
+                    &&sameTracks(current.songs,songs)&&sameIds(current.allTrackIds,allTrackIds))return current.token;
             }
-            job=new Job(kind,safeRef,title==null?"Download":title,safeOrigin,songs,coverUrl==null?"":coverUrl);
+            job=new Job(kind,safeRef,title==null?"Download":title,safeOrigin,songs,coverUrl==null?"":coverUrl,allTrackIds);
             jobs.put(job.token,job);trimHistory();
         }
         notifyListener();
         runner.execute(()->run(job));
         return job.token;
+    }
+    private static boolean sameIds(JSONArray a,JSONArray b){
+        if(a.length()!=b.length())return false;
+        for(int i=0;i<a.length();i++)if(!a.optString(i).equals(b.optString(i)))return false;
+        return true;
     }
     private static boolean sameTracks(JSONArray a,JSONArray b){
         if(a.length()!=b.length())return false;
@@ -145,7 +157,7 @@ final class OfflineDownloadQueue {
                         if(emit)job.lastEmission=now;
                     }
                     if(emit)notifyListener();
-                });
+                },job.kind);
                 savedIds.put(saved.optString("uid",""));
                 synchronized(this){job.downloadedBytes+=job.currentBytes;job.completed++;job.currentBytes=0;job.currentTotal=0;}
             }catch(Exception ex){
@@ -154,9 +166,12 @@ final class OfflineDownloadQueue {
             }
             notifyListener();
         }
-        if("playlist".equals(job.kind)&&savedIds.length()>0){
-            try{store.addPlaylist(job.title,savedIds,job.origin,job.coverUrl);}catch(Exception error){
-                synchronized(this){job.error="Saved songs, but could not save playlist: "+error.getMessage();job.failed++;}
+        if("playlist".equals(job.kind)&&!job.canceled){
+            try{
+                if(job.allTrackIds.length()>0)store.linkPlaylist(job.title,job.ref,job.origin,job.allTrackIds,job.coverUrl);
+                else store.addPlaylist(job.title,job.ref,savedIds,job.origin,job.coverUrl);
+            }catch(Exception error){
+                synchronized(this){job.error="Could not link downloaded playlist: "+error.getMessage();job.failed++;}
             }
         }
         synchronized(this){

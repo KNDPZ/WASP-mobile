@@ -87,6 +87,8 @@ final class OfflineMusicStore {
                 row.put("year",item.optString("year",""));
                 row.put("duration",item.optDouble("duration",0));
                 row.put("plays",0);row.put("hearts",0);
+                JSONArray artists=item.optJSONArray("artists");
+                if(artists!=null&&artists.length()>0)row.put("artists",artists);
                 row.put("offline_download",true);row.put("local_uid",uid);
                 row.put("source","On this phone");
                 result.put(row);
@@ -310,6 +312,141 @@ final class OfflineMusicStore {
         }
         return null;
     }
+    /** The same server track is one local recording even when its signed URL changes.
+     * Aliases are created only for byte-for-byte identical recordings (SHA-256).
+     */
+    private synchronized JSONObject recordedSource(String origin,String remoteId){
+        if(remoteId==null||remoteId.isEmpty())return null;
+        JSONArray items=catalogue.optJSONArray("songs");
+        for(int i=0;items!=null&&i<items.length();i++){
+            JSONObject item=items.optJSONObject(i);if(item==null)continue;
+            String uid=item.optString("uid","");
+            if(pathId(uid).isEmpty()||!new File(root,uid+".wasp").isFile())continue;
+            if(origin.equals(item.optString("sourceOrigin"))&&remoteId.equals(item.optString("id")))return item;
+            JSONArray aliases=item.optJSONArray("aliases");
+            for(int j=0;aliases!=null&&j<aliases.length();j++){
+                JSONObject alias=aliases.optJSONObject(j);
+                if(alias!=null&&origin.equals(alias.optString("origin"))&&remoteId.equals(alias.optString("id")))return item;
+            }
+        }
+        return null;
+    }
+    private synchronized JSONObject matchingAudio(String sha,long bytes){
+        JSONArray items=catalogue.optJSONArray("songs");
+        for(int i=0;items!=null&&i<items.length();i++){
+            JSONObject item=items.optJSONObject(i);if(item==null)continue;
+            String uid=item.optString("uid","");
+            if(bytes==item.optLong("bytes",-1)&&sha.equals(item.optString("sha256"))&&
+                    !pathId(uid).isEmpty()&&new File(root,uid+".wasp").isFile())return item;
+        }
+        return null;
+    }
+    private static boolean addStringIfMissing(JSONArray values,String value){
+        String cleaned=value==null?"":value.trim();if(cleaned.isEmpty()||cleaned.length()>160)return false;
+        for(int i=0;i<values.length();i++)if(cleaned.equalsIgnoreCase(values.optString(i)))return false;
+        values.put(cleaned);return true;
+    }
+    private synchronized void associate(JSONObject saved,JSONObject input,String origin,String kind){
+        boolean changed=false;
+        String remoteId=input.optString("id","");
+        if(!remoteId.isEmpty()&&!(origin.equals(saved.optString("sourceOrigin"))&&remoteId.equals(saved.optString("id")))){
+            JSONArray aliases=saved.optJSONArray("aliases");
+            if(aliases==null)aliases=new JSONArray();
+            boolean found=false;
+            for(int i=0;i<aliases.length();i++){
+                JSONObject a=aliases.optJSONObject(i);
+                if(a!=null&&origin.equals(a.optString("origin"))&&remoteId.equals(a.optString("id"))){found=true;break;}
+            }
+            if(!found)try{
+                JSONObject a=new JSONObject();a.put("origin",origin);a.put("id",remoteId);
+                aliases.put(a);saved.put("aliases",aliases);changed=true;
+            }catch(Exception e){throw new IllegalStateException("Cannot register shared track identity",e);}
+        }
+        JSONArray artists=saved.optJSONArray("artists");
+        if(artists==null)artists=new JSONArray();
+        JSONArray incoming=input.optJSONArray("artists");
+        for(int i=0;incoming!=null&&i<incoming.length();i++)changed|=addStringIfMissing(artists,incoming.optString(i));
+        if(artists.length()==0)changed|=addStringIfMissing(artists,input.optString("artist"));
+        JSONArray kinds=saved.optJSONArray("savedBy");if(kinds==null)kinds=new JSONArray();
+        if(kind!=null&&!kind.isEmpty())changed|=addStringIfMissing(kinds,kind);
+        try{if(artists.length()>0)saved.put("artists",artists);saved.put("savedBy",kinds);}
+        catch(Exception e){throw new IllegalStateException("Cannot register track associations",e);}
+        if(changed)saveIndex();
+    }
+    /** Attach explicit artist credits to existing songs without downloading
+     * bytes, changing playlist memberships, or modifying audio encryption.
+     */
+    synchronized void registerCredits(String origin,JSONArray rows){
+        boolean dirty=false;
+        for(int i=0;rows!=null&&i<rows.length()&&i<200;i++){
+            JSONObject src=rows.optJSONObject(i);if(src==null)continue;
+            String id=src.optString("id","");if(id.isEmpty()||id.length()>250)continue;
+            JSONObject existing=recordedSource(origin,id);if(existing==null)continue;
+            JSONArray input=src.optJSONArray("artists");if(input==null||input.length()>24)continue;
+            JSONArray stored=existing.optJSONArray("artists");if(stored==null)stored=new JSONArray();
+            boolean updated=false;
+            for(int j=0;j<input.length();j++)updated|=addStringIfMissing(stored,input.optString(j));
+            if(updated)try{existing.put("artists",stored);dirty=true;}catch(Exception ignored){}
+        }
+        if(dirty)saveIndex();
+    }
+    /** Metadata-only snapshot, verified against real encrypted audio files.
+     * Includes only this server's song identities, and never file paths or URLs.
+     */
+    synchronized String availability(String origin){
+        JSONObject output=new JSONObject();JSONArray trackIds=new JSONArray(),pls=new JSONArray();
+        try{
+            java.util.LinkedHashSet<String> ids=new java.util.LinkedHashSet<>();
+            JSONArray songs=catalogue.optJSONArray("songs");
+            for(int i=0;songs!=null&&i<songs.length();i++){
+                JSONObject item=songs.optJSONObject(i);if(item==null)continue;
+                String uid=item.optString("uid","");
+                if(pathId(uid).isEmpty()||!new File(root,uid+".wasp").isFile())continue;
+                if(origin.equals(item.optString("sourceOrigin")))ids.add(item.optString("id"));
+                JSONArray aliases=item.optJSONArray("aliases");
+                for(int j=0;aliases!=null&&j<aliases.length();j++){
+                    JSONObject a=aliases.optJSONObject(j);
+                    if(a!=null&&origin.equals(a.optString("origin")))ids.add(a.optString("id"));
+                }
+            }
+            for(String id:ids)if(!id.isEmpty())trackIds.put(id);
+            JSONArray playlists=catalogue.optJSONArray("playlists");
+            for(int i=0;playlists!=null&&i<playlists.length();i++){
+                JSONObject pl=playlists.optJSONObject(i);if(pl==null)continue;
+                String storedOrigin=pl.optString("sourceOrigin","");
+                JSONArray members=pl.optJSONArray("songs");
+                if(!origin.equals(storedOrigin)){
+                    // Legacy playlist records had no origin. Include only when
+                    // every referenced song is known to come from this origin.
+                    if(!storedOrigin.isEmpty()||members==null||members.length()==0)continue;
+                    boolean allHere=true;
+                    for(int j=0;j<members.length();j++){
+                        JSONObject member=byUid(members.optString(j));
+                        if(member==null||!origin.equals(member.optString("sourceOrigin"))){allHere=false;break;}
+                    }
+                    if(!allHere)continue;
+                }
+                JSONObject row=new JSONObject();row.put("ref",pl.optString("ref",""));
+                row.put("name",pl.optString("name",""));
+                JSONArray remoteIds=new JSONArray();
+                for(int j=0;members!=null&&j<members.length();j++){
+                    JSONObject member=byUid(members.optString(j));
+                    if(member==null)continue;
+                    String uid=member.optString("uid","");
+                    if(!new File(root,uid+".wasp").isFile())continue;
+                    if(origin.equals(member.optString("sourceOrigin")))remoteIds.put(member.optString("id",""));
+                    JSONArray aliases=member.optJSONArray("aliases");
+                    for(int k=0;aliases!=null&&k<aliases.length();k++){
+                        JSONObject alias=aliases.optJSONObject(k);
+                        if(alias!=null&&origin.equals(alias.optString("origin")))remoteIds.put(alias.optString("id"));
+                    }
+                }
+                row.put("trackIds",remoteIds);pls.put(row);
+            }
+            output.put("trackIds",trackIds);output.put("playlists",pls);
+        }catch(Exception ignored){}
+        return output.toString();
+    }
     private static String sanitizeMime(String mime){
         String m=mime==null?"":mime.split(";",2)[0].trim().toLowerCase(Locale.ROOT);
         return m.startsWith("audio/")?m:"audio/mpeg";
@@ -336,14 +473,17 @@ final class OfflineMusicStore {
     }
     /** Returns stored metadata, never the remote URL or any keystore secret. */
     interface Progress { void report(long downloadedBytes,long expectedBytes) throws IOException; }
-    JSONObject download(JSONObject input,String origin) throws Exception {return download(input,origin,null);}
-    JSONObject download(JSONObject input,String origin,Progress progress) throws Exception {
+    JSONObject download(JSONObject input,String origin) throws Exception {return download(input,origin,null,"track");}
+    JSONObject download(JSONObject input,String origin,Progress progress) throws Exception {return download(input,origin,progress,"track");}
+    JSONObject download(JSONObject input,String origin,Progress progress,String kind) throws Exception {
         for(String key:new String[]{"title","artist","album","genre","url","id","coverUrl","bio"})bounded(input,key,15000);
         String url=input.optString("url","").trim();
         if(!sameOrigin(origin,url))throw new SecurityException("Audio source must be on your selected WASP server");
         String keyId=hash(origin+"|"+input.optString("id","")+"|"+url);
-        JSONObject prior=existing(keyId);
+        JSONObject prior=recordedSource(origin,input.optString("id",""));
+        if(prior==null)prior=existing(keyId); // Preserve existing v0.4.23 keys.
         if(prior!=null&&new File(root,prior.optString("uid")+".wasp").isFile()){
+            associate(prior,input,origin,kind);
             if(progress!=null)progress.report(1,1);
             return prior;
         }
@@ -380,9 +520,21 @@ final class OfflineMusicStore {
             if(!temp.renameTo(dest))throw new IOException("Could not finalize secure audio file");
         }catch(Exception e){temp.delete();dest.delete();throw e;}
         finally{if(connection!=null)connection.disconnect();}
+        // Different server IDs can resolve to identical audio; keep exactly
+        // one encrypted recording after verifying byte-for-byte SHA-256 identity.
+        JSONObject identical=matchingAudio(checksum,total);
+        if(identical!=null){
+            dest.delete();
+            associate(identical,input,origin,kind);
+            return identical;
+        }
         JSONObject meta=new JSONObject();
         meta.put("uid",uid);meta.put("key",keyId);meta.put("sourceOrigin",origin);meta.put("bytes",total);meta.put("sha256",checksum);meta.put("mime",mime);
         for(String f:new String[]{"id","title","artist","album","genre","year","duration","source","bio","bioSource"})text(input,meta,f,"bio".equals(f)?12000:250);
+        JSONArray artists=new JSONArray(),incoming=input.optJSONArray("artists");
+        for(int i=0;incoming!=null&&i<incoming.length();i++)addStringIfMissing(artists,incoming.optString(i));
+        if(artists.length()==0)addStringIfMissing(artists,input.optString("artist"));
+        meta.put("artists",artists);meta.put("savedBy",new JSONArray().put(kind));
         meta.put("savedAt",System.currentTimeMillis());
         // Artwork is optional and is limited to same-origin, small image responses.
         String art=input.optString("coverUrl","");
@@ -408,30 +560,61 @@ final class OfflineMusicStore {
         finally{if(c!=null)c.disconnect();}
     }
     synchronized void addPlaylist(String name,JSONArray songUids) throws Exception {
-        addPlaylist(name,songUids,"","");
+        addPlaylist(name,"",songUids,"","");
     }
     synchronized void addPlaylist(String name,JSONArray songUids,String origin,String coverUrl) throws Exception {
+        addPlaylist(name,"",songUids,origin,coverUrl);
+    }
+    synchronized void addPlaylist(String name,String ref,JSONArray songUids,String origin,String coverUrl) throws Exception {
         if(name==null||name.isEmpty())name="Downloaded playlist";
         if(name.length()>160)name=name.substring(0,160);
+        if(ref==null)ref="";if(origin==null)origin="";
         JSONArray pls=catalogue.getJSONArray("playlists"),next=new JSONArray();
-        // Retain the same local ID for a refreshed playlist so its saved cover
-        // and existing references stay stable across updates.
         JSONObject previous=null;
         for(int i=0;i<pls.length();i++){
-            JSONObject candidate=pls.optJSONObject(i);
-            if(candidate==null)continue;
-            if(name.equals(candidate.optString("name")))previous=candidate;
+            JSONObject candidate=pls.optJSONObject(i);if(candidate==null)continue;
+            boolean exact=!ref.isEmpty()&&ref.equals(candidate.optString("ref"))&&origin.equals(candidate.optString("sourceOrigin"));
+            boolean legacy=false;
+            if("".equals(candidate.optString("ref"))&&name.equals(candidate.optString("name"))){
+                String oldOrigin=candidate.optString("sourceOrigin","");
+                legacy=oldOrigin.equals(origin);
+                if(!legacy&&oldOrigin.isEmpty()){
+                    JSONArray oldIds=candidate.optJSONArray("songs");
+                    legacy=oldIds!=null&&oldIds.length()>0;
+                    for(int j=0;legacy&&j<oldIds.length();j++){
+                        JSONObject track=byUid(oldIds.optString(j));
+                        if(track==null||!origin.equals(track.optString("sourceOrigin")))legacy=false;
+                    }
+                }
+            }
+            if((exact||legacy)&&previous==null)previous=candidate;
             else next.put(candidate);
         }
         String id=previous==null?UUID.randomUUID().toString():previous.optString("id",UUID.randomUUID().toString());
         if(!pathId(id).equals(id))id=UUID.randomUUID().toString();
-        JSONObject pl=new JSONObject();pl.put("id",id);pl.put("name",name);pl.put("songs",songUids);pl.put("savedAt",System.currentTimeMillis());
-        // A playlist's own artwork is separate from the songs' covers. Never
-        // fetch an unapproved peer origin, and never save a remote URL for offline use.
+        java.util.LinkedHashSet<String> unique=new java.util.LinkedHashSet<>();
+        for(int i=0;songUids!=null&&i<songUids.length();i++){
+            String uid=songUids.optString(i,"");if(validLocalSong(uid))unique.add(uid);
+        }
+        JSONArray members=new JSONArray();for(String uid:unique)members.put(uid);
+        JSONObject pl=new JSONObject();pl.put("id",id);pl.put("ref",ref);pl.put("sourceOrigin",origin);
+        pl.put("name",name);pl.put("songs",members);pl.put("savedAt",System.currentTimeMillis());
         if(origin!=null&&coverUrl!=null&&!coverUrl.isEmpty()&&sameOrigin(origin,coverUrl)){
             try{downloadArt(coverUrl,origin,id);}catch(Exception ignored){ /* mosaic fallback */ }
         }
         next.put(pl);catalogue.put("playlists",next);saveIndex();
+    }
+    /** Register a playlist by its track identities: never copy encrypted audio.
+     * It also works when the user already has all tracks, so no download is needed.
+     */
+    synchronized void linkPlaylist(String name,String ref,String origin,JSONArray ids,String coverUrl) throws Exception {
+        java.util.LinkedHashSet<String> unique=new java.util.LinkedHashSet<>();
+        for(int i=0;ids!=null&&i<ids.length();i++){
+            JSONObject row=recordedSource(origin,ids.optString(i,""));
+            if(row!=null)unique.add(row.optString("uid"));
+        }
+        JSONArray uids=new JSONArray();for(String uid:unique)uids.put(uid);
+        addPlaylist(name,ref,uids,origin,coverUrl);
     }
     /** Remove a downloaded playlist and only the encrypted songs exclusive to it.
      * Shared tracks remain available to other downloaded playlists. Neither
@@ -470,13 +653,20 @@ final class OfflineMusicStore {
             for(int j=0;entries!=null&&j<entries.length();j++)protectedSongs.add(entries.optString(j));
         }
         candidates.removeAll(protectedSongs);
+        // Explicit track/artist downloads and legacy entries must survive
+        // removing a playlist; only songs definitely owned by that playlist
+        // can be reclaimed. Shared IDs/aliases still use one physical file.
         JSONArray allSongs=catalogue.optJSONArray("songs"),kept=new JSONArray();
         int removed=0;
         if(allSongs!=null)for(int i=0;i<allSongs.length();i++){
             JSONObject song=allSongs.optJSONObject(i);
             if(song==null)continue;
             String uid=song.optString("uid","");
-            if(candidates.contains(uid)){
+            JSONArray ownership=song.optJSONArray("savedBy");
+            boolean playlistOnly=ownership!=null&&ownership.length()>0;
+            for(int j=0;ownership!=null&&j<ownership.length();j++)
+                if(!"playlist".equals(ownership.optString(j)))playlistOnly=false;
+            if(candidates.contains(uid)&&playlistOnly){
                 removed++;
                 new File(root,uid+".wasp").delete();
                 new File(root,uid+".cover").delete();

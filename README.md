@@ -4,6 +4,10 @@ WASP's familiar dark-and-lime music interface for Android, with private encrypte
 
 **[Download the latest signed WASP APK](https://github.com/KNDPZ/WASP-mobile/releases/latest/download/WASP-Mobile-Slate.apk)** · [GitHub Releases](https://github.com/KNDPZ/WASP-mobile/releases)
 
+## v0.4.24 — Smart Offline Download Reuse
+
+Tracks, playlists and artists now show accurate downloaded/partial indicators in the Android player. Downloaded items are disabled; playlist downloads link existing encrypted recordings and fetch only missing songs. Artist downloads fetch only missing songs. Multi-artist and byte-identical alternate-ID recordings share one encrypted file, preserving older on-device music without changes to the file encryption format. See `RELEASE_NOTES.md`.
+
 ## v0.4.23 — Network-constrained hourly presence (2026-12-10)
 
 An app-private installation UUID is reported on first successful launch, then reused in **best-effort hourly network-connected check-ins** with the current app version. A same-version check-in never increases registered installation count. The website's D1 now distinguishes lifetime installations, seen in last 24h/7d/30d, and adoption of the latest **reported** version. Java HTTP runs outside audio/UI threads; Android may defer background jobs for Doze/battery restrictions. Deploy Cloudflare migration 0002 and the updated Worker before installing this APK. See `RELEASE_NOTES.md`.

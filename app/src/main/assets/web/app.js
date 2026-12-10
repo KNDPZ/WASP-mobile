@@ -843,13 +843,159 @@ const byTrack = (x, y) => (x.track_no || 999) - (y.track_no || 999) || x.title.l
 // v17.0.2: exact location indicators, including hidden duplicate sources.
 // A primary peer remains remote storage even if its copy is preferred for playback.
 const isWaspOfflineMode=()=>new URLSearchParams(location.search).get('offline')==='1';
-const deviceDownloadedKeys=()=>{
+// A file-backed native snapshot is authoritative. No device file paths or audio
+// bytes enter JavaScript; a missing encrypted file is never marked downloaded.
+const deviceDownloadedState=()=>{
   try{
-    const records=JSON.parse(window.WaspOffline?.list()||'{}').songs||[];
-    return new Set(records.filter(item=>item.sourceOrigin===location.origin).map(item=>String(item.id)));
-  }catch{return new Set();}
+    const index=JSON.parse(window.WaspOffline?.downloadAvailability?.()||'{}');
+    return {trackIds: Array.isArray(index.trackIds)?index.trackIds:[],
+      playlists:Array.isArray(index.playlists)?index.playlists:[]};
+  }catch{return {trackIds:[],playlists:[]};}
 };
+let downloadedState=deviceDownloadedState();
+const deviceDownloadedKeys=()=>new Set(downloadedState.trackIds.map(String));
 let downloadedKeys=deviceDownloadedKeys();
+const nativeOfflineAvailable=()=>Boolean(window.WaspOffline?.downloadAvailability)&&!isWaspOfflineMode();
+function onlinePlaylistTrackEntries(p){
+  const known=[],seen=new Set();let unresolved=0;
+  for(const ref of arr(p?.tracks)){
+    const raw=typeof ref==='object'?String(ref.ref||ref.track_id||ref.id||''):String(ref);
+    const normal=p?.origin&&!raw.startsWith(p.origin+'|')?(p.origin+'|'+raw):raw;
+    const t=byId[raw]||byId[normal];
+    if(!t||t.delisted||t.delist_hidden){unresolved++;continue;}
+    if(seen.has(String(t.id)))continue;
+    seen.add(String(t.id));known.push(t);
+  }
+  return {known,unresolved};
+}
+function onlineArtistTracks(name){
+  const artist=String(name||'').trim();if(!artist)return [];
+  let songs=getArtistIndex().tracksByNormalized.get(artistIdentity(artist))||[];
+  if(!songs.length)songs=[...peerTrackLookup.values()].filter(t=>artistsOf(t).some(a=>canonicalArtistKey(a,t)===artistIdentity(artist)));
+  const seen=new Set();return songs.filter(t=>{
+    if(!t||t.delisted||t.delist_hidden||seen.has(String(t.id)))return false;
+    seen.add(String(t.id));return true;
+  });
+}
+function playlistLocalStatus(p){
+  const {known,unresolved}=onlinePlaylistTrackEntries(p);
+  const allIds=known.map(t=>String(t.id));
+  const saved=allIds.filter(id=>downloadedKeys.has(id)).length;
+  const linked=downloadedState.playlists.some(entry=>
+    (entry.ref&&String(entry.ref)===String(p?.id)) ||
+    (!entry.ref&&entry.name===p?.name&&allIds.length>0&&unresolved===0&&
+      allIds.every(id=>(entry.trackIds||[]).includes(id))));
+  return {known,unresolved,allIds,saved,total:allIds.length+unresolved,linked,
+    complete:allIds.length>0&&unresolved===0&&saved===allIds.length&&linked};
+}
+function artistLocalStatus(name){
+  const tracks=onlineArtistTracks(name),saved=tracks.filter(t=>downloadedKeys.has(String(t.id))).length;
+  return {tracks,saved,total:tracks.length,complete:tracks.length>0&&saved===tracks.length};
+}
+// Existing v0.4.23 encrypted downloads may have only a combined artist
+// display string. Enrich their credits when the live catalogue is visible,
+// without downloading audio, and never touch other servers' saved tracks.
+const offlineCreditsSynced=new Set();
+function syncOfflineCredits(tracks,key){
+  if(!window.WaspOffline?.registerCredits||offlineCreditsSynced.has(key))return;
+  const existing=tracks.filter(t=>downloadedKeys.has(String(t.id)));
+  if(!existing.length)return;
+  offlineCreditsSynced.add(key);
+  for(let start=0;start<existing.length;start+=200){
+    try{window.WaspOffline.registerCredits(JSON.stringify(existing.slice(start,start+200)
+      .map(t=>({id:String(t.id),artists:artistsOf(t).map(String)}))));}catch{}
+  }
+}
+let lastOfflineBulkUpdate=0,previousOfflineButtons='';
+function renderOfflineButtonStates(force=false){
+  // Every playable Offline-mode song is already encrypted on this phone.
+  // Never offer a misleading online download action in disconnected mode.
+  if(isWaspOfflineMode()){
+    const playButton=document.getElementById('waspPlayingDownload');
+    if(playButton){
+      playButton.disabled=true;playButton.classList.add('wasp-offline-saved');
+      playButton.title='Available offline';playButton.setAttribute('aria-label','Already downloaded');
+    }
+    document.querySelectorAll('[data-download-artist]').forEach(btn=>{
+      btn.disabled=true;btn.classList.add('wasp-offline-saved');
+      btn.title='Only already downloaded songs are available in Offline mode';
+    });
+    return;
+  }
+  if(!nativeOfflineAvailable())return;
+  const now=Date.now();
+  const track=window.waspMobileCurrentTrack?.();
+  const tbutton=document.getElementById('waspPlayingDownload');
+  if(tbutton){
+    const saved=Boolean(track&&downloadedKeys.has(String(track.id)));
+    tbutton.disabled=saved;
+    tbutton.classList.toggle('wasp-offline-saved',saved);
+    tbutton.title=saved?'Downloaded · available on this device':'Download this song to your phone';
+    tbutton.setAttribute('aria-label',saved?'Song already downloaded':'Download track to this phone');
+  }
+  const bulk=document.querySelectorAll('[data-download-playlist],[data-download-artist]');
+  const signature=[...bulk].map(b=>b.dataset.downloadPlaylist||b.dataset.downloadArtist||'').join('|');
+  if(!force&&signature===previousOfflineButtons&&now-lastOfflineBulkUpdate<2600)return;
+  lastOfflineBulkUpdate=now;previousOfflineButtons=signature;
+  for(const b of bulk){
+    if(b.dataset.downloadArtist!==undefined){
+      const state=artistLocalStatus(b.dataset.downloadArtist);
+      syncOfflineCredits(state.tracks,'artist:'+b.dataset.downloadArtist);
+      const complete=state.complete;
+      b.disabled=complete;b.classList.toggle('wasp-offline-saved',complete);
+      b.classList.toggle('wasp-offline-partial',state.saved>0&&!complete);
+      const missing=state.total-state.saved;
+      b.title=complete?'All '+state.total+' songs are available locally':
+        state.saved>0?`${state.saved} locally · download only ${missing} missing songs`:`Download ${state.total} artist songs`;
+      b.setAttribute('aria-label',b.title);
+      let badge=b.parentElement?.querySelector('.wasp-artist-offline-count');
+      if(state.saved>0&&state.total>0){
+        if(!badge){badge=document.createElement('span');badge.className='wasp-artist-offline-count';b.insertAdjacentElement('afterend',badge);}
+        badge.textContent=complete?'✓ Offline':`${state.saved}/${state.total} offline`;
+        badge.title=b.title;
+      }else if(badge)badge.remove();
+    }else{
+      const id=b.dataset.downloadPlaylist;
+      const p=[...playlists,...peerPlaylists,...userPublicPlaylists,...ownedPlaylistIndex.values()].find(item=>String(item.id)===id);
+      if(!p)continue;
+      const state=playlistLocalStatus(p);
+      b.disabled=state.complete;
+      b.classList.toggle('wasp-offline-saved',state.complete);
+      b.classList.toggle('wasp-offline-partial',state.saved>0&&!state.complete);
+      const title=state.complete?'✓ Downloaded':state.saved===state.total&&state.total>0&&!state.linked?'＋ Save playlist offline':
+        state.saved>0?`↓ Download ${state.total-state.saved} missing`:'↓ Download playlist';
+      let label=b.querySelector(':scope > .wasp-offline-label');
+      if(!label){
+        label=document.createElement('span');label.className='wasp-offline-label';
+        for(const node of [...b.childNodes])if(node.nodeType===Node.TEXT_NODE)node.remove();
+        b.insertBefore(label,b.firstChild);
+      }
+      if(label.textContent!==title)label.textContent=title;
+      b.title=state.complete?'Playlist saved to this device':
+        state.saved>0?`${state.saved} of ${state.total} songs already on this device`:'Save playlist to this device';
+      b.setAttribute('aria-label',b.title);
+    }
+  }
+}
+window.waspMobileUpdateOfflineButtons=()=>renderOfflineButtonStates();
+function refreshVisibleTrackBadges(){
+  // Refresh only source icons, not the song list or persistent audio player.
+  // It is safe to update these small fragments while music is playing.
+  document.querySelectorAll('#list [data-id],.song[data-id]').forEach(row=>{
+    const t=byId[row.dataset.id];if(!t)return;
+    const heading=row.querySelector('.t')||row.querySelector('b');if(!heading)return;
+    const icon=sourceIcons(sourcesForTrack(t));
+    const old=heading.querySelector(':scope > .source-icons');
+    if(old)old.remove();
+    if(icon)heading.insertAdjacentHTML('afterbegin',icon);
+  });
+}
+window.waspMobileRefreshOfflineAvailability=()=>{
+  downloadedState=deviceDownloadedState();downloadedKeys=deviceDownloadedKeys();
+  offlineCreditsSynced.clear();
+  renderOfflineButtonStates(true);
+  refreshVisibleTrackBadges();
+};
 const deviceIcon='<img src="/micro-sd-card.png" class="source-device-icon" width="16" height="16" alt="Stored on this phone" title="Available offline">';
 const sourceGlyphs={
   server:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><circle cx="7" cy="6.5" r=".8" fill="currentColor"/><circle cx="7" cy="17.5" r=".8" fill="currentColor"/></svg>',
@@ -2740,7 +2886,11 @@ function mosaic(p) {
 // A playlist tile: the picture opens the playlist; the round play button (lower-right ninth of the picture, on hover) plays it.
 function playlistTile(p, subtext) {
   const n = p.tracks.filter((i) => byId[i]).length;
-  return `<div class="tile sq pltile"><div class="covwrap"><a class="covlink" href="#playlist/${enc(p.id)}" aria-label="Open ${esc(p.name)}">${mosaic(p)}</a><span class="fabcell"><button type="button" class="fab" data-playpl="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></span></div><a class="ttl" href="#playlist/${enc(p.id)}"><b>${esc(p.name)}</b><span class="muted">${esc(subtext || plural(n, "song"))}</span></a></div>`;
+  const local=!p.downloaded&&nativeOfflineAvailable()?playlistLocalStatus(p):null;
+  const saved=Boolean(p.downloaded||local?.complete);
+  const marker=saved?`<span class="wasp-offline-tile-tag" title="Downloaded on this phone">✓ Offline</span>`:
+    local?.saved>0?`<span class="wasp-offline-tile-tag partial" title="${local.saved} of ${local.total} songs already stored">${local.saved}/${local.total} local</span>`:'';
+  return `<div class="tile sq pltile"><div class="covwrap"><a class="covlink" href="#playlist/${enc(p.id)}" aria-label="Open ${esc(p.name)}">${mosaic(p)}</a><span class="fabcell"><button type="button" class="fab" data-playpl="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></span></div><a class="ttl" href="#playlist/${enc(p.id)}"><b>${esc(p.name)} ${marker}</b><span class="muted">${esc(subtext || plural(n, "song"))}</span></a></div>`;
 }
 function playlistGrid(el, recent) {
   let l = playlists.filter((p) => !p.downloaded && (!query || p.name.toLowerCase().includes(query)));
@@ -4442,7 +4592,7 @@ async function openPlaylistCopy(p){
 document.addEventListener("click",async e=>{
   const artistDownload=e.target.closest('[data-download-artist]');
   if(artistDownload){
-    e.preventDefault();
+    e.preventDefault();if(artistDownload.disabled)return;
     artistDownload.classList.add('is-preparing');
     try{await window.waspMobileDownloadArtist?.(artistDownload.dataset.downloadArtist);}
     finally{artistDownload.classList.remove('is-preparing');}
@@ -4450,7 +4600,7 @@ document.addEventListener("click",async e=>{
   }
   const download=e.target.closest('[data-download-playlist]');
   if(download){
-    e.preventDefault();
+    e.preventDefault();if(download.disabled)return;
     const p=[...playlists,...peerPlaylists,...userPublicPlaylists,...ownedPlaylistIndex.values()].find(item=>String(item.id)===download.dataset.downloadPlaylist);
     if(p)await window.waspMobileDownloadPlaylist?.(p);
     return;
@@ -4524,7 +4674,8 @@ async function downloadedMetadata(t,fetchBio=false){
   try{coverUrl=new URL(albumArt(t),location.href).href;}catch{}
   if(!url||new URL(url).origin!==location.origin)
     throw Error('This track is routed through a different origin. Use a same-origin WASP relay/server to download it safely.');
-  return {id:String(t.id),title:t.title||'',artist:artistLine(t),album:albumName(t),
+  return {id:String(t.id),title:t.title||'',artist:artistLine(t),
+    artists:artistsOf(t).map(String),album:albumName(t),
     genre:trackGenres(t).join(', '),year:String(trackYear(t)||''),duration:Number(t.duration)||0,
     source:t.origin?'WASP peer':'WASP server',url,coverUrl,
     bio:String(info?.text||'').slice(0,12000),bioSource:String(info?.source||'').slice(0,200)};
@@ -4532,6 +4683,9 @@ async function downloadedMetadata(t,fetchBio=false){
 window.waspMobileDownloadTrack=async t=>{
   if(!window.WaspOffline){popup('Android app only','Downloads are available in WASP Android.');return;}
   if(!t||t.delisted){popup('Unavailable','This track cannot be downloaded.');return;}
+  if(t.offline_download||isWaspOfflineMode()||downloadedKeys.has(String(t.id))){
+    popup('Already downloaded','This track is already stored on your phone; no second copy was created.');return;
+  }
   try{
     const meta=await downloadedMetadata(t,true);
     window.WaspOffline.downloadTrack(JSON.stringify(meta));
@@ -4540,15 +4694,16 @@ window.waspMobileDownloadTrack=async t=>{
 };
 window.waspMobileDownloadPlaylist=async p=>{
   if(!window.WaspOffline){popup('Android app only','Offline playlist downloads require the WASP Android app.');return;}
-  const list=arr(p.tracks).map(ref=>{
-    const raw=typeof ref==='object'?String(ref.ref||ref.track_id||ref.id||''):String(ref);
-    const normal=p.origin&&!raw.startsWith(p.origin+'|')?(p.origin+'|'+raw):raw;
-    return byId[raw]||byId[normal];
-  }).filter(t=>t&&!t.delisted);
-  if(!list.length){popup('Unavailable','This playlist has no playable tracks on your registered server.');return;}
-  if(list.length>200){popup('Playlist too large','Download up to 200 tracks in one batch.');return;}
-  const selected=[];let failed=0;const biography=new Map();
-  for(const t of list){
+  const state=playlistLocalStatus(p);
+  if(state.complete){popup('Already downloaded','This playlist is already available offline.');return;}
+  if(!state.known.length){popup('Unavailable','This playlist has no playable tracks on your registered server.');return;}
+  if(state.total>200){popup('Playlist too large','Download up to 200 tracks in one batch.');return;}
+  syncOfflineCredits(state.known,'playlist:'+String(p.id));
+  const missing=state.known.filter(t=>!downloadedKeys.has(String(t.id)));
+  const selected=[];let failed=state.unresolved;const biography=new Map();
+  // Existing encrypted songs are linked by identity; their audio and artist
+  // biographies are never fetched again during this playlist download.
+  for(const t of missing){
     try{
       const artist=primaryArtist(t);
       if(!biography.has(artist)){
@@ -4560,17 +4715,18 @@ window.waspMobileDownloadPlaylist=async p=>{
       selected.push(m);
     }catch{failed++;}
   }
-  if(!selected.length){popup('Unable to download','No tracks have a permitted same-origin playback URL.');return;}
-  // Preserve the actual playlist cover, not just a mosaic assembled from song art.
-  // The native downloader only accepts approved same-origin image URLs.
+  if(!selected.length&&!state.saved){popup('Unable to download','No tracks have a permitted same-origin playback URL.');return;}
   let coverUrl='';
   try{
     const raw=playlistCoverUrl(p)||((!p.origin&&!p.user_id&&!p.username)?
       '/art/playlist?id='+encodeURIComponent(String(p.id)):'');
     if(raw){const target=new URL(raw,location.origin);if(target.origin===location.origin)coverUrl=target.href;}
   }catch{}
-  window.WaspOffline.downloadPlaylist(JSON.stringify({name:p.name||'Downloaded playlist',ref:String(p.id),coverUrl,tracks:selected}));
-  popup('Download started',`${selected.length} songs queued for encrypted offline storage.${failed?' '+failed+' unavailable tracks skipped.':''}`);
+  window.WaspOffline.downloadPlaylist(JSON.stringify({name:p.name||'Downloaded playlist',ref:String(p.id),
+    coverUrl,allTrackIds:state.allIds,tracks:selected}));
+  popup('Playlist saved to download queue',selected.length?
+    `${selected.length} missing song${selected.length===1?'':'s'} queued; ${state.saved} existing song${state.saved===1?'':'s'} linked without copying.${failed?' '+failed+' unavailable tracks skipped.':''}`:
+    `All ${state.saved} songs are already on this phone. Linking them to the offline playlist without downloading audio.`);
 };
 // Download the artist's complete available catalogue using the same protected
 // native queue as track and playlist downloads. Per-track metadata is resolved
@@ -4578,13 +4734,12 @@ window.waspMobileDownloadPlaylist=async p=>{
 window.waspMobileDownloadArtist=async name=>{
   if(!window.WaspOffline){popup('Android app only','Artist downloads require WASP Android.');return;}
   const artist=String(name||'').trim();if(!artist)return;
-  let songs=getArtistIndex().tracksByNormalized.get(artistIdentity(artist))||[];
-  if(!songs.length)songs=[...peerTrackLookup.values()].filter(t=>artistsOf(t).some(a=>canonicalArtistKey(a,t)===artistIdentity(artist)));
-  const seen=new Set(),selected=[];let skipped=0;
+  const tracks=onlineArtistTracks(artist);
+  const missing=tracks.filter(t=>!downloadedKeys.has(String(t.id)));
+  if(!missing.length){popup('Available offline',`${artist}'s ${tracks.length} available songs are already saved on this phone.`);return;}
+  const selected=[];let skipped=0;
   let bio=null;try{bio=await window.waspMobileArtistBio?.(artist);}catch{}
-  for(const t of songs){
-    if(t.delisted||t.delist_hidden||seen.has(String(t.id)))continue;
-    seen.add(String(t.id));
+  for(const t of missing){
     try{
       const meta=await downloadedMetadata(t,false);
       meta.bio=String(bio?.text||'').slice(0,12000);
@@ -4592,13 +4747,13 @@ window.waspMobileDownloadArtist=async name=>{
       selected.push(meta);
     }catch{skipped++;}
   }
-  if(!selected.length){popup('Unable to download','No eligible tracks were available from this server origin.');return;}
+  if(!selected.length){popup('Unable to download','No missing tracks can be retrieved from this server origin.');return;}
   const pages=Math.ceil(selected.length/3000);
   for(let i=0;i<pages;i++){
     const portion=selected.slice(i*3000,(i+1)*3000);
     window.WaspOffline.downloadArtist(JSON.stringify({name:artist+(pages>1?` (${i+1}/${pages})`:''),ref:artist,tracks:portion}));
   }
-  popup('Artist download queued',`${selected.length} tracks added to encrypted downloads.${skipped?' '+skipped+' unavailable tracks skipped.':''}`);
+  popup('Only missing songs queued',`${selected.length} missing artist tracks queued. ${tracks.length-missing.length} already downloaded songs will be reused.${skipped?' '+skipped+' unavailable tracks skipped.':''}`);
 };
 function renderDownloadedPlaylists(el){
   let library={playlists:[],songs:[]};try{library=JSON.parse(window.WaspOffline?.list()||'{}');}catch{}
@@ -4626,7 +4781,7 @@ function renderDownloadedPlaylists(el){
     }).join('')+'</div>':'<div class="empty">No downloaded playlists yet. Open a playlist and choose Download playlist.</div>');
 }
 window.waspOfflineResult=(kind,success,message,quiet=false)=>{
-  downloadedKeys=deviceDownloadedKeys();
+  window.waspMobileRefreshOfflineAvailability?.();
   if(!quiet)popup(success?'Offline library updated':'Download unavailable',message);
   if(parse().a==='playlists'&&parse().arg==='downloaded')renderDownloadedPlaylists($('#list'));
 };

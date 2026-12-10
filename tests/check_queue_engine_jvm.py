@@ -26,6 +26,8 @@ public class JSONArray {
   public JSONArray put(Object o){entries.add(o);return this;}
   public int length(){return entries.size();}
   public JSONObject optJSONObject(int idx){Object o=idx>=0&&idx<entries.size()?entries.get(idx):null;return o instanceof JSONObject?(JSONObject)o:null;}
+  public String optString(int idx,String fallback){Object o=idx>=0&&idx<entries.size()?entries.get(idx):null;return o==null?fallback:o.toString();}
+  public String optString(int idx){return optString(idx,"");}
   public String toString(){return entries.toString();}
 }''',
 'online/playy/waspslate/OfflineMusicStore.java':'''package online.playy.waspslate;
@@ -33,7 +35,7 @@ import org.json.JSONArray;import org.json.JSONObject;import java.io.IOException;
 class OfflineMusicStore {
   int playlistWrites=0;
   interface Progress{void report(long current,long total)throws IOException;}
-  JSONObject download(JSONObject item,String origin,Progress listener)throws Exception{
+  JSONObject download(JSONObject item,String origin,Progress listener,String kind)throws Exception{
     if(!"https://test.example".equals(origin))throw new IOException("Origin mismatch");
     listener.report(0,200);
     Thread.sleep(7);
@@ -42,7 +44,8 @@ class OfflineMusicStore {
     listener.report(200,200);
     return new JSONObject().put("uid",item.optString("id",""));
   }
-  void addPlaylist(String name,JSONArray ids,String origin,String coverUrl){playlistWrites++;if(ids.length()!=2)throw new AssertionError("Playlist IDs were lost");}
+  void addPlaylist(String name,String ref,JSONArray ids,String origin,String coverUrl){playlistWrites++;if(ids.length()!=2)throw new AssertionError("Playlist IDs were lost");}
+  void linkPlaylist(String name,String ref,String origin,JSONArray ids,String coverUrl){playlistWrites++;if(ids.length()!=2)throw new AssertionError("Playlist IDs were lost");}
 }''',
 'online/playy/waspslate/QueueHarness.java':'''package online.playy.waspslate;
 import org.json.JSONArray;import org.json.JSONObject;
@@ -72,6 +75,17 @@ public class QueueHarness {
     ensure(completed,"Playlist did not finish");
     ensure(store.playlistWrites==1,"Playlist metadata not stored");
     ensure(queue.snapshot().contains("percent=100"),"Percentage not finished");
+    JSONArray savedRefs=new JSONArray().put("abc").put("def");
+    String linked=queue.enqueue("playlist","playlist-new","Playlist with existing songs",
+      "https://test.example",new JSONArray(),"",savedRefs);
+    boolean linkedOK=false;
+    for(int i=0;i<300;i++){
+      if(queue.snapshot().contains("status=complete")){
+        if(store.playlistWrites==2){linkedOK=true;break;}
+      }
+      Thread.sleep(10);
+    }
+    ensure(linkedOK,"Zero-download playlist was not linked to existing song IDs");
     queue.clearFinished();ensure(queue.snapshot().contains("items=[]"),"Finished jobs not cleared");
     JSONArray lots=new JSONArray();for(int i=0;i<70;i++)lots.put(new JSONObject().put("id","track-"+i).put("title","Song "+i));
     String cancel=queue.enqueue("artist","artist-1","An Artist","https://test.example",lots);
