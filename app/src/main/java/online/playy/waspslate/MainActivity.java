@@ -158,6 +158,8 @@ public final class MainActivity extends Activity {
         }else{servers.activate(start);openServer(start);}
         ui.postDelayed(() -> { if(!destroyed&&!usingLocalDownloads) appUpdater.check(false); }, 2200);
         ui.postDelayed(() -> openRequestedMediaPanel(getIntent()), 900);
+        // Native-only install/version event. Never called from WebView or website JS.
+        WaspTelemetry.reportIfNeeded(this);
     }
 
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}

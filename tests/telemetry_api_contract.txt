@@ -1,0 +1,6 @@
+Worker endpoint POST /api/wasp-android/telemetry
+Required JSON keys: install_id UUID, version_name string, version_code integer
+Accepted response: HTTP 200 JSON {"ok":true,"recorded":true,"kind":"first_launch"}
+Duplicate retry: HTTP 200 JSON {"ok":true,"recorded":false}
+Read-only GET /api/wasp-android/telemetry/stats?period=weekly
+Worker must have D1 ANDROID_TELEMETRY and TELEMETRY_HASH_SECRET (at least 32 characters).

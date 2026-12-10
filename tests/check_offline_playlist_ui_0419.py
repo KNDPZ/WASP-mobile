@@ -7,7 +7,7 @@ css=(web/'style.css').read_text()
 app=(web/'app.js').read_text()
 html=(web/'index.html').read_text()
 gradle=(root/'app/build.gradle').read_text()
-assert "versionName '0.4.20'" in gradle and 'versionCode 25' in gradle
+assert "versionName '0.4.21'" in gradle and 'versionCode 26' in gradle
 assert 'id="newPlaylistPublic"' in html and 'class="playlist-check"' in html
 assert '#playlistDialog .playlist-check[hidden]' in css
 assert 'html.wasp-offline-source #playlistDialog .playlist-check' in css

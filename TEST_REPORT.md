@@ -1,7 +1,7 @@
-# WASP v0.4.20 — Validation
+# WASP v0.4.21 — Telemetry-only update validation
 
-- The personal offline playlist now has a dedicated Play button on its image in both offline Playlists and My Playlists, not a hover-only generic control.
-- Browser regression test verifies visibility, button position within each personal card, and that a click starts only that playlist's tracks in saved order.
-- Server-downloaded playlist control and online UI are deliberately unchanged.
-- Existing source/Java/download/navigation tests must continue to pass.
-- Android build and signed update verification are performed by GitHub Actions; actual-phone playback still requires testing.
+Baseline: user library `WASP-v0.4.20-source.zip` (versionCode 25) with unchanged signed-release process and bundled WASP frontend.
+
+Tested: Java-source telemetry client, endpoint hardcoding, payload and ack fields, local version-based dedup, no redirect following, Worker API schema match, existing regression tests and ZIP integrity.
+
+Not tested: Android SDK build (not available in this environment), signed APK generation, live Android POST to your account, actual phone installation. Verify using GitHub Actions signed release and the live Worker statistics endpoint.

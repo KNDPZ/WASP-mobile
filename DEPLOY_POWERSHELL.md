@@ -1,24 +1,19 @@
-# Deploy WASP Android v0.4.16 (PowerShell 5.1)
+# WASP v0.4.21 — Windows PowerShell 5.1 deployment
 
-Create the version archive `D:\Project\WASP mobile 2\v.0.4.16` and place `WASP-v0.4.16-source.zip` inside.
+Save `WASP-v0.4.21-source.zip` in `D:\Project\WASP mobile 2\v.0.4.21`.
 
 ```powershell
-cd "D:\Project\WASP mobile 2\v.0.4.16"
-$zip = "D:\Project\WASP mobile 2\v.0.4.16\WASP-v0.4.16-source.zip"
+cd "D:\Project\WASP mobile 2\v.0.4.21"
+$zip = "D:\Project\WASP mobile 2\v.0.4.21\WASP-v0.4.21-source.zip"
 Expand-Archive -LiteralPath $zip -DestinationPath ".\source" -Force
 powershell -ExecutionPolicy Bypass -File ".\source\APPLY-TO-GITHUB.ps1" -SourceZip $zip
-```
-
-After the apply script succeeds, review and push:
-
-```powershell
 cd "D:\Project\WASP mobile 2\WASP-mobile-repo"
 git status --short
 git add app .github/workflows tests README.md RELEASE_NOTES.md TEST_REPORT.md UPDATE_SETUP.md HOTFIX_INSTRUCTIONS.md
-git -c core.pager=cat diff --cached --stat
-git -c core.pager=cat diff --cached --check
-git commit -m "release: WASP v0.4.16 general settings polish"
+git diff --cached --check
+git diff --cached --stat
+git commit -m "fix(android): WASP v0.4.21 workers.dev installation telemetry ping"
 git push origin main
 ```
 
-The apply script refuses to overwrite uncommitted application source changes and safely backs up an isolated modified `HOTFIX_INSTRUCTIONS.md`.
+The apply script stops if the Git checkout contains uncommitted changes other than the handled HOTFIX_INSTRUCTIONS.md case. Keep deployment-only instructions out of release tests (the file is not copied by the updater script).
