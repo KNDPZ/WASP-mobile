@@ -16,6 +16,6 @@ for expected in ('Support independent projects and hosting','Buy me a coffee',
 for doc in ['README.md','RELEASE_NOTES.md','HOTFIX_INSTRUCTIONS.md','UPDATE_SETUP.md']:
     contents=(root/doc).read_text().lower()
     assert 'buymeacoffee' not in contents and 'buy me a coffee' not in contents and 'support independent projects and hosting' not in contents, doc
-assert "versionName '0.4.27'" in (root/'app/build.gradle').read_text()
-assert 'versionCode 32' in (root/'app/build.gradle').read_text()
+assert "versionName '0.4.28'" in (root/'app/build.gradle').read_text()
+assert 'versionCode 33' in (root/'app/build.gradle').read_text()
 print('PASS: support footer placement, scope, URL, WASP theme and documentation omission')

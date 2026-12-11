@@ -10,8 +10,8 @@ slate=(w/'slate.js').read_text()
 app=(w/'app.js').read_text()
 mobile=(w/'slate-mobile.js').read_text()
 legacy=(w/'offline-library.html').read_text()
-assert 'versionName \'0.4.27\'' in (root/'app/build.gradle').read_text()
-assert 'versionCode 32' in (root/'app/build.gradle').read_text()
+assert 'versionName \'0.4.28\'' in (root/'app/build.gradle').read_text()
+assert 'versionCode 33' in (root/'app/build.gradle').read_text()
 assert 'section==Section.DOWNLOADS' in main
 assert 'renderDownloadedSongs(page)' in main
 assert '"Downloaded songs",false,()->showSection(Section.DOWNLOADS)' in main

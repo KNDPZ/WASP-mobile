@@ -107,6 +107,10 @@ public final class MainActivity extends Activity {
     private OfflineDownloadQueue downloadQueue;
     private String downloadSort="songs";
     private boolean downloadAscending=true;
+    // The Downloaded songs/Playlists view has only one expanded playlist at a
+    // time. This UI-only reference is cleared on redraw; no user data changes.
+    private LinearLayout expandedDownloadedPlaylistRows;
+    private LinearLayout expandedDownloadedPlaylistHeading;
     private long lastQueuePageRefresh=0;
     private Button generalDownloadButton;
     private ProgressBar generalDownloadBar;
@@ -383,6 +387,9 @@ public final class MainActivity extends Activity {
         section=Section.HOME;overlay.setVisibility(View.GONE);
     }
     private void renderDownloadedSongs(LinearLayout page){
+        // Every visit and redraw starts collapsed, matching the compact list.
+        expandedDownloadedPlaylistRows=null;
+        expandedDownloadedPlaylistHeading=null;
         heading(page,"Downloaded songs");
         subtitle(page,"Manage encrypted songs on your phone. Sorting or deleting here does not switch your current WASP source.");
         JSONObject index;
@@ -443,6 +450,11 @@ public final class MainActivity extends Activity {
                 String title=playlist.optString("name","Downloaded playlist");
                 JSONArray uids=playlist.optJSONArray("songs");
                 LinearLayout playlistHeading=row();page.addView(playlistHeading);
+                // A plain clickable row: do not change its background on open.
+                playlistHeading.setClickable(true);
+                playlistHeading.setFocusable(true);
+                playlistHeading.setContentDescription("Expand downloaded playlist " + title);
+                playlistHeading.setTag(title);
                 String playlistArtId=id;
                 if(offlineMusic.cachedArtworkFile(id)==null && uids!=null){
                     // Earlier downloads may have no playlist cover. Reuse the
@@ -466,11 +478,46 @@ public final class MainActivity extends Activity {
                 deletePlaylist.setOnClickListener(v->confirmDeletePlaylist(id,title));
                 LinearLayout.LayoutParams delParams=new LinearLayout.LayoutParams(dp(40),dp(40));
                 playlistHeading.addView(deletePlaylist,delParams);
-                space(page,7);
+                // Keep the playlist header visible and track rows tucked away
+                // until the user taps it. Lazy rows avoid decoding artwork for
+                // hundreds of hidden songs when opening Downloaded songs.
+                LinearLayout playlistTracks=column();
+                playlistTracks.setVisibility(View.GONE);
+                page.addView(playlistTracks);
                 if(uids!=null)for(int i=0;i<uids.length();i++){
-                    String uid=uids.optString(i,"");JSONObject song=byUid.get(uid);
-                    if(song!=null){included.add(uid);renderDownloadedSongRow(page,song);}
+                    String uid=uids.optString(i,"");
+                    if(byUid.containsKey(uid))included.add(uid);
                 }
+                final boolean[] rowsBuilt={false};
+                playlistHeading.setOnClickListener(v->{
+                    if(expandedDownloadedPlaylistRows==playlistTracks){
+                        playlistTracks.setVisibility(View.GONE);
+                        playlistHeading.setContentDescription("Expand downloaded playlist " + title);
+                        expandedDownloadedPlaylistRows=null;
+                        expandedDownloadedPlaylistHeading=null;
+                        return;
+                    }
+                    if(expandedDownloadedPlaylistRows!=null){
+                        expandedDownloadedPlaylistRows.setVisibility(View.GONE);
+                        if(expandedDownloadedPlaylistHeading!=null){
+                            expandedDownloadedPlaylistHeading.setContentDescription(
+                                "Expand downloaded playlist " + expandedDownloadedPlaylistHeading.getTag());
+                        }
+                    }
+                    if(!rowsBuilt[0]){
+                        rowsBuilt[0]=true;
+                        if(uids!=null)for(int i=0;i<uids.length();i++){
+                            JSONObject song=byUid.get(uids.optString(i,""));
+                            if(song!=null)renderDownloadedSongRow(playlistTracks,song);
+                        }
+                        if(playlistTracks.getChildCount()==0)
+                            subtitle(playlistTracks,"No downloaded tracks in this playlist.");
+                    }
+                    expandedDownloadedPlaylistRows=playlistTracks;
+                    expandedDownloadedPlaylistHeading=playlistHeading;
+                    playlistTracks.setVisibility(View.VISIBLE);
+                    playlistHeading.setContentDescription("Collapse downloaded playlist " + title);
+                });
                 space(page,8);
             }
             List<JSONObject> ungrouped=new ArrayList<>();

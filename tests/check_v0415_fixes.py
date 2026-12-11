@@ -10,7 +10,7 @@ store=(java/'OfflineMusicStore.java').read_text()
 main=(java/'MainActivity.java').read_text()
 app=(web/'app.js').read_text()
 style=(web/'style.css').read_text()
-assert "versionName '0.4.27'" in gradle and 'versionCode 32' in gradle
+assert "versionName '0.4.28'" in gradle and 'versionCode 33' in gradle
 # The dedup check and job insertion must be atomic; ignore canceled/history jobs.
 assert 'synchronized(this){' in queue and 'for(Job current:jobs.values())' in queue
 assert 'current.finished()||current.canceled' in queue

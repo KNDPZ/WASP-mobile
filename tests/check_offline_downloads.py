@@ -17,7 +17,7 @@ index=(assets/'index.html').read_text()
 local=(assets/'offline-library.js').read_text()
 slate=(assets/'slate.js').read_text()
 gradle=(root/'app/build.gradle').read_text()
-assert "versionName '0.4.27'" in gradle and 'versionCode 32' in gradle
+assert "versionName '0.4.28'" in gradle and 'versionCode 33' in gradle
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert 'WaspOffline' in activity and 'new OfflineMusicStore(this)' in activity
 assert '@JavascriptInterface public void downloadTrack(String json)' in activity

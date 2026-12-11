@@ -1,7 +1,3 @@
-# WASP Android v0.4.27 — Downloaded Songs artwork
+# WASP v0.4.28 install / upgrade
 
-Apply the update-only ZIP over a clean v0.4.26 repository checkout. `app/build.gradle` is bumped to versionName `0.4.27`, versionCode `32`. Preserve existing signing configuration. Signed upgrades retain encrypted tracks, cached `.cover` files and persisted download jobs.
-
-Do not clear app data or uninstall the old APK. No Cloudflare or backend changes are needed.
-
-See `DEPLOY_POWERSHELL.md` for copy-ready deployment commands.
+Use the update-only ZIP on a clean checkout of v0.4.27 or the complete source ZIP for a fresh checkout. The code changes only the Android native Downloaded songs → Playlists presentation. Application ID and signing setup unchanged; versionCode 33, versionName 0.4.28. Build/release APK through existing GitHub Actions. Do not uninstall the app, or saved offline music may be lost.

@@ -1,14 +1,22 @@
-# WASP v0.4.26 local validation
+# WASP v0.4.28 — Downloaded playlist accordion validation
 
-- Existing source regression suite: v0.4.25 features retained; identity assertions updated for version 0.4.26 / versionCode 31.
-- Standalone Java offline download queue test: compiles real queue + atomic journal and verifies a paused task can be restored from a checkpoint with same token, without auto-starting, and finished by Continue.
-- Bundled `loading.gif` remains animated and transparent, and is served from WebView's app-assets interception with `image/gif` MIME.
-- JavaScript syntax checks and new GIF/queue source assertions pass.
-- Pending verification after GitHub push: signed Android APK compilation and physical-phone force-stop/relaunch during transfer; Android WebView GIF visual behavior on device.
-- Previous v0.4.25 in-memory paused tasks cannot be restored across an APK upgrade; persistence starts once v0.4.26 is installed.
+## Implemented
+- Downloaded songs / Playlists begins collapsed for all playlist headers.
+- Tapping a header reveals its local track rows; tapping it again closes it.
+- Tapping a different header closes the previous open playlist, so at most one is open.
+- Playlist header has no new/different background or color on expansion.
+- Song thumbnails/rows are built lazily when opened, not for every collapsed playlist.
+- Playlist delete button retains its own listener and existing confirmation logic.
+- Hidden playlist songs remain counted as playlist members and do not appear in the independent-song section.
+- No changes to the stored downloaded songs, playlist records, encryption, or Cloudflare.
 
-## v0.4.27
+## Tests executed locally
+- 28 Python source/behavior contract checks: passed.
+- Standalone Java server, version-order, and encrypted GCM tests: passed.
+- Real Java download-queue JVM test (including pause/recovery): passed.
+- Offline store stub compilation and shared-reference/deletion tests: passed.
+- Android UI interaction verified structurally against MainActivity.java, but **not** on a physical phone or emulator.
 
-- Added `check_downloaded_artwork_0427.py` to both debug and signed-release workflows.
-- Thumbnail uses already downloaded `.cover` files, capped decoding, and bounded in-memory cache.
-- No audio/storage schema changes. Device screenshots and signed APK compile are pending.
+## Outstanding verification
+- Run GitHub Actions Android debug and signed-release builds against the actual Android SDK.
+- On phone: open Downloaded songs > Playlists, verify all collapsed and one-at-a-time expansion; verify artworks, safe deletion and scrolling.

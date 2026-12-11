@@ -52,6 +52,6 @@ for text in ["['waspPlayingPlayPause','pp']","['waspPlayingPrev','prev']", "['wa
 assert 'window.waspMobileHandleBack=()=>{' in js
 assert 'web.evaluateJavascript("Boolean(window.waspMobileHandleBack' in android
 assert "applicationId 'online.playy.waspslate'" in (root/'app/build.gradle').read_text()
-assert "versionName '0.4.27'" in (root/'app/build.gradle').read_text()
-assert 'versionCode 32' in (root/'app/build.gradle').read_text()
+assert "versionName '0.4.28'" in (root/'app/build.gradle').read_text()
+assert 'versionCode 33' in (root/'app/build.gradle').read_text()
 print('PASS: 6 mobile tabs, full Now Playing UI, original playback delegation, native Back and version 0.4.20')

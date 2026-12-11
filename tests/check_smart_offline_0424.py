@@ -10,7 +10,7 @@ main=(java/'MainActivity.java').read_text()
 app=(web/'app.js').read_text()
 css=(web/'slate.css').read_text()
 gradle=(r/'app/build.gradle').read_text()
-assert "versionName '0.4.27'" in gradle and 'versionCode 32' in gradle
+assert "versionName '0.4.28'" in gradle and 'versionCode 33' in gradle
 assert 'recordedSource(origin,input.optString("id","")' in store  # URL independent
 assert 'matchingAudio(checksum,total)' in store and 'dest.delete();' in store
 assert 'associate(identical,input,origin,kind)' in store

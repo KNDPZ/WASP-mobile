@@ -11,7 +11,7 @@ tele=(root/'app/src/main/java/online/playy/waspslate/WaspTelemetry.java').read_t
 gradle=(root/'app/build.gradle').read_text()
 manifest=(root/'app/src/main/AndroidManifest.xml').read_text()
 worker=(root/'tests/telemetry_api_contract.txt').read_text()
-assert "versionName '0.4.27'" in gradle and 'versionCode 32' in gradle
+assert "versionName '0.4.28'" in gradle and 'versionCode 33' in gradle
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert main.count('WaspTelemetry.reportIfNeeded(this)')==1
 assert main.index('WaspTelemetry.reportIfNeeded(this)')>main.index('setContentView(root)')

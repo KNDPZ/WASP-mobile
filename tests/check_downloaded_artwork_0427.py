@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parents[1]
 main=(root/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text()
 store=(root/'app/src/main/java/online/playy/waspslate/OfflineMusicStore.java').read_text()
 gradle=(root/'app/build.gradle').read_text()
-assert "versionName '0.4.27'" in gradle and 'versionCode 32' in gradle
+assert "versionName '0.4.28'" in gradle and 'versionCode 33' in gradle
 assert 'ImageView artwork=downloadedArtwork(uid,item.optString' in main
 assert 'playlistHeading.addView(playlistArt,artLayout);' in main
 assert 'String playlistArtId=id;' in main

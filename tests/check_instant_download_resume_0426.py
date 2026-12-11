@@ -6,8 +6,8 @@ import subprocess
 r=Path(__file__).resolve().parents[1]
 web=r/'app/src/main/assets/web'
 java=r/'app/src/main/java/online/playy/waspslate'
-assert (r/'app/build.gradle').read_text().find("versionName '0.4.27'") >= 0
-assert 'versionCode 32' in (r/'app/build.gradle').read_text()
+assert (r/'app/build.gradle').read_text().find("versionName '0.4.28'") >= 0
+assert 'versionCode 33' in (r/'app/build.gradle').read_text()
 assert (web/'loading.gif').read_bytes()[:6]==b'GIF89a'
 assert (web/'loading.gif').stat().st_size>100000
 status=(web/'download-ui.js').read_text()

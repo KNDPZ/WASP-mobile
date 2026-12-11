@@ -144,6 +144,7 @@ jobs:
           python3 tests/check_offline_playlist_ui_0419.py
           python3 tests/check_offline_personal_play_0420.py
           python3 tests/check_downloaded_artwork_0427.py
+          python3 tests/check_downloaded_playlist_accordion_0428.py
 
       - name: Verify native-only workers.dev telemetry
         if: steps.release.outputs.publish == 'true'

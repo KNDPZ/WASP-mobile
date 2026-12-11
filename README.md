@@ -68,3 +68,8 @@ Settings → App updates checks published signed GitHub Releases. Android confir
 - `DEPLOY_POWERSHELL.md`: commands for GitHub checkout on Windows PowerShell 5.1.
 - `TEST_REPORT.md`: local validations and remaining device tests.
 - `UPDATE_SETUP.md`: update and signing prerequisites.
+
+
+## v0.4.28 — Compact downloaded playlists
+
+The native Downloaded songs → Playlists tab starts with playlist-only rows. Tapping a row expands its songs, while opening another collapses the previous selection. Playlist headers remain visually unchanged. Existing offline files and playlist sharing are unaffected.
