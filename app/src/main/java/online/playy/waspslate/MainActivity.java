@@ -518,7 +518,7 @@ public final class MainActivity extends Activity {
     }
     private void renderDownloadQueue(LinearLayout page){
         heading(page,"Downloading");
-        subtitle(page,"Current and recent encrypted downloads. Cancel a queued or active job without removing songs that were already saved.");
+        subtitle(page,"Pause downloads and resume when ready. Cancel requires confirmation and removes only unshared songs newly saved by that task.");
         JSONObject snapshot;
         try{snapshot=new JSONObject(downloadQueue.snapshot());}catch(Exception e){snapshot=new JSONObject();}
         JSONArray items=snapshot.optJSONArray("items");
@@ -545,12 +545,33 @@ public final class MainActivity extends Activity {
             job.addView(text(item.optInt("percent",0)+"% · "+formatBytes(item.optLong("bytes",0))+
                 " received"+(item.optLong("currentTotal")>0?" · current file "+formatBytes(item.optLong("currentBytes"))+" / "+formatBytes(item.optLong("currentTotal")):""),11,MUTED,false));
             String error=item.optString("error","");if(!error.isEmpty())job.addView(text(error,11,DANGER,false));
+            String token=item.optString("token","");
             if("queued".equals(status)||"downloading".equals(status)){
-                String token=item.optString("token");
-                fullButton(job,"Cancel download",false,()->downloadQueue.cancel(token));
+                fullButton(job,"Pause download",false,()->downloadQueue.pause(token));
+            }else if("paused".equals(status)||"canceled".equals(status)){
+                LinearLayout controls=row();
+                LinearLayout.LayoutParams controlsParams=new LinearLayout.LayoutParams(-1,dp(55));
+                controlsParams.bottomMargin=dp(11);job.addView(controls,controlsParams);
+                Button continueButton=button("Continue",true);
+                LinearLayout.LayoutParams left=new LinearLayout.LayoutParams(0,-1,1);left.rightMargin=dp(6);
+                controls.addView(continueButton,left);
+                continueButton.setOnClickListener(v->downloadQueue.resume(token));
+                Button cancelButton=button("Cancel",false);
+                LinearLayout.LayoutParams right=new LinearLayout.LayoutParams(0,-1,1);right.leftMargin=dp(6);
+                controls.addView(cancelButton,right);
+                cancelButton.setOnClickListener(v->confirmDiscardDownload(token,item.optString("title","download")));
             }
         }
         if(total>0)fullButton(page,"Clear finished jobs",false,()->downloadQueue.clearFinished());
+    }
+    private void confirmDiscardDownload(String token,String title){
+        new AlertDialog.Builder(this)
+            .setTitle("Cancel and remove this download?")
+            .setMessage("Cancel '"+title+"' permanently? Songs downloaded only for this task will be removed from this phone. Songs saved earlier or shared with other playlists will stay. This cannot be undone.")
+            .setPositiveButton("Cancel and remove",(dialog,which)->{
+                if(downloadQueue.discard(token))toast("Download canceled; unshared new songs are being removed");
+            })
+            .setNegativeButton("Keep task",null).show();
     }
     private void updateGeneralDownloadControls(String snapshot){
         if(generalDownloadButton==null||generalDownloadBar==null)return;
@@ -1121,7 +1142,7 @@ public final class MainActivity extends Activity {
             }catch(Exception ignored){}
         }
         @JavascriptInterface public void showDownloads(){ui.post(()->showSection(Section.DOWNLOAD_QUEUE));}
-        @JavascriptInterface public void cancelDownload(String token){if(token!=null&&token.matches("[a-f0-9-]{36}"))downloadQueue.cancel(token);}
+        @JavascriptInterface public void cancelDownload(String token){if(token!=null&&token.matches("[a-f0-9-]{36}"))downloadQueue.pause(token);}
         @JavascriptInterface public void clearDownloadHistory(){downloadQueue.clearFinished();}
         @JavascriptInterface public void downloadTrack(String json){
             if(json==null||json.length()>35000||usingOfflineSlate||usingLocalDownloads)return;

@@ -34,6 +34,9 @@ public class JSONArray {
 import org.json.JSONArray;import org.json.JSONObject;import java.io.IOException;
 class OfflineMusicStore {
   int playlistWrites=0;
+  java.util.Set<String> seen=new java.util.HashSet<>();
+  java.util.Set<String> downloadedUids(){return new java.util.HashSet<>(seen);}
+  int deleteUnreferencedJobTracks(java.util.Set<String> ids,java.util.Set<String> protectedIds){int count=0;for(String id:ids)if(!protectedIds.contains(id)&&seen.remove(id))count++;return count;}
   interface Progress{void report(long current,long total)throws IOException;}
   JSONObject download(JSONObject item,String origin,Progress listener,String kind)throws Exception{
     if(!"https://test.example".equals(origin))throw new IOException("Origin mismatch");
@@ -42,6 +45,7 @@ class OfflineMusicStore {
     listener.report(100,200);
     Thread.sleep(7);
     listener.report(200,200);
+    seen.add(item.optString("id",""));
     return new JSONObject().put("uid",item.optString("id",""));
   }
   void addPlaylist(String name,String ref,JSONArray ids,String origin,String coverUrl){playlistWrites++;if(ids.length()!=2)throw new AssertionError("Playlist IDs were lost");}
@@ -86,7 +90,7 @@ public class QueueHarness {
       Thread.sleep(10);
     }
     ensure(linkedOK,"Zero-download playlist was not linked to existing song IDs");
-    queue.clearFinished();ensure(queue.snapshot().contains("items=[]"),"Finished jobs not cleared");
+    queue.clearFinished();ensure(queue.snapshot().contains("status=canceled")&&!queue.snapshot().contains("status=complete"),"Finished jobs not cleared or resumable canceled task lost");
     JSONArray lots=new JSONArray();for(int i=0;i<70;i++)lots.put(new JSONObject().put("id","track-"+i).put("title","Song "+i));
     String cancel=queue.enqueue("artist","artist-1","An Artist","https://test.example",lots);
     Thread.sleep(30);ensure(queue.cancel(cancel),"Cancel refused");
@@ -102,7 +106,40 @@ public class QueueHarness {
     ensure(queue.snapshot().contains("status=canceled"),"Queued job was not marked canceled immediately");
     queue.cancel(first);
     queue.shutdown();
-    System.out.println("PASS: real queue engine compiled; progress, saved playlists, history clearing, and cancel behavior");
+    // Pause must preserve all completed songs and Continue must not start
+    // another active downloader for the same token.
+    OfflineDownloadQueue resumed=new OfflineDownloadQueue(store,s->{});
+    JSONArray items=new JSONArray();for(int i=0;i<24;i++)items.put(new JSONObject().put("id","resume-"+i).put("title","Resume "+i));
+    String pausedToken=resumed.enqueue("artist","resume-artist","Resume Test","https://test.example",items);
+    Thread.sleep(65);
+    ensure(resumed.pause(pausedToken),"Could not pause an active download");
+    ensure(resumed.snapshot().contains("status=paused"),"Paused job not shown");
+    ensure(resumed.snapshot().contains("active=0"),"Paused job counted as actively downloading");
+    ensure(resumed.resume(pausedToken),"Could not resume paused download");
+    boolean resumedDone=false;
+    for(int i=0;i<500;i++){
+      if(resumed.snapshot().contains("status=complete")&&resumed.snapshot().contains("done=24")){resumedDone=true;break;}
+      Thread.sleep(10);
+    }
+    ensure(resumedDone,"Resume did not preserve and complete the remaining songs");
+    // Old reversible canceled task also gets a Continue action.
+    String canceledToken=resumed.enqueue("artist","cancel-resume","Cancel Resume","https://test.example",items);
+    Thread.sleep(35);ensure(resumed.cancel(canceledToken),"Could not cancel task");
+    ensure(resumed.resume(canceledToken),"Previously canceled task cannot continue");
+    boolean canceledDone=false;
+    for(int i=0;i<500;i++){
+      if(resumed.snapshot().contains("status=complete")&&resumed.snapshot().contains("active=0")){canceledDone=true;break;}
+      Thread.sleep(10);
+    }
+    ensure(canceledDone,"Canceled job did not resume");
+    JSONArray discardItems=new JSONArray();for(int i=0;i<35;i++)discardItems.put(new JSONObject().put("id","discard-"+i).put("title","Discard "+i));
+    String discardToken=resumed.enqueue("artist","discard","Discard","https://test.example",discardItems);
+    Thread.sleep(75);ensure(resumed.pause(discardToken),"Unable to pause discard candidate");
+    ensure(resumed.discard(discardToken),"Unable to discard paused task after confirmation");
+    Thread.sleep(200);
+    ensure(resumed.snapshot().contains("status=discarded"),"Discarded task should stay historical");
+    resumed.shutdown();
+    System.out.println("PASS: real queue engine compiled; pause, resume, cancel, confirmed discard, and original regression tests");
   }
 }'''
 }
@@ -112,5 +149,8 @@ with TemporaryDirectory() as temporary:
         file=d/name;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(content);paths.append(file)
     cls=d/'classes';cls.mkdir()
     run(['javac','-d',str(cls),*[str(p) for p in paths]],check=True,capture_output=True,text=True)
-    result=run(['java','-cp',str(cls),'online.playy.waspslate.QueueHarness'],check=True,capture_output=True,text=True)
+    try: result=run(['java','-cp',str(cls),'online.playy.waspslate.QueueHarness'],capture_output=True,text=True,timeout=8)
+    except __import__('subprocess').TimeoutExpired as e:
+        print('TIMEOUT OUTPUT',e.stdout,e.stderr); raise
+    if result.returncode: print(result.stdout,result.stderr);raise SystemExit(result.returncode)
     print(result.stdout.strip())

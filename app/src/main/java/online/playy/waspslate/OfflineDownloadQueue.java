@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -29,9 +31,12 @@ final class OfflineDownloadQueue {
         final String token=UUID.randomUUID().toString();
         final String kind,ref,title,origin,coverUrl;
         final JSONArray songs,allTrackIds;
-        volatile boolean canceled;
+        volatile boolean canceled,paused;
+        volatile int generation;
         String status="queued",currentTitle="",error="";
-        int completed,failed;
+        int completed,failed,nextIndex;
+        final Set<String> newlySaved=new HashSet<>();
+        final Set<String> usedUids=new HashSet<>();
         long currentBytes,currentTotal,downloadedBytes,lastEmission;
         Job(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl,JSONArray allTrackIds){
             this.kind=kind;this.ref=ref;this.title=title;this.origin=origin;this.songs=songs;this.coverUrl=coverUrl;
@@ -55,7 +60,7 @@ final class OfflineDownloadQueue {
             return obj;
         }
         boolean finished(){return "complete".equals(status)||"partial".equals(status)||
-            "failed".equals(status)||"canceled".equals(status);}
+            "failed".equals(status)||"canceled".equals(status)||"discarded".equals(status);}
     }
 
     OfflineDownloadQueue(OfflineMusicStore store,Listener listener){
@@ -64,7 +69,7 @@ final class OfflineDownloadQueue {
     synchronized String snapshot(){
         JSONArray list=new JSONArray();int active=0;
         for(Job job:jobs.values()){
-            list.put(job.json());if(!job.finished())active++;
+            list.put(job.json());if("queued".equals(job.status)||"downloading".equals(job.status))active++;
         }
         JSONObject out=new JSONObject();
         try{out.put("items",list).put("active",active);}catch(Exception ignored){}
@@ -76,7 +81,8 @@ final class OfflineDownloadQueue {
         List<String> remove=new ArrayList<>();
         for(Job job:jobs.values()){
             if(jobs.size()-remove.size()<=MAX_HISTORY)break;
-            if(job.finished())remove.add(job.token);
+            // Preserve reversible canceled jobs so Continue is still usable.
+            if(job.finished()&&!"canceled".equals(job.status))remove.add(job.token);
         }
         for(String token:remove)jobs.remove(token);
     }
@@ -130,25 +136,33 @@ final class OfflineDownloadQueue {
         return true;
     }
     private void run(Job job){
+        final int generation;
         synchronized(this){
-            // A queued job may be canceled before the serialized worker reaches it.
-            if(job.canceled)return;
+            if(job.canceled||job.paused||"discarded".equals(job.status))return;
+            generation=job.generation;
             job.status="downloading";
         }
         notifyListener();
-        JSONArray savedIds=new JSONArray();
-        for(int i=0;i<job.songs.length();i++){
-            if(job.canceled)break;
+        for(int i=job.nextIndex;i<job.songs.length();i++){
+            if(stopped(job,generation))break;
             JSONObject input=job.songs.optJSONObject(i);
-            if(input==null){synchronized(this){job.failed++;job.error="Invalid track metadata";}notifyListener();continue;}
+            if(input==null){
+                synchronized(this){if(stopped(job,generation))break;job.failed++;job.nextIndex=i+1;job.error="Invalid track metadata";}
+                notifyListener();continue;
+            }
             synchronized(this){
                 job.currentTitle=input.optString("title","Song "+(i+1));
                 job.currentBytes=0;job.currentTotal=0;
             }
             notifyListener();
             try{
+                // Compare the local catalogue before/after. Existing recordings
+                // belong to their previous owner and must never be reclaimed by
+                // cancellation of this job.
+                Set<String> before=store.downloadedUids();
                 JSONObject saved=store.download(input,job.origin,(bytes,total)->{
-                    if(job.canceled||Thread.currentThread().isInterrupted())throw new IOException("Download canceled");
+                    if(stopped(job,generation)||Thread.currentThread().isInterrupted())
+                        throw new IOException("Download paused or canceled");
                     boolean emit;
                     synchronized(OfflineDownloadQueue.this){
                         job.currentBytes=Math.max(0,bytes);job.currentTotal=Math.max(0,total);
@@ -158,41 +172,105 @@ final class OfflineDownloadQueue {
                     }
                     if(emit)notifyListener();
                 },job.kind);
-                savedIds.put(saved.optString("uid",""));
-                synchronized(this){job.downloadedBytes+=job.currentBytes;job.completed++;job.currentBytes=0;job.currentTotal=0;}
+                String uid=saved.optString("uid","");
+                synchronized(this){
+                    if(!uid.isEmpty())job.usedUids.add(uid);
+                    if(!before.contains(uid)&&!uid.isEmpty())job.newlySaved.add(uid);
+                    job.downloadedBytes+=job.currentBytes;
+                    job.completed++;job.nextIndex=i+1;
+                    job.currentBytes=0;job.currentTotal=0;
+                }
             }catch(Exception ex){
-                if(job.canceled||Thread.currentThread().isInterrupted())break;
-                synchronized(this){job.failed++;job.error=ex.getMessage()==null?"Download failed":ex.getMessage();job.currentBytes=0;job.currentTotal=0;}
+                if(stopped(job,generation)||Thread.currentThread().isInterrupted())break;
+                synchronized(this){job.failed++;job.nextIndex=i+1;
+                    job.error=ex.getMessage()==null?"Download failed":ex.getMessage();
+                    job.currentBytes=0;job.currentTotal=0;}
             }
             notifyListener();
         }
-        if("playlist".equals(job.kind)&&!job.canceled){
+        if(!stopped(job,generation)&&"playlist".equals(job.kind)){
             try{
                 if(job.allTrackIds.length()>0)store.linkPlaylist(job.title,job.ref,job.origin,job.allTrackIds,job.coverUrl);
-                else store.addPlaylist(job.title,job.ref,savedIds,job.origin,job.coverUrl);
+                else {
+                    // Resolve all saved track IDs (including those from before a
+                    // pause) instead of only IDs from this particular run.
+                    JSONArray ids=new JSONArray();
+                    for(int i=0;i<job.songs.length();i++){
+                        JSONObject input=job.songs.optJSONObject(i);
+                        if(input!=null)ids.put(input.optString("id",""));
+                    }
+                    store.linkPlaylist(job.title,job.ref,job.origin,ids,job.coverUrl);
+                }
             }catch(Exception error){
                 synchronized(this){job.error="Could not link downloaded playlist: "+error.getMessage();job.failed++;}
             }
         }
         synchronized(this){
-            if(job.canceled)job.status="canceled";
+            // A newer pause/cancel/resume command owns the displayed state.
+            if(job.generation!=generation)return;
+            if(job.paused)job.status="paused";
+            else if(job.canceled)job.status="canceled";
             else if(job.failed==0)job.status="complete";
             else job.status=job.completed>0?"partial":"failed";
-            job.currentTitle="";
+            job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
         }
         notifyListener();
     }
+    private boolean stopped(Job job,int generation){
+        return job.generation!=generation||job.paused||job.canceled;
+    }
+    synchronized boolean pause(String token){
+        Job job=jobs.get(token);
+        if(job==null||!("queued".equals(job.status)||"downloading".equals(job.status)))return false;
+        job.paused=true;job.generation++;job.status="paused";
+        job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
+        notifyListener();return true;
+    }
+    synchronized boolean resume(String token){
+        Job job=jobs.get(token);
+        if(job==null||!("paused".equals(job.status)||"canceled".equals(job.status)))return false;
+        job.paused=false;job.canceled=false;job.generation++;job.status="queued";
+        job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
+        notifyListener();runner.execute(()->run(job));return true;
+    }
+    /** Legacy cancellation stays reversible; the UI asks for confirmation
+     * before destructive discard. It is not the same as deleting downloads. */
     synchronized boolean cancel(String token){
         Job job=jobs.get(token);
         if(job==null||job.finished())return false;
-        job.canceled=true;
-        // Immediately mark a waiting job as canceled. It must never start
-        // downloading when an earlier playlist finishes.
-        if("queued".equals(job.status))job.status="canceled";
+        job.canceled=true;job.paused=false;job.generation++;
+        job.status="canceled";job.currentTitle="";
+        job.currentBytes=0;job.currentTotal=0;
         notifyListener();return true;
     }
+    /** Permanently discard a paused/canceled job after UI confirmation.
+     * Newly created files are reclaimed only if unreferenced and not used
+     * by another job. The on-disk catalogue is the final authority. */
+    boolean discard(String token){
+        final Job job;
+        synchronized(this){
+            job=jobs.get(token);
+            if(job==null||!("paused".equals(job.status)||"canceled".equals(job.status)))return false;
+            job.canceled=true;job.paused=false;job.generation++;
+            job.status="discarded";job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
+        }
+        notifyListener();
+        runner.execute(()->{
+            Set<String> protectedUids=new HashSet<>();
+            synchronized(OfflineDownloadQueue.this){
+                for(Job other:jobs.values()){
+                    if(other==job||"discarded".equals(other.status))continue;
+                    protectedUids.addAll(other.usedUids);
+                }
+            }
+            store.deleteUnreferencedJobTracks(job.newlySaved,protectedUids);
+            notifyListener();
+        });
+        return true;
+    }
     synchronized void clearFinished(){
-        jobs.entrySet().removeIf(e->e.getValue().finished());notifyListener();
+        jobs.entrySet().removeIf(e->e.getValue().finished()&&
+            !"canceled".equals(e.getValue().status));notifyListener();
     }
     void shutdown(){
         synchronized(this){for(Job job:jobs.values())if(!job.finished())job.canceled=true;}

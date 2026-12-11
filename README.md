@@ -1,3 +1,7 @@
+## v0.4.25 — Pause, Continue, Confirmed Cancel
+
+Download Queue now offers Pause on active jobs and side-by-side Continue / Cancel on paused or canceled jobs. Cancel opens a confirmation and safely removes only task-exclusive newly saved tracks, while preserving shared music. A canceled task can resume without revisiting the playlist page. See `RELEASE_NOTES.md`.
+
 # WASP for Android
 
 WASP's familiar dark-and-lime music interface for Android, with private encrypted offline music, a multi-server switcher, and playback controls. This is the independent WASP app, not the Android Studio example project.

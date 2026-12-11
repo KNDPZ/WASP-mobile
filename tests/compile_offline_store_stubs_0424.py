@@ -52,7 +52,17 @@ public class OfflineStoreHarness {
    check(new File(store.directory(),aUid+".wasp").isFile(),"shared artist track deleted");
    check(!new File(store.directory(),bUid+".wasp").exists(),"unshared playlist file not removed");
    check(catalogue.getJSONArray("songs").length()==1,"shared track association lost");
-   System.out.println("PASS: local availability, alternate-ID alias, two playlists sharing one recording, safe deletion");
+   String cUid="00000000-0000-4000-8000-000000000003";
+   JSONObject c=new JSONObject().put("uid",cUid).put("id","job-only").put("sourceOrigin",origin)
+      .put("savedBy",new JSONArray().put("playlist"));
+   catalogue.getJSONArray("songs").put(c);
+   check(new File(store.directory(),cUid+".wasp").createNewFile(),"third test file");
+   java.util.Set<String> candidates=new java.util.HashSet<>(java.util.Arrays.asList(aUid,cUid));
+   int cleanup=store.deleteUnreferencedJobTracks(candidates,new java.util.HashSet<>());
+   check(cleanup==1,"Canceled job cleanup should only remove its unshared new recording");
+   check(new File(store.directory(),aUid+".wasp").isFile(),"Canceled cleanup removed a shared recording");
+   check(!new File(store.directory(),cUid+".wasp").exists(),"Canceled cleanup retained exclusive track");
+   System.out.println("PASS: local availability, shared playlist deletion, and safe canceled-job cleanup");
  }
 }
 '''

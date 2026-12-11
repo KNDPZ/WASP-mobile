@@ -679,6 +679,51 @@ final class OfflineMusicStore {
         saveIndex();
         return removed;
     }
+    /** Stable catalogue snapshot for tracking which encrypted files a job
+     * genuinely added. Not an ownership grant for already-saved recordings. */
+    synchronized java.util.Set<String> downloadedUids(){
+        java.util.Set<String> found=new java.util.HashSet<>();
+        JSONArray songs=catalogue.optJSONArray("songs");
+        for(int i=0;songs!=null&&i<songs.length();i++){
+            JSONObject song=songs.optJSONObject(i);if(song==null)continue;
+            String uid=song.optString("uid","");
+            if(!pathId(uid).isEmpty()&&new File(root,uid+".wasp").isFile())found.add(uid);
+        }
+        return found;
+    }
+    /** Cancel cleanup removes only files newly created by this queue job,
+     * never a recording linked from a downloaded or personal playlist and
+     * never an ID claimed by another queue job. Missing legacy provenance
+     * is treated conservatively: no inferred deletion. */
+    synchronized int deleteUnreferencedJobTracks(java.util.Set<String> candidates,java.util.Set<String> protectedUids){
+        if(candidates==null||candidates.isEmpty())return 0;
+        java.util.Set<String> protectedSongs=new java.util.HashSet<>();
+        if(protectedUids!=null)protectedSongs.addAll(protectedUids);
+        JSONArray pls=catalogue.optJSONArray("playlists");
+        for(int i=0;pls!=null&&i<pls.length();i++){
+            JSONObject pl=pls.optJSONObject(i);JSONArray members=pl==null?null:pl.optJSONArray("songs");
+            for(int j=0;members!=null&&j<members.length();j++)protectedSongs.add(members.optString(j));
+        }
+        JSONArray owned=localPlaylistArray();
+        for(int i=0;i<owned.length();i++){
+            JSONObject pl=owned.optJSONObject(i);JSONArray members=pl==null?null:pl.optJSONArray("songs");
+            for(int j=0;members!=null&&j<members.length();j++)protectedSongs.add(members.optString(j));
+        }
+        JSONArray songs=catalogue.optJSONArray("songs"),kept=new JSONArray();
+        java.util.ArrayList<String> deleted=new java.util.ArrayList<>();
+        for(int i=0;songs!=null&&i<songs.length();i++){
+            JSONObject song=songs.optJSONObject(i);if(song==null)continue;
+            String uid=song.optString("uid","");
+            if(candidates.contains(uid)&&!protectedSongs.contains(uid))deleted.add(uid);
+            else kept.put(song);
+        }
+        try{catalogue.put("songs",kept);saveIndex();}
+        catch(Exception e){throw new IllegalStateException("Could not update offline library after cancellation",e);}
+        for(String uid:deleted){
+            new File(root,uid+".wasp").delete();new File(root,uid+".cover").delete();
+        }
+        return deleted.size();
+    }
     synchronized void deleteTrack(String uid){
         if(pathId(uid).isEmpty())return;
         JSONArray songs=catalogue.optJSONArray("songs"),next=new JSONArray();

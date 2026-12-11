@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WASP v0.4.24 native/JS integration contract; no device audio or keys needed."""
+"""WASP v0.4.25 native/JS integration contract; no device audio or keys needed."""
 from pathlib import Path
 r=Path(__file__).resolve().parents[1]
 java=(r/'app/src/main/java/online/playy/waspslate')
@@ -10,7 +10,7 @@ main=(java/'MainActivity.java').read_text()
 app=(web/'app.js').read_text()
 css=(web/'slate.css').read_text()
 gradle=(r/'app/build.gradle').read_text()
-assert "versionName '0.4.24'" in gradle and 'versionCode 29' in gradle
+assert "versionName '0.4.25'" in gradle and 'versionCode 30' in gradle
 assert 'recordedSource(origin,input.optString("id","")' in store  # URL independent
 assert 'matchingAudio(checksum,total)' in store and 'dest.delete();' in store
 assert 'associate(identical,input,origin,kind)' in store
@@ -31,5 +31,5 @@ assert 'const missing=tracks.filter(t=>!downloadedKeys.has(String(t.id)))' in ap
 assert 'artists:artistsOf(t).map(String)' in app
 assert 'window.waspMobileRefreshOfflineAvailability' in app
 assert 'wasp-offline-saved' in css and 'var(--accent)' in css
-assert '/download-ui.js?v=0.4.24' in (web/'index.html').read_text()
-print('PASS: v0.4.24 identity-based reuse, SHA-256 aliases, local status, missing-only batches, shared playlist links')
+assert '/download-ui.js?v=0.4.25' in (web/'index.html').read_text()
+print('PASS: v0.4.25 identity-based reuse, SHA-256 aliases, local status, missing-only batches, shared playlist links')

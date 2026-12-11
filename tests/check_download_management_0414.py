@@ -7,7 +7,7 @@ main=(r/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text(
 store=(r/'app/src/main/java/online/playy/waspslate/OfflineMusicStore.java').read_text()
 app=(r/'app/src/main/assets/web/app.js').read_text()
 layout=(r/'app/build.gradle').read_text()
-assert "versionName '0.4.24'" in layout and 'versionCode 29' in layout
+assert "versionName '0.4.25'" in layout and 'versionCode 30' in layout
 assert "applicationId 'online.playy.waspslate'" in layout
 # Device icon takes precedence, in BOTH origin-backed and offline catalogue views.
 assert "Boolean(t?.offline_download)" in app

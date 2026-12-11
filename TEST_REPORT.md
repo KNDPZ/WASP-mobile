@@ -1,24 +1,13 @@
-# WASP Android v0.4.24 — Smart Offline Downloads Test Report
+# WASP Android v0.4.25 — Validation
 
-Source inspected: v0.4.23 hourly-presence full-source ZIP (preserved as the update baseline).
+- 25 non-browser Python test scripts passed, including v0.4.25 queue-control contracts.
+- Real queue Java code compiled and passed a JVM harness covering pause, resume, canceled-task resume, confirmed discard, original de-duplication, and playlist linking.
+- OfflineMusicStore Java code compiled against Android/JSON API stubs and passed shared-playlist preservation and cancellation cleanup.
+- Browser download-flow test passed for existing offline-availability and missing-only reuse.
+- Native release APK compilation in GitHub Actions and live-device behavior have not been verified in this environment.
 
-## Locally verified
-- All 25 Python regression check scripts pass, including v0.4.24 static integration and simulated JavaScript bridge flows.
-- The actual `OfflineDownloadQueue.java` compiles and runs in the JVM fixture. Playlist linking works with zero audio download jobs; queuing, progress, history, and cancellation remain checked.
-- The actual `OfflineMusicStore.java` and `OfflineGcmBlocks.java` compile with Android/JSON API stubs and pass a fixture proving two downloaded playlists share one file, alternate source IDs resolve to one file, artist-saved content survives playlist removal, and exclusive playlist files can be reclaimed.
-- `node --check` passes for the modified app.js and download-ui.js scripts.
-- `tests/run-tests.sh` passes: server URL/HTTP tests, release version comparison, authenticated GCM encrypted block tests.
-
-## Not yet verified
-- Full Android Gradle APK build: the local runtime does not include the Android SDK. GitHub Actions must compile and sign the release.
-- A physical-device test with an existing v0.4.23 offline library, native Android Keystore, current selected server, and live same-origin music streaming is required.
-
-## Manual phone verification
-1. Install the signed v0.4.24 APK over v0.4.23 (same signing key); do not uninstall/clear data.
-2. Open a server playlist that contains a previously downloaded track; verify a partial indicator and that the download job fetches only missing tracks.
-3. Create/download another playlist containing that same track; verify only one local encrypted recording and that both playlists play it in Offline mode.
-4. Open an artist whose existing songs were downloaded through playlists; verify a local indicator and download only missing artist tracks.
-5. Open a previously downloaded track in Playing; verify the download button is disabled and displays a check. Test Offline mode too.
-6. Add a new track to that artist's live catalogue; verify the artist download button becomes available for the new track.
-7. Remove a downloaded playlist containing a shared track; verify the remaining playlist and artist still play their retained encrypted recordings.
-8. Verify ongoing music remains uninterrupted while starting downloads and switching between collection pages.
+## Safety notes
+- Cancel cleanup does not delete files that predate the current job, that are referenced by other playlists, or that another in-memory job has claimed.
+- Legacy canceled jobs without stored track provenance are intentionally not aggressively deleted.
+- Pause preserves fully saved tracks, but the partially streamed current track restarts if resumed.
+- Jobs are currently in memory; they do not persist across process death. Offline tracks already saved do persist.
