@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -53,6 +55,7 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.LruCache;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -85,6 +88,14 @@ public final class MainActivity extends Activity {
     private static final String PREFS="wasp_slate_prefs";
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
+    // Cover art is already stored on-device by OfflineMusicStore. Decoding it
+    // on separate threads keeps the Downloaded songs screen responsive.
+    private final ExecutorService artworkWorker=Executors.newFixedThreadPool(2);
+    private final LruCache<String,Bitmap> artworkCache=new LruCache<String,Bitmap>(5*1024*1024){
+        @Override protected int sizeOf(String key,Bitmap value){return value.getByteCount();}
+    };
+    // Read and written only on the UI thread; one decode per artwork file.
+    private final Map<String,List<ImageView>> pendingArtwork=new HashMap<>();
 
     private FrameLayout root, overlay;
     private LinearLayout base, banner;
@@ -432,7 +443,24 @@ public final class MainActivity extends Activity {
                 String title=playlist.optString("name","Downloaded playlist");
                 JSONArray uids=playlist.optJSONArray("songs");
                 LinearLayout playlistHeading=row();page.addView(playlistHeading);
+                String playlistArtId=id;
+                if(offlineMusic.cachedArtworkFile(id)==null && uids!=null){
+                    // Earlier downloads may have no playlist cover. Reuse the
+                    // first cached song cover; never request remote images.
+                    for(int n=0;n<uids.length();n++){
+                        String candidate=uids.optString(n,"");
+                        if(byUid.containsKey(candidate)&&offlineMusic.cachedArtworkFile(candidate)!=null){
+                            playlistArtId=candidate;break;
+                        }
+                    }
+                }
+                ImageView playlistArt=downloadedArtwork(playlistArtId,title);
+                LinearLayout.LayoutParams artLayout=new LinearLayout.LayoutParams(dp(58),dp(58));
+                artLayout.rightMargin=dp(11);
+                playlistHeading.addView(playlistArt,artLayout);
                 TextView label=text(title,14,ACCENT,true);
+                label.setMaxLines(2);
+                label.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 playlistHeading.addView(label,new LinearLayout.LayoutParams(0,-2,1));
                 View deletePlaylist=trashButton("playlist "+title);
                 deletePlaylist.setOnClickListener(v->confirmDeletePlaylist(id,title));
@@ -464,6 +492,74 @@ public final class MainActivity extends Activity {
                 renderDownloadedSongRow(page,song);
             }
         }
+    }
+    /** A local-only thumbnail; never use the remote coverUrl in this screen.
+     * Missing artwork keeps a stable, accessible placeholder. Playlist cover
+     * selection is handled by renderDownloadedSongs before calling here.
+     */
+    private ImageView downloadedArtwork(String uid,String label){
+        ImageView image=new ImageView(this);
+        image.setContentDescription("Artwork for "+label);
+        image.setBackground(shape(ELEVATED,9));
+        image.setClipToOutline(true);
+        image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        image.setImageResource(android.R.drawable.ic_menu_gallery);
+        image.setImageTintList(ColorStateList.valueOf(MUTED));
+        image.setPadding(dp(13),dp(13),dp(13),dp(13));
+        File local=offlineMusic.cachedArtworkFile(uid);
+        if(local==null)return image;
+        String key=uid+":"+local.lastModified()+":"+local.length();
+        image.setTag(key);
+        Bitmap cached=artworkCache.get(key);
+        if(cached!=null){displayOfflineArtwork(image,cached);return image;}
+        List<ImageView> waiting=pendingArtwork.get(key);
+        if(waiting!=null){waiting.add(image);return image;}
+        waiting=new ArrayList<>();waiting.add(image);pendingArtwork.put(key,waiting);
+        int desired=Math.max(96,Math.min(256,dp(65)));
+        artworkWorker.execute(()->{
+            Bitmap bitmap=decodeOfflineArtwork(local,desired);
+            ui.post(()->{
+                List<ImageView> targets=pendingArtwork.remove(key);
+                if(destroyed||targets==null)return;
+                if(bitmap!=null)artworkCache.put(key,bitmap);
+                for(ImageView target:targets){
+                    if(key.equals(target.getTag())&&bitmap!=null)displayOfflineArtwork(target,bitmap);
+                }
+            });
+        });
+        return image;
+    }
+    private void displayOfflineArtwork(ImageView image,Bitmap bitmap){
+        image.setImageTintList(null);
+        image.setPadding(0,0,0,0);
+        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setImageBitmap(bitmap);
+    }
+    private static Bitmap decodeOfflineArtwork(File local,int desired){
+        try{
+            if(!local.isFile()||local.length()<=0||local.length()>2_000_000)return null;
+            BitmapFactory.Options options=new BitmapFactory.Options();
+            options.inJustDecodeBounds=true;
+            BitmapFactory.decodeFile(local.getAbsolutePath(),options);
+            if(options.outWidth<=0||options.outHeight<=0)return null;
+            int sample=1;
+            while(options.outWidth/(sample*2)>=desired&&options.outHeight/(sample*2)>=desired){
+                sample*=2;
+            }
+            options.inJustDecodeBounds=false;
+            options.inSampleSize=sample;
+            // Convert large source images into a small thumbnail before caching.
+            Bitmap full=BitmapFactory.decodeFile(local.getAbsolutePath(),options);
+            if(full==null)return null;
+            int maxSide=Math.max(full.getWidth(),full.getHeight());
+            if(maxSide<=desired)return full;
+            float factor=(float)desired/maxSide;
+            Bitmap thumb=Bitmap.createScaledBitmap(full,
+                Math.max(1,Math.round(full.getWidth()*factor)),
+                Math.max(1,Math.round(full.getHeight()*factor)),true);
+            if(thumb!=full)full.recycle();
+            return thumb;
+        }catch(Exception ignored){return null;} // Corrupt or absent art uses placeholder.
     }
     /** WASP-themed native red trash icon shared by song and playlist rows. */
     private View trashButton(String description){
@@ -498,6 +594,10 @@ public final class MainActivity extends Activity {
         entry.setBackground(shape(SURFACE,13));
         LinearLayout.LayoutParams layout=new LinearLayout.LayoutParams(-1,-2);layout.bottomMargin=dp(7);
         page.addView(entry,layout);
+        ImageView artwork=downloadedArtwork(uid,item.optString("title","Untitled song"));
+        LinearLayout.LayoutParams artParams=new LinearLayout.LayoutParams(dp(65),dp(65));
+        artParams.rightMargin=dp(10);
+        entry.addView(artwork,artParams);
         LinearLayout detail=column();entry.addView(detail,new LinearLayout.LayoutParams(0,-2,1));
         TextView name=text(item.optString("title","Untitled song"),14,WHITE,true);
         name.setMaxLines(1);name.setEllipsize(android.text.TextUtils.TruncateAt.END);detail.addView(name);
@@ -1465,6 +1565,7 @@ public final class MainActivity extends Activity {
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
         if(web!=null){web.destroy();web=null;}
         if(downloadQueue!=null)downloadQueue.shutdown();
-        worker.shutdownNow();super.onDestroy();
+        worker.shutdownNow();artworkWorker.shutdownNow();pendingArtwork.clear();
+        artworkCache.evictAll();super.onDestroy();
     }
 }

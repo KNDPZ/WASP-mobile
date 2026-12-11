@@ -1,3 +1,10 @@
+## v0.4.27 — Downloaded Songs Artwork
+
+- On **General settings → Downloaded songs**, display saved local track-cover thumbnails in **Songs**, **Size**, and individual song rows in **Artists** (no artist photos).
+- **Playlists** shows its cached playlist cover when available, otherwise reuses the first downloaded song cover, then a neutral placeholder.
+- Thumbnails are read only from app-private offline `.cover` files using bounded background decoding. No remote image request and no playback interruption.
+- Existing encrypted songs, download queue, sorting, trash confirmations, and crash-recovery records are preserved.
+
 ## v0.4.26 — Instant download feedback and crash-safe queue
 
 A tap on any Android track, playlist or artist Download button now **immediately** displays the user-provided transparent animated `loading.gif` and blocks duplicate taps while preparing song metadata. Playlist buttons show **Requesting......** alongside the spinner. When accepted, normal encrypted-download progress takes over; no audio-player action is triggered.

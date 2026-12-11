@@ -10,7 +10,7 @@ web = root / 'app/src/main/assets/web'
 src = (web / 'app.js').read_text()
 css = (web / 'style.css').read_text()
 gradle = (root / 'app/build.gradle').read_text()
-assert "versionName '0.4.26'" in gradle and 'versionCode 31' in gradle
+assert "versionName '0.4.27'" in gradle and 'versionCode 32' in gradle
 assert "personalOfflinePlaylistTile(p,plural(arr(p.tracks).length,'song'))" in src
 assert "personalOfflinePlaylistTile(p,plural(arr(p.tracks).length,'downloaded song')+' · Edit playlist')" in src
 assert 'data-offline-owned-play=' in src

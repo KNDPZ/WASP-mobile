@@ -75,6 +75,8 @@ jobs:
           python3 tests/compile_offline_store_stubs_0424.py
           python3 tests/check_pause_continue_cancel_0425.py
           python3 tests/check_instant_download_resume_0426.py
+      - name: Verify Downloaded songs artwork v0.4.27
+        run: python3 tests/check_downloaded_artwork_0427.py
       - name: Assemble debug APK
         run: bash ./gradlew --no-daemon assembleDebug
       - name: Verify debug APK is WASP, not Android Studio reference

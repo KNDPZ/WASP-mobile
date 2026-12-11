@@ -1,9 +1,7 @@
-# WASP v0.4.26 — Upgrade and rollback notes
+# WASP Android v0.4.27 — Downloaded Songs artwork
 
-- Version name `0.4.26`; version code `31`. Sign with the existing permanent keystore.
-- Install over the current app without uninstalling or clearing app data. Saved encrypted music and settings remain on the phone.
-- New download requests immediately show the bundled animated GIF. Existing audio playback is not paused or stopped.
-- Queue records made by v0.4.26 survive process death and resume only on user action.
-- Jobs from older builds were never persisted and cannot be recovered retroactively; existing saved tracks remain available for deduplicated re-download requests.
-- Full ZIP contains the complete app. Update-only ZIP is overlaid on a clean v0.4.25 checkout, preserving file paths.
-- There are no D1 migrations, Cloudflare Worker changes, server changes or new permissions.
+Apply the update-only ZIP over a clean v0.4.26 repository checkout. `app/build.gradle` is bumped to versionName `0.4.27`, versionCode `32`. Preserve existing signing configuration. Signed upgrades retain encrypted tracks, cached `.cover` files and persisted download jobs.
+
+Do not clear app data or uninstall the old APK. No Cloudflare or backend changes are needed.
+
+See `DEPLOY_POWERSHELL.md` for copy-ready deployment commands.
