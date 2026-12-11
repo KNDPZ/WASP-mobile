@@ -316,3 +316,35 @@ button[data-download-playlist].wasp-offline-saved {
  color:var(--accent);font-weight:650;border:1px solid var(--accent);padding:2px 6px;border-radius:20px}
 .wasp-offline-tile-tag.partial{color:var(--muted,var(--text));border-color:var(--line2)}
 button[data-download-playlist].wasp-offline-partial{border-color:var(--accent)}
+
+/* v0.4.26 — User-provided transparent loading.gif shows immediately after tapping
+ * download, even while playlist/artist metadata is still being assembled. */
+#waspPlayingDownload.wasp-download-requesting,
+.wasp-artist-download.wasp-download-requesting,
+button[data-download-playlist].wasp-download-requesting{
+  cursor:progress!important;opacity:1!important;pointer-events:none!important;
+  position:relative;color:var(--accent);border-color:var(--accent);
+}
+#waspPlayingDownload.wasp-download-requesting > svg,
+.wasp-artist-download.wasp-download-requesting > svg,
+button[data-download-playlist].wasp-download-requesting > svg,
+button[data-download-playlist].wasp-download-requesting > .wasp-offline-label {
+  visibility:hidden;
+}
+button[data-download-playlist].wasp-download-requesting > .wasp-offline-label,
+button[data-download-playlist].wasp-download-requesting > svg{display:none!important}
+#waspPlayingDownload > .wasp-download-loader,
+.wasp-artist-download > .wasp-download-loader {
+  pointer-events:none;position:absolute;z-index:8;inset:50% auto auto 50%;
+  width:38px;height:38px;object-fit:contain;transform:translate(-50%,-50%);
+}
+.wasp-artist-download > .wasp-download-loader{width:33px;height:33px}
+button[data-download-playlist].wasp-download-requesting {
+  background:var(--panel)!important;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+}
+button[data-download-playlist] > .wasp-download-loader {
+  width:32px;height:32px;flex:none;object-fit:contain;position:relative;z-index:6;
+}
+button[data-download-playlist].wasp-download-requesting::after{
+  content:'Requesting......';font-size:inherit;font-weight:650;white-space:nowrap;
+}

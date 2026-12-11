@@ -4,6 +4,9 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.io.File;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,9 +17,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * In-process, serialized, cancellable encrypted-download queue.
+ * Serialized encrypted-download queue with persistent, crash-safe job records.
  * No plaintext song data or encryption keys are passed to JavaScript.
- * Cancelling the app or a job does not delete previously completed downloads.
+ * Active tasks are restored paused after process death, so the user may continue
+ * from the last saved song without restarting the entire request.
  */
 final class OfflineDownloadQueue {
     interface Listener { void onQueueChanged(String snapshot); }
@@ -25,10 +29,15 @@ final class OfflineDownloadQueue {
     private final OfflineMusicStore store;
     private final Listener listener;
     private final ExecutorService runner=Executors.newSingleThreadExecutor();
+    // All disk writes run on a separate serial worker. Never block the music/UI
+    // thread while persisting a large playlist or album track list.
+    private final ExecutorService journal=Executors.newSingleThreadExecutor();
+    private final File journalFile;
+    private long journalRevision=0;
     private final LinkedHashMap<String,Job> jobs=new LinkedHashMap<>();
 
     static final class Job {
-        final String token=UUID.randomUUID().toString();
+        final String token;
         final String kind,ref,title,origin,coverUrl;
         final JSONArray songs,allTrackIds;
         volatile boolean canceled,paused;
@@ -39,7 +48,10 @@ final class OfflineDownloadQueue {
         final Set<String> usedUids=new HashSet<>();
         long currentBytes,currentTotal,downloadedBytes,lastEmission;
         Job(String kind,String ref,String title,String origin,JSONArray songs,String coverUrl,JSONArray allTrackIds){
-            this.kind=kind;this.ref=ref;this.title=title;this.origin=origin;this.songs=songs;this.coverUrl=coverUrl;
+            this(UUID.randomUUID().toString(),kind,ref,title,origin,songs,coverUrl,allTrackIds);
+        }
+        Job(String token,String kind,String ref,String title,String origin,JSONArray songs,String coverUrl,JSONArray allTrackIds){
+            this.token=token;this.kind=kind;this.ref=ref;this.title=title;this.origin=origin;this.songs=songs;this.coverUrl=coverUrl;
             this.allTrackIds=allTrackIds;
         }
         int percent(){
@@ -61,10 +73,101 @@ final class OfflineDownloadQueue {
         }
         boolean finished(){return "complete".equals(status)||"partial".equals(status)||
             "failed".equals(status)||"canceled".equals(status)||"discarded".equals(status);}
+        JSONObject persistent(){
+            JSONObject obj=new JSONObject();
+            try{
+                obj.put("token",token).put("kind",kind).put("ref",ref).put("title",title)
+                    .put("origin",origin).put("coverUrl",coverUrl).put("songs",songs)
+                    .put("allTrackIds",allTrackIds).put("status",status)
+                    .put("nextIndex",nextIndex).put("completed",completed).put("failed",failed)
+                    .put("downloadedBytes",downloadedBytes).put("error",error)
+                    .put("newlySaved",new JSONArray(newlySaved)).put("usedUids",new JSONArray(usedUids));
+            }catch(Exception ignored){}
+            return obj;
+        }
     }
 
     OfflineDownloadQueue(OfflineMusicStore store,Listener listener){
-        this.store=store;this.listener=listener;
+        this(store,listener,null);
+    }
+    OfflineDownloadQueue(OfflineMusicStore store,Listener listener,File journalFile){
+        this.store=store;this.listener=listener;this.journalFile=journalFile;
+        restore();
+    }
+    private void restore(){
+        if(journalFile==null)return;
+        try{
+            String serialized=OfflineQueueJournal.read(journalFile);
+            if(serialized==null)return;
+            JSONObject root=new JSONObject(serialized);
+            if(root.optInt("schema")!=1)return;
+            JSONArray entries=root.optJSONArray("jobs");
+            if(entries==null||entries.length()>500)return;
+            for(int i=0;i<entries.length();i++){
+                JSONObject item=entries.optJSONObject(i);if(item==null)continue;
+                String token=item.optString("token","");
+                String kind=item.optString("kind","");
+                JSONArray songs=item.optJSONArray("songs");
+                JSONArray ids=item.optJSONArray("allTrackIds");
+                if(!token.matches("[a-f0-9-]{36}")||
+                   !("track".equals(kind)||"playlist".equals(kind)||"artist".equals(kind))||
+                   songs==null||songs.length()>3000)continue;
+                if(ids==null)ids=new JSONArray();
+                if(ids.length()>3000)continue;
+                Job job=new Job(token,kind,item.optString("ref",""),item.optString("title","Download"),
+                    item.optString("origin",""),songs,item.optString("coverUrl",""),ids);
+                String status=item.optString("status","paused");
+                // The process may have died mid-file or mid-batch. Never
+                // auto-start the network after the user relaunches WASP.
+                job.status=("queued".equals(status)||"downloading".equals(status))?"paused":status;
+                if(!("paused".equals(job.status)||"canceled".equals(job.status)||
+                    "complete".equals(job.status)||"partial".equals(job.status)||
+                    "failed".equals(job.status)||"discarded".equals(job.status)))job.status="paused";
+                job.paused="paused".equals(job.status);
+                job.canceled="canceled".equals(job.status)||"discarded".equals(job.status);
+                job.nextIndex=Math.max(0,Math.min(songs.length(),item.optInt("nextIndex",0)));
+                job.completed=Math.max(0,Math.min(job.nextIndex,item.optInt("completed",0)));
+                job.failed=Math.max(0,Math.min(job.nextIndex-job.completed,item.optInt("failed",0)));
+                job.downloadedBytes=Math.max(0L,item.optLong("downloadedBytes",0));
+                job.error=item.optString("error","");
+                JSONArray created=item.optJSONArray("newlySaved"),used=item.optJSONArray("usedUids");
+                if(created!=null)for(int j=0;j<created.length();j++){
+                    String id=created.optString(j,"");if(id.matches("[a-f0-9-]{36}"))job.newlySaved.add(id);
+                }
+                if(used!=null)for(int j=0;j<used.length();j++){
+                    String id=used.optString(j,"");if(id.matches("[a-f0-9-]{36}"))job.usedUids.add(id);
+                }
+                jobs.put(token,job);
+            }
+        }catch(Exception e){
+            // A damaged checkpoint must not crash or reset the offline music
+            // library. Leave the last valid file intact for diagnosis.
+            System.err.println("WASP download queue restore failed: "+e.getClass().getSimpleName());
+        }
+    }
+    private synchronized JSONObject serializedQueue(){
+        JSONObject root=new JSONObject();JSONArray entries=new JSONArray();
+        try{
+            root.put("schema",1);
+            for(Job job:jobs.values())entries.put(job.persistent());
+            root.put("jobs",entries);
+        }catch(Exception ignored){}
+        return root;
+    }
+    /** Enqueue an ordered checkpoint. The executor coalesces obsolete writes,
+     * ensuring a slower older checkpoint cannot overwrite a newer state. */
+    private synchronized void persist(){
+        if(journalFile==null)return;
+        final long revision=++journalRevision;
+        try{journal.execute(()->{
+            String state;
+            synchronized(OfflineDownloadQueue.this){
+                if(revision!=journalRevision)return;
+                state=serializedQueue().toString();
+            }
+            try{OfflineQueueJournal.write(journalFile,state);}
+            catch(IOException e){System.err.println("WASP download queue save failed: "+e.getClass().getSimpleName());}
+        });}catch(RejectedExecutionException ignored){}
     }
     synchronized String snapshot(){
         JSONArray list=new JSONArray();int active=0;
@@ -114,7 +217,7 @@ final class OfflineDownloadQueue {
                     &&sameTracks(current.songs,songs)&&sameIds(current.allTrackIds,allTrackIds))return current.token;
             }
             job=new Job(kind,safeRef,title==null?"Download":title,safeOrigin,songs,coverUrl==null?"":coverUrl,allTrackIds);
-            jobs.put(job.token,job);trimHistory();
+            jobs.put(job.token,job);trimHistory();persist();
         }
         notifyListener();
         runner.execute(()->run(job));
@@ -140,14 +243,14 @@ final class OfflineDownloadQueue {
         synchronized(this){
             if(job.canceled||job.paused||"discarded".equals(job.status))return;
             generation=job.generation;
-            job.status="downloading";
+            job.status="downloading";persist();
         }
         notifyListener();
         for(int i=job.nextIndex;i<job.songs.length();i++){
             if(stopped(job,generation))break;
             JSONObject input=job.songs.optJSONObject(i);
             if(input==null){
-                synchronized(this){if(stopped(job,generation))break;job.failed++;job.nextIndex=i+1;job.error="Invalid track metadata";}
+                synchronized(this){if(stopped(job,generation))break;job.failed++;job.nextIndex=i+1;job.error="Invalid track metadata";persist();}
                 notifyListener();continue;
             }
             synchronized(this){
@@ -178,13 +281,13 @@ final class OfflineDownloadQueue {
                     if(!before.contains(uid)&&!uid.isEmpty())job.newlySaved.add(uid);
                     job.downloadedBytes+=job.currentBytes;
                     job.completed++;job.nextIndex=i+1;
-                    job.currentBytes=0;job.currentTotal=0;
+                    job.currentBytes=0;job.currentTotal=0;persist();
                 }
             }catch(Exception ex){
                 if(stopped(job,generation)||Thread.currentThread().isInterrupted())break;
                 synchronized(this){job.failed++;job.nextIndex=i+1;
                     job.error=ex.getMessage()==null?"Download failed":ex.getMessage();
-                    job.currentBytes=0;job.currentTotal=0;}
+                    job.currentBytes=0;job.currentTotal=0;persist();}
             }
             notifyListener();
         }
@@ -202,7 +305,7 @@ final class OfflineDownloadQueue {
                     store.linkPlaylist(job.title,job.ref,job.origin,ids,job.coverUrl);
                 }
             }catch(Exception error){
-                synchronized(this){job.error="Could not link downloaded playlist: "+error.getMessage();job.failed++;}
+                synchronized(this){job.error="Could not link downloaded playlist: "+error.getMessage();job.failed++;persist();}
             }
         }
         synchronized(this){
@@ -212,7 +315,7 @@ final class OfflineDownloadQueue {
             else if(job.canceled)job.status="canceled";
             else if(job.failed==0)job.status="complete";
             else job.status=job.completed>0?"partial":"failed";
-            job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
+            job.currentTitle="";job.currentBytes=0;job.currentTotal=0;persist();
         }
         notifyListener();
     }
@@ -223,7 +326,7 @@ final class OfflineDownloadQueue {
         Job job=jobs.get(token);
         if(job==null||!("queued".equals(job.status)||"downloading".equals(job.status)))return false;
         job.paused=true;job.generation++;job.status="paused";
-        job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
+        job.currentTitle="";job.currentBytes=0;job.currentTotal=0;persist();
         notifyListener();return true;
     }
     synchronized boolean resume(String token){
@@ -231,7 +334,7 @@ final class OfflineDownloadQueue {
         if(job==null||!("paused".equals(job.status)||"canceled".equals(job.status)))return false;
         job.paused=false;job.canceled=false;job.generation++;job.status="queued";
         job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
-        notifyListener();runner.execute(()->run(job));return true;
+        persist();notifyListener();runner.execute(()->run(job));return true;
     }
     /** Legacy cancellation stays reversible; the UI asks for confirmation
      * before destructive discard. It is not the same as deleting downloads. */
@@ -240,7 +343,7 @@ final class OfflineDownloadQueue {
         if(job==null||job.finished())return false;
         job.canceled=true;job.paused=false;job.generation++;
         job.status="canceled";job.currentTitle="";
-        job.currentBytes=0;job.currentTotal=0;
+        job.currentBytes=0;job.currentTotal=0;persist();
         notifyListener();return true;
     }
     /** Permanently discard a paused/canceled job after UI confirmation.
@@ -252,7 +355,7 @@ final class OfflineDownloadQueue {
             job=jobs.get(token);
             if(job==null||!("paused".equals(job.status)||"canceled".equals(job.status)))return false;
             job.canceled=true;job.paused=false;job.generation++;
-            job.status="discarded";job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
+            job.status="discarded";job.currentTitle="";job.currentBytes=0;job.currentTotal=0;persist();
         }
         notifyListener();
         runner.execute(()->{
@@ -264,16 +367,34 @@ final class OfflineDownloadQueue {
                 }
             }
             store.deleteUnreferencedJobTracks(job.newlySaved,protectedUids);
+            synchronized(OfflineDownloadQueue.this){persist();}
             notifyListener();
         });
         return true;
     }
     synchronized void clearFinished(){
         jobs.entrySet().removeIf(e->e.getValue().finished()&&
-            !"canceled".equals(e.getValue().status));notifyListener();
+            !"canceled".equals(e.getValue().status));persist();notifyListener();
     }
     void shutdown(){
-        synchronized(this){for(Job job:jobs.values())if(!job.finished())job.canceled=true;}
+        synchronized(this){
+            for(Job job:jobs.values()){
+                if("queued".equals(job.status)||"downloading".equals(job.status)){
+                    job.paused=true;job.generation++;job.status="paused";
+                    job.currentTitle="";job.currentBytes=0;job.currentTotal=0;
+                }
+            }
+            persist();
+        }
         runner.shutdownNow();
+        // The serial writer drains its last checkpoint without requiring the
+        // Android activity or music player to remain alive.
+        journal.shutdown();
+    }
+    /** Used only by explicit app-data/library wipes, never on the UI thread. */
+    void awaitJournal(){
+        journal.shutdown();
+        try{journal.awaitTermination(3,TimeUnit.SECONDS);}
+        catch(InterruptedException e){Thread.currentThread().interrupt();}
     }
 }

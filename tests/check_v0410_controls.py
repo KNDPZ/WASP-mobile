@@ -32,6 +32,6 @@ assert (w/'radio.webp').stat().st_size>1000 and (w/'vinyl.gif').stat().st_size>1
 gif=(w/'vinyl.gif').read_bytes()
 assert gif.startswith((b'GIF87a',b'GIF89a')) and gif.count(b'\x21\xf9\x04')>=2, 'supplied vinyl must be an animated GIF'
 assert "applicationId 'online.playy.waspslate'" in (p/'app/build.gradle').read_text()
-assert "versionName '0.4.25'" in (p/'app/build.gradle').read_text()
-assert 'versionCode 30' in (p/'app/build.gradle').read_text()
+assert "versionName '0.4.26'" in (p/'app/build.gradle').read_text()
+assert 'versionCode 31' in (p/'app/build.gradle').read_text()
 print('PASS: centered floating actions, full-screen Up Next handoff, supplied themed radio, active-playback vinyl, version 0.4.20')

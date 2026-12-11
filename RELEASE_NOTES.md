@@ -1,28 +1,30 @@
-# WASP Android v0.4.25 — Pause, Continue & Safe Cancellation
+# WASP v0.4.26 — Instant Download Feedback & Crash-Safe Queue
 
-**Release title:** `WASP v0.4.25 — Pause, Continue & Safe Download Cancellation`
+**Release title:** `WASP v0.4.26 — Instant Download Feedback & Crash-Safe Queue`
 
-## Changes
-- Changed the active download queue button from **Cancel download** to **Pause download**.
-- A paused task shows two equal-width buttons: **Continue** on the left (lime) and **Cancel** on the right (dark).
-- Previously canceled tasks still displayed in the current queue can be resumed directly with **Continue**, without browsing back to the artist or playlist page.
-- Confirming **Cancel** removes recordings newly saved exclusively by that task; pre-existing downloads, songs belonging to other downloaded playlists, personal local playlists, and other active/finished job references are protected.
-- Declining the confirmation keeps the download paused so it can continue.
-- A paused or previously canceled task resumes from its next unsaved song, preserving completed encrypted tracks. An incomplete current track is retried from the beginning; completed songs aren't re-fetched.
-- The **Clear finished jobs** action preserves paused and resumable canceled tasks.
-- Updates the download queue bridge to treat legacy unconfirmed cancel requests as a reversible pause.
-- Retains the v0.4.24 stable-ID/SHA-256 shared music storage and offline status indicators, hourly telemetry, and native share button.
+## New
+- Immediate, animated `loading.gif` acknowledgment on **track**, **playlist** and **artist** download buttons, following WASP's existing dark/lime theme. Playlist button shows **Requesting......** while preparation runs.
+- Prevent repeated download taps while requests are being prepared; normal download progress takes over afterward.
+- Persist queue state in an app-private atomic JSON checkpoint after each saved song and on pause/continue/cancel.
+- On relaunch after an app exit or crash, jobs that were downloading or queued return **Paused**, not automatically downloading. User chooses **Continue** from Settings → Downloading.
+- Restore each job's original track list, source server, saved-song count and next remaining track, so already-stored music is reused.
+- General Settings shows the number of paused jobs even after a relaunch.
+- Intentional Clear app data / Clear downloaded tracks clears the corresponding queue journal rather than restoring orphan jobs.
 
-## Compatibility
-- `versionName 0.4.25`, `versionCode 30`, application ID `online.playy.waspslate`.
-- Use the existing release signing key and install over the previous signed APK to preserve offline music.
-- No Cloudflare website, D1, music server, storage-key, or offline index migration is required.
-- Download jobs are managed in memory by the existing queue; a paused task will not survive a complete app process termination. Previously downloaded songs remain available, and a new download can reuse them.
-- Cancellation cleanup cannot safely identify songs saved by tasks from an app version before this change, and will not guess-delete old downloads.
-- In-progress encrypted files are not resumable from byte offset: the current interrupted song retries from byte zero.
+## Unchanged
+- Player, themes, radio, playlists, encrypted audio format and shared-song ownership rules.
+- GitHub updater, signed application identity, and Cloudflare telemetry.
+- The supplied `loading.gif` is bundled as-is, not reconstructed.
 
-## Validation
-- Java queue harness covers pause, continue, canceled-task recovery, confirmed discard, playlist registration, and de-duplication.
-- Java offline store harness covers shared playlist references and safe exclusive-track cleanup.
-- Static regression tests validate the native button positions and confirmation flow.
-- Actual signed APK compilation and physical-device testing remain to be verified by GitHub Actions and the phone.
+## Compatibility and limits
+- Android app version **0.4.26**; `versionCode 31`, application ID `online.playy.waspslate`.
+- Update in place using the existing signing key; do not uninstall, clear app data, or erase downloaded files.
+- **Important:** Jobs created under v0.4.25 or earlier were never saved to disk. Installing v0.4.26 cannot bring those already-lost job records back. Any songs they already downloaded remain available and will be reused when re-queued. New jobs created under v0.4.26 are recoverable.
+- A file being transferred when the process dies may restart from the beginning on Continue; completed files are reused. Signed URLs or server sessions that expire while the app is closed may require a new request.
+- This is queue restoration, **not** automatic unattended background downloading; the user taps Continue after relaunch.
+
+## Test results
+Local Java queue/JVM crash-recreation fixture, existing source regressions, and JS syntax checks passed. The signed APK build and a physical-phone force-stop/reboot test require GitHub Actions/device verification.
+
+**GitHub release description:**
+Adds instant WASP-themed loading animations for all Android download controls and preserves in-progress/paused download queues across app closure or crashes. Restored jobs wait paused for the user to continue, reuse already-downloaded tracks, and do not interrupt media playback. In-place signed upgrade; no server or database changes.

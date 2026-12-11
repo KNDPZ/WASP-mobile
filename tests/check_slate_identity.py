@@ -27,7 +27,7 @@ assert 'assets/web' not in static or 'context.getAssets().open("web"+path)' in s
 assert 'OFFLINE_ORIGIN' in static and 'offlineApi' in static
 assert 'WASP · Your servers' in slate
 assert 'id="slateServerRoot"' in index and '/slate.js?v=0.4.20' in index
-assert 'src="/slate-mobile.js?v=0.4.20"' in index
+assert 'src="/slate-mobile.js?v=0.4.26"' in index
 assert not (root/'app/src/main/java/online/playy/wasp').exists(), 'Android Studio reference package must not be inside Slate'
 for w in (release,debug):
   assert 'online.playy.waspslate' in w

@@ -120,7 +120,8 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
         offlineMusic=new OfflineMusicStore(this);
-        downloadQueue=new OfflineDownloadQueue(offlineMusic,this::onDownloadQueueChanged);
+        downloadQueue=new OfflineDownloadQueue(offlineMusic,this::onDownloadQueueChanged,
+            new File(getFilesDir(),"wasp-download-queue-v1.json"));
         assets=new StaticWaspAssets(this,offlineMusic);
         MediaPlaybackService.attach(this);
         appUpdater=new AppUpdater(this);
@@ -577,16 +578,18 @@ public final class MainActivity extends Activity {
         if(generalDownloadButton==null||generalDownloadBar==null)return;
         try{
             JSONObject data=new JSONObject(snapshot);JSONArray jobs=data.optJSONArray("items");
-            int remaining=0,total=0;double overall=0;
+            int remaining=0,paused=0,total=0;double overall=0;
             if(jobs!=null)for(int i=0;i<jobs.length();i++){
                 JSONObject j=jobs.optJSONObject(i);if(j==null)continue;
                 String state=j.optString("status","");
+                if("paused".equals(state)||"canceled".equals(state))paused++;
                 if("queued".equals(state)||"downloading".equals(state)){
                     remaining++;int count=Math.max(1,j.optInt("count",1));total+=count;
                     overall+=j.optInt("percent")*count;
                 }
             }
-            generalDownloadButton.setText(remaining>0?"Downloading · "+remaining+" job"+(remaining==1?"":"s"):"Downloading");
+            String activeLabel=remaining>0?"Downloading · "+remaining+" job"+(remaining==1?"":"s"):"Downloading";
+            generalDownloadButton.setText(paused>0?activeLabel+"    |    Paused · "+paused+" job"+(paused==1?"":"s"):activeLabel);
             generalDownloadBar.setVisibility(remaining>0?View.VISIBLE:View.GONE);
             generalDownloadBar.setProgress(total>0?(int)(overall/total):0);
         }catch(Exception ignored){}
@@ -841,10 +844,15 @@ public final class MainActivity extends Activity {
 
     private void clearDownloadedTracks(){
         worker.execute(()->{
+            if(downloadQueue!=null){downloadQueue.shutdown();downloadQueue.awaitJournal();}
             deleteContents(tracksDirectory());
             offlineMusic.clear();
             ui.post(()->{
                 if(destroyed)return;
+                // Clearing the library deliberately invalidates its old queue.
+                new File(getFilesDir(),"wasp-download-queue-v1.json").delete();
+                downloadQueue=new OfflineDownloadQueue(offlineMusic,this::onDownloadQueueChanged,
+                    new File(getFilesDir(),"wasp-download-queue-v1.json"));
                 toast("Downloaded tracks cleared.");
                 if(web!=null)web.evaluateJavascript("window.waspMobileRefreshOfflineAvailability&&window.waspMobileRefreshOfflineAvailability()",null);
                 if(section==Section.STORAGE)renderSection();
@@ -861,6 +869,9 @@ public final class MainActivity extends Activity {
 
     private void clearAppData(){
         worker.execute(()->{
+            // Drain the old journal before clearing app data; otherwise an
+            // asynchronous checkpoint could recreate a stale queue afterward.
+            if(downloadQueue!=null){downloadQueue.shutdown();downloadQueue.awaitJournal();}
             deleteContents(getFilesDir());
             // Keep the encrypted user-downloaded library when resetting app data.
             // Only the separate Clear downloaded tracks action deletes it.
@@ -878,9 +889,9 @@ public final class MainActivity extends Activity {
                     web.clearCache(true);
                 }
                 servers=new ServerRegistry(getSharedPreferences(PREFS,MODE_PRIVATE));
-                if(downloadQueue!=null)downloadQueue.shutdown();
                 offlineMusic=new OfflineMusicStore(this);
-                downloadQueue=new OfflineDownloadQueue(offlineMusic,this::onDownloadQueueChanged);
+                downloadQueue=new OfflineDownloadQueue(offlineMusic,this::onDownloadQueueChanged,
+            new File(getFilesDir(),"wasp-download-queue-v1.json"));
                 assets=new StaticWaspAssets(this,offlineMusic);
                 getSharedPreferences(PREFS,MODE_PRIVATE).edit().putBoolean("setup_deferred",true).apply();
                 openOfflineSlate();

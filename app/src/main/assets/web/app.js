@@ -926,7 +926,7 @@ function renderOfflineButtonStates(force=false){
   const now=Date.now();
   const track=window.waspMobileCurrentTrack?.();
   const tbutton=document.getElementById('waspPlayingDownload');
-  if(tbutton){
+  if(tbutton&&!tbutton.classList.contains('wasp-download-requesting')){
     const saved=Boolean(track&&downloadedKeys.has(String(track.id)));
     tbutton.disabled=saved;
     tbutton.classList.toggle('wasp-offline-saved',saved);
@@ -938,6 +938,7 @@ function renderOfflineButtonStates(force=false){
   if(!force&&signature===previousOfflineButtons&&now-lastOfflineBulkUpdate<2600)return;
   lastOfflineBulkUpdate=now;previousOfflineButtons=signature;
   for(const b of bulk){
+    if(b.classList.contains('wasp-download-requesting'))continue;
     if(b.dataset.downloadArtist!==undefined){
       const state=artistLocalStatus(b.dataset.downloadArtist);
       syncOfflineCredits(state.tracks,'artist:'+b.dataset.downloadArtist);
@@ -977,7 +978,7 @@ function renderOfflineButtonStates(force=false){
     }
   }
 }
-window.waspMobileUpdateOfflineButtons=()=>renderOfflineButtonStates();
+window.waspMobileUpdateOfflineButtons=force=>renderOfflineButtonStates(Boolean(force));
 function refreshVisibleTrackBadges(){
   // Refresh only source icons, not the song list or persistent audio player.
   // It is safe to update these small fragments while music is playing.
@@ -4593,16 +4594,20 @@ document.addEventListener("click",async e=>{
   const artistDownload=e.target.closest('[data-download-artist]');
   if(artistDownload){
     e.preventDefault();if(artistDownload.disabled)return;
-    artistDownload.classList.add('is-preparing');
+    const pending=window.waspDownloadRequestStart?.(artistDownload);
     try{await window.waspMobileDownloadArtist?.(artistDownload.dataset.downloadArtist);}
-    finally{artistDownload.classList.remove('is-preparing');}
+    finally{await window.waspDownloadRequestEnd?.(pending);}
     return;
   }
   const download=e.target.closest('[data-download-playlist]');
   if(download){
     e.preventDefault();if(download.disabled)return;
     const p=[...playlists,...peerPlaylists,...userPublicPlaylists,...ownedPlaylistIndex.values()].find(item=>String(item.id)===download.dataset.downloadPlaylist);
-    if(p)await window.waspMobileDownloadPlaylist?.(p);
+    if(p){
+      const pending=window.waspDownloadRequestStart?.(download);
+      try{await window.waspMobileDownloadPlaylist?.(p);}
+      finally{await window.waspDownloadRequestEnd?.(pending);}
+    }
     return;
   }
   const copy=e.target.closest('[data-copy-playlist]');if(copy){

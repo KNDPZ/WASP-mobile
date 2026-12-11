@@ -1,3 +1,3 @@
-# WASP v0.4.22 — Telemetry-only Android update
+# WASP v0.4.26 — Download queue persistence
 
-The Android app now sends a one-time native HTTPS POST when a new installation/version first opens, directly to the Cloudflare workers.dev Worker. This does not change the on-device web player or stored music. See TELEMETRY_TEST.md.
+Use the update-only ZIP to update a clean v0.4.25 Git checkout or the full-source ZIP for a fresh copy. Commit and push to `main`, let the existing GitHub Actions build and sign the APK, and install over the existing WASP app. Never uninstall or clear data during upgrade. See `DEPLOY_POWERSHELL.md`.

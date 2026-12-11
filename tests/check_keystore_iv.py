@@ -13,7 +13,7 @@ codec = (java / 'OfflineGcmBlocks.java').read_text()
 shell = (root / 'tests/run-tests.sh').read_text()
 gradle = (root / 'app/build.gradle').read_text()
 
-assert "versionName '0.4.25'" in gradle and 'versionCode 30' in gradle
+assert "versionName '0.4.26'" in gradle and 'versionCode 31' in gradle
 assert 'OfflineGcmBlocks.write(out,key,id,index,plain,len)' in store
 assert 'OfflineGcmBlocks.read(file,key,uid,index)' in store
 assert 'AndroidKeyStore' in store

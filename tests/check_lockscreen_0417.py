@@ -27,8 +27,8 @@ assert 'File cachedArtworkFile(String id)' in store
 assert 'METADATA_KEY_ALBUM_ART' in service and 'METADATA_KEY_ART' in service
 assert "      - 'tests/**'" in workflow
 assert 'DEPLOY_POWERSHELL.md' not in (root/'tests/check_settings_footer_0416.py').read_text()
-assert "versionName '0.4.25'" in (root/'app/build.gradle').read_text()
-assert 'versionCode 30' in (root/'app/build.gradle').read_text()
+assert "versionName '0.4.26'" in (root/'app/build.gradle').read_text()
+assert 'versionCode 31' in (root/'app/build.gradle').read_text()
 with TemporaryDirectory() as d:
     package=str(java/'LocalMediaArtwork.java')
     test=str(root/'tests/LocalMediaArtworkTest.java')

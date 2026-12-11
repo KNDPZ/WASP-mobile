@@ -1,4 +1,4 @@
-/* WASP Android v0.4.17 — native encrypted-download status surfaces.
+/* WASP Android v0.4.26 — immediate request acknowledgement + native download status.
  * This module never downloads or caches bytes; Android owns all music storage.
  */
 (()=>{
@@ -8,6 +8,44 @@
  let dismissed=new Set();
  let lastFinished=new Set();
  let floating=null;
+ const pendingRequests=new WeakMap();
+ // The visual acknowledgment is immediate, before any async artist biography,
+ // playlist metadata, or native bridge call can delay the queued toast.
+ window.waspDownloadRequestStart=btn=>{
+   if(!btn||btn.disabled||pendingRequests.has(btn))return null;
+   const pending={btn,started:Date.now(),previousDisabled:btn.disabled,
+     originalLabel:btn.getAttribute('aria-label'),originalTitle:btn.title};
+   pendingRequests.set(btn,pending);
+   btn.disabled=true;
+   btn.classList.add('wasp-download-requesting');
+   btn.setAttribute('aria-busy','true');
+   btn.setAttribute('aria-label','Requesting encrypted download');
+   const image=document.createElement('img');
+   image.className='wasp-download-loader';
+   image.alt='';image.setAttribute('aria-hidden','true');
+   image.src='/loading.gif'; // Exact GIF supplied by WASP project owner.
+   image.dataset.waspRequestSpinner='1';
+   btn.append(image);
+   return pending;
+ };
+ window.waspDownloadRequestEnd=async pending=>{
+   if(!pending)return;
+   const remaining=500-(Date.now()-pending.started);
+   if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining));
+   const {btn}=pending;
+   if(pendingRequests.get(btn)!==pending)return;
+   pendingRequests.delete(btn);
+   btn.querySelector(':scope > img[data-wasp-request-spinner]')?.remove();
+   btn.classList.remove('wasp-download-requesting');
+   btn.removeAttribute('aria-busy');
+   if(pending.originalLabel===null)btn.removeAttribute('aria-label');
+   else btn.setAttribute('aria-label',pending.originalLabel);
+   btn.title=pending.originalTitle;
+   btn.disabled=pending.previousDisabled;
+   window.waspMobileUpdateOfflineButtons?.(true);
+   // If a queue job has started, the existing progress ring takes over.
+   render();
+ };
  const isRunning=x=>x.status==='queued'||x.status==='downloading';
  const pct=x=>Math.max(0,Math.min(100,Number(x.percent)||0));
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
@@ -29,6 +67,7 @@
    floating.append(open,dismiss);document.body.append(floating);
  }
  function setIndicator(btn,job,mode){
+   if(btn.classList.contains('wasp-download-requesting'))return;
    const active=!!job&&isRunning(job);
    const previous=btn.querySelector(':scope > .wasp-download-ring, :scope > .wasp-download-under');
    if(!active){

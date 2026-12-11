@@ -29,5 +29,5 @@ assert '.wasp-playing-queue-row.is-current' in css
 assert '.wasp-playing-queue-row.is-played' in css
 assert '.wasp-playing-queue-list{max-height:55vh' in css
 assert 'class="wasp-playing-queue-list"' in html
-assert "versionName '0.4.25'" in gradle and 'versionCode 30' in gradle
+assert "versionName '0.4.26'" in gradle and 'versionCode 31' in gradle
 print('PASS: Android Up Next full queue, prior/current/upcoming status, stable position, duplicate-safe queue selection')

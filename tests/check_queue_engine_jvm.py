@@ -10,19 +10,42 @@ source=root/'app/src/main/java/online/playy/waspslate/OfflineDownloadQueue.java'
 fixtures={
 'org/json/JSONObject.java':'''package org.json;
 import java.util.HashMap;
-public class JSONObject {
+public class JSONObject implements java.io.Serializable {
   private final HashMap<String,Object> items=new HashMap<>();
+  public JSONObject(){}
+  @SuppressWarnings("unchecked")
+  public JSONObject(String encoded){
+    try{
+      String body=encoded.substring("TEST-JOURNAL:".length(),encoded.indexOf("\\n"));
+      byte[] bytes=java.util.Base64.getDecoder().decode(body);
+      try(java.io.ObjectInputStream in=new java.io.ObjectInputStream(new java.io.ByteArrayInputStream(bytes))){
+        items.putAll((HashMap<String,Object>)in.readObject());
+      }
+    }catch(Exception failure){throw new IllegalArgumentException("Invalid test checkpoint",failure);}
+  }
+  public JSONArray optJSONArray(String key){Object val=items.get(key);return val instanceof JSONArray?(JSONArray)val:null;}
+  public long optLong(String key,long fallback){Object val=items.get(key);return val instanceof Number?((Number)val).longValue():fallback;}
   public JSONObject put(String key,Object value){items.put(key,value);return this;}
   public String optString(String key,String fallback){Object val=items.get(key);return val==null?fallback:val.toString();}
   public int optInt(String key){Object val=items.get(key);return val instanceof Number?((Number)val).intValue():0;}
   public int optInt(String key,int fallback){Object val=items.get(key);return val instanceof Number?((Number)val).intValue():fallback;}
   public long optLong(String key){Object val=items.get(key);return val instanceof Number?((Number)val).longValue():0;}
-  public String toString(){return items.toString();}
+  public String toString(){
+    // JVM-only adapter: snapshot remains greppable while the persisted data
+    // round-trips through bytes on disk like real org.json on Android.
+    try{
+      java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();
+      try(java.io.ObjectOutputStream objects=new java.io.ObjectOutputStream(out)){objects.writeObject(items);}
+      return "TEST-JOURNAL:"+java.util.Base64.getEncoder().encodeToString(out.toByteArray())+"\\n"+items.toString();
+    }catch(java.io.IOException failure){throw new AssertionError(failure);}
+  }
 }''',
 'org/json/JSONArray.java':'''package org.json;
 import java.util.ArrayList;
-public class JSONArray {
+public class JSONArray implements java.io.Serializable {
   final ArrayList<Object> entries=new ArrayList<>();
+  public JSONArray(){}
+  public JSONArray(java.util.Collection<?> entries){this.entries.addAll(entries);}
   public JSONArray put(Object o){entries.add(o);return this;}
   public int length(){return entries.size();}
   public JSONObject optJSONObject(int idx){Object o=idx>=0&&idx<entries.size()?entries.get(idx):null;return o instanceof JSONObject?(JSONObject)o:null;}
@@ -139,16 +162,45 @@ public class QueueHarness {
     Thread.sleep(200);
     ensure(resumed.snapshot().contains("status=discarded"),"Discarded task should stay historical");
     resumed.shutdown();
-    System.out.println("PASS: real queue engine compiled; pause, resume, cancel, confirmed discard, and original regression tests");
+    // A real private journal survives a new queue instance (simulated process
+    // restart); any actively transferring item must return as PAUSED.
+    java.io.File dir=java.nio.file.Files.createTempDirectory("wasp-queue-restart").toFile();
+    java.io.File checkpoint=new java.io.File(dir,"download-queue.json");
+    OfflineDownloadQueue firstRun=new OfflineDownloadQueue(store,s->{},checkpoint);
+    JSONArray pending=new JSONArray();
+    for(int i=0;i<40;i++)pending.put(new JSONObject().put("id","recover-"+i).put("title","Track "+i));
+    String restoredToken=firstRun.enqueue("artist","restart-artist","Restart catalogue","https://test.example",pending);
+    Thread.sleep(70);
+    ensure(firstRun.pause(restoredToken),"Active download failed to pause before simulated process death");
+    firstRun.shutdown();
+    for(int t=0;t<100 && (!checkpoint.isFile()||!OfflineQueueJournal.read(checkpoint).contains("status=paused"));t++)Thread.sleep(15);
+    ensure(checkpoint.isFile(),"No durable checkpoint was written");
+    OfflineDownloadQueue newProcess=new OfflineDownloadQueue(store,s->{},checkpoint);
+    String after=newProcess.snapshot();
+    ensure(after.contains("status=paused"),"Paused job missing after process recreation");
+    ensure(after.contains(restoredToken),"Restored job lost its token");
+    ensure(after.contains("active=0"),"Restarted job unexpectedly began downloading");
+    ensure(newProcess.resume(restoredToken),"Could not continue a persisted job");
+    boolean restoredCompleted=false;
+    for(int t=0;t<350;t++){
+      if(newProcess.snapshot().contains("status=complete") && newProcess.snapshot().contains("done=40")){
+        restoredCompleted=true;break;
+      }
+      Thread.sleep(15);
+    }
+    ensure(restoredCompleted,"Restored queue did not complete remaining songs");
+    newProcess.shutdown();
+    System.out.println("PASS: real queue engine compiled; pause, resume, cancel, safe discard, and crash-recovery checkpoint");
   }
 }'''
 }
 with TemporaryDirectory() as temporary:
-    d=Path(temporary); paths=[source]
+    d=Path(temporary); paths=[source,root/'app/src/main/java/online/playy/waspslate/OfflineQueueJournal.java']
     for name,content in fixtures.items():
         file=d/name;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(content);paths.append(file)
     cls=d/'classes';cls.mkdir()
-    run(['javac','-d',str(cls),*[str(p) for p in paths]],check=True,capture_output=True,text=True)
+    result=run(['javac','-d',str(cls),*[str(p) for p in paths]],capture_output=True,text=True)
+    if result.returncode: print(result.stderr); raise RuntimeError('javac failed')
     try: result=run(['java','-cp',str(cls),'online.playy.waspslate.QueueHarness'],capture_output=True,text=True,timeout=8)
     except __import__('subprocess').TimeoutExpired as e:
         print('TIMEOUT OUTPUT',e.stdout,e.stderr); raise

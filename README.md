@@ -1,3 +1,9 @@
+## v0.4.26 — Instant download feedback and crash-safe queue
+
+A tap on any Android track, playlist or artist Download button now **immediately** displays the user-provided transparent animated `loading.gif` and blocks duplicate taps while preparing song metadata. Playlist buttons show **Requesting......** alongside the spinner. When accepted, normal encrypted-download progress takes over; no audio-player action is triggered.
+
+The download queue now saves job metadata and each completed-song checkpoint into an app-private, atomic queue journal. When the process exits, is killed, or crashes, queued/in-progress jobs return as **Paused** on next launch. Open **General settings → Downloading → Continue** to finish the remaining tracks. The same storage ID and shared-download protection are preserved. Do not uninstall or clear app data. In-memory-only jobs from v0.4.25 cannot be reconstructed retroactively; persistence starts with jobs created under v0.4.26.
+
 ## v0.4.25 — Pause, Continue, Confirmed Cancel
 
 Download Queue now offers Pause on active jobs and side-by-side Continue / Cancel on paused or canceled jobs. Cancel opens a confirmation and safely removes only task-exclusive newly saved tracks, while preserving shared music. A canceled task can resume without revisiting the playlist page. See `RELEASE_NOTES.md`.

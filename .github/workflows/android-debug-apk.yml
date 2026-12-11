@@ -74,6 +74,7 @@ jobs:
           python3 tests/check_smart_offline_browser_0424.py
           python3 tests/compile_offline_store_stubs_0424.py
           python3 tests/check_pause_continue_cancel_0425.py
+          python3 tests/check_instant_download_resume_0426.py
       - name: Assemble debug APK
         run: bash ./gradlew --no-daemon assembleDebug
       - name: Verify debug APK is WASP, not Android Studio reference
@@ -91,6 +92,7 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.css'
           unzip -Z1 "$APK" | grep -qx 'assets/web/micro-sd-card.png'
           unzip -Z1 "$APK" | grep -qx 'assets/web/vinyl.gif'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/loading.gif'
           unzip -Z1 "$APK" | grep -qx 'assets/web/radio.webp'
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4

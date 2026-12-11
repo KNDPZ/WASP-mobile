@@ -4,7 +4,7 @@ q=(r/'app/src/main/java/online/playy/waspslate/OfflineDownloadQueue.java').read_
 a=(r/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text()
 s=(r/'app/src/main/java/online/playy/waspslate/OfflineMusicStore.java').read_text()
 g=(r/'app/build.gradle').read_text()
-assert "versionName '0.4.25'" in g and 'versionCode 30' in g
+assert "versionName '0.4.26'" in g and 'versionCode 31' in g
 assert 'synchronized boolean pause(String token)' in q
 assert 'synchronized boolean resume(String token)' in q
 assert 'boolean discard(String token)' in q

@@ -155,6 +155,7 @@ jobs:
           python3 tests/check_smart_offline_browser_0424.py
           python3 tests/compile_offline_store_stubs_0424.py
           python3 tests/check_pause_continue_cancel_0425.py
+          python3 tests/check_instant_download_resume_0426.py
       - name: Restore original signing keystore securely
         if: steps.release.outputs.publish == 'true'
         env:

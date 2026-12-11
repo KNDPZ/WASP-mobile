@@ -290,8 +290,11 @@
  $('waspPlayingRadio').addEventListener('click',startSongRadio);
  $('waspPlayingDownload').addEventListener('click',async()=>{
    const track=window.waspMobileCurrentTrack?.();
-   if(!track)return;
-   await window.waspMobileDownloadTrack?.(track);
+   const button=$('waspPlayingDownload');
+   if(!track||button.disabled)return;
+   const pending=window.waspDownloadRequestStart?.(button);
+   try{await window.waspMobileDownloadTrack?.(track);}
+   finally{await window.waspDownloadRequestEnd?.(pending);}
  });
  function closeQueue(){queueBox.hidden=true;$('waspPlayingUpNext').setAttribute('aria-expanded','false');}
  function openQueue(){

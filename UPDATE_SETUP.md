@@ -1,7 +1,9 @@
-# WASP v0.4.25 — Update notes
+# WASP v0.4.26 — Upgrade and rollback notes
 
-Only use this update over the v0.4.24 Android project. VersionCode: 30. Application ID: `online.playy.waspslate`.
-
-The queue is still in-process; reopening after process death does not restore a paused task, but previously completed encrypted recordings are preserved and automatically reused when the download is started again. Confirmed cancellation removes only files that the current queue can prove were newly saved by that task and are not used elsewhere. An existing canceled job from the prior app run cannot be reconstructed without persistent job history.
-
-Use `DEPLOY_POWERSHELL.md` for copy-ready Windows commands. No website changes are required.
+- Version name `0.4.26`; version code `31`. Sign with the existing permanent keystore.
+- Install over the current app without uninstalling or clearing app data. Saved encrypted music and settings remain on the phone.
+- New download requests immediately show the bundled animated GIF. Existing audio playback is not paused or stopped.
+- Queue records made by v0.4.26 survive process death and resume only on user action.
+- Jobs from older builds were never persisted and cannot be recovered retroactively; existing saved tracks remain available for deduplicated re-download requests.
+- Full ZIP contains the complete app. Update-only ZIP is overlaid on a clean v0.4.25 checkout, preserving file paths.
+- There are no D1 migrations, Cloudflare Worker changes, server changes or new permissions.
