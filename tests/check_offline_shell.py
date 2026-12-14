@@ -11,7 +11,7 @@ java=(root/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_te
 static=(root/'app/src/main/java/online/playy/waspslate/StaticWaspAssets.java').read_text(encoding='utf8')
 checks={
  'real WASP player is bundled':'id="player"' in index and 'id="audio"' in index,
- 'bundled original app version':'v18.8.0c' in index and 'v18.8.0c' in app,
+ 'bundled web core and mobile version label':'WASP Mobile v0.4.29' in index and 'v18.8.0c' in app,
  'mobile menu includes settings tile':'settings: "Settings"' in app and 'k !== "user"' in app,
  'mobile server button replaces login':'id="slateServerButton"' in index and '#accountMenu {display:none !important;}' in (public/'slate.css').read_text(),
  'multiple servers in dropdown':'window.waspSlateUpdate' in slate and 'payload.servers' in slate,

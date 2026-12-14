@@ -1,3 +1,7 @@
+## WASP Mobile v0.4.29
+
+One-push mobile update: server-synchronized Home marque, 12-month HIVE artist listening trend with offline cached snapshots, refresh of selected server, top pull-down menu gesture, and jump controls for downloaded songs/albums/artists/playlists. See `RELEASE_NOTES.md`.
+
 ## v0.4.27 — Downloaded Songs Artwork
 
 - On **General settings → Downloaded songs**, display saved local track-cover thumbnails in **Songs**, **Size**, and individual song rows in **Artists** (no artist photos).

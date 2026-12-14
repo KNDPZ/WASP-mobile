@@ -252,6 +252,42 @@ public final class MainActivity extends Activity {
         if(servers.isEmpty()&&!usingOfflineSlate){showSection(Section.HOME);return;}
         section=Section.HOME;overlay.setVisibility(View.GONE);
     }
+    private void openMenuAfterPull(){
+        if(section!=Section.HOME)closeSettings();
+        if(web!=null)web.evaluateJavascript(
+            "if(!document.body.classList.contains('mobile-nav-open'))document.getElementById('mobileNavToggle')?.click();",null);
+    }
+    private void installNativePullDown(ScrollView scroll){
+        final float[] start={Float.NaN};
+        scroll.setOnTouchListener((v,event)->{
+            if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
+                start[0]=scroll.getScrollY()<=2?event.getY():Float.NaN;
+            }else if(event.getActionMasked()==android.view.MotionEvent.ACTION_UP){
+                if(!Float.isNaN(start[0])&&scroll.getScrollY()<=2&&event.getY()-start[0]>dp(94)){
+                    start[0]=Float.NaN;openMenuAfterPull();return true;
+                }
+                start[0]=Float.NaN;
+            }else if(event.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL){start[0]=Float.NaN;}
+            return false;
+        });
+    }
+    private void installDownloadedJumpButtons(ScrollView scroll){
+        LinearLayout controls=row();controls.setBackground(shape(ELEVATED,24));
+        controls.setPadding(dp(4),dp(3),dp(4),dp(3));
+        Button up=button("↑",false);up.setContentDescription("Go to first downloaded item");
+        Button down=button("↓",false);down.setContentDescription("Go to last downloaded item");
+        up.setTextColor(ACCENT);down.setTextColor(ACCENT);
+        controls.addView(up,new LinearLayout.LayoutParams(dp(46),dp(47)));
+        controls.addView(down,new LinearLayout.LayoutParams(dp(46),dp(47)));
+        FrameLayout.LayoutParams at=new FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.RIGHT);
+        at.rightMargin=dp(16);at.bottomMargin=dp(20);
+        overlay.addView(controls,at);
+        controls.setVisibility(View.GONE);
+        scroll.setOnScrollChangeListener((v,x,y,oldx,oldy)->controls.setVisibility(y>dp(175)?View.VISIBLE:View.GONE));
+        up.setOnClickListener(v->scroll.smoothScrollTo(0,0));
+        down.setOnClickListener(v->scroll.post(()->scroll.smoothScrollTo(0,
+            Math.max(0,scroll.getChildAt(0).getHeight()-scroll.getHeight()))));
+    }
     private void renderSection(){
         updateStatusLabel=null;
         generalDownloadButton=null;
@@ -266,6 +302,8 @@ public final class MainActivity extends Activity {
         overlay.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout page=column();page.setPadding(dp(22),dp(27),dp(22),dp(22));
         scroll.addView(page,new ScrollView.LayoutParams(-1,-2));
+        installNativePullDown(scroll);
+        if(section==Section.DOWNLOADS)installDownloadedJumpButtons(scroll);
         lastRenderedSection=section;
         if(preserveY>0)scroll.post(()->scroll.scrollTo(0,preserveY));
         if(section==Section.HOME){renderWelcome(page);return;}
@@ -404,7 +442,7 @@ public final class MainActivity extends Activity {
         space(summary,4);
         summary.addView(text(formatBytes(offlineMusic.occupiedBytes())+" · encrypted on this phone",12,MUTED,false));
         LinearLayout toolbar=row();page.addView(toolbar);
-        for(String sort:new String[]{"Songs","Artists","Size","Playlists"}){
+        for(String sort:new String[]{"Songs","Albums","Artists","Size","Playlists"}){
             String key=sort.toLowerCase(Locale.ROOT);
             smallButton(toolbar,sort,key.equals(downloadSort),()->{downloadSort=key;renderSection();});
         }
@@ -426,6 +464,11 @@ public final class MainActivity extends Activity {
         Comparator<JSONObject> order;
         if("artists".equals(downloadSort))
             order=Comparator.comparing((JSONObject v)->v.optString("artist","").toLowerCase(Locale.ROOT)).thenComparing(byName);
+        else if("albums".equals(downloadSort))
+            order=Comparator.comparing((JSONObject v)->{
+                String album=v.optString("album","").trim();
+                return (album.isEmpty()?"Unknown album":album).toLowerCase(Locale.ROOT);
+            }).thenComparing((JSONObject v)->v.optString("artist","").toLowerCase(Locale.ROOT)).thenComparing(byName);
         else if("size".equals(downloadSort))
             order=Comparator.comparingLong((JSONObject v)->v.optLong("bytes",0)).thenComparing(byName);
         else order=byName;
@@ -532,7 +575,8 @@ public final class MainActivity extends Activity {
             songs.sort(order);
             String lastGroup="";
             for(JSONObject song:songs){
-                String group="artists".equals(downloadSort)?song.optString("artist","Unknown artist"):"";
+                String group="artists".equals(downloadSort)?song.optString("artist","Unknown artist"):
+                    "albums".equals(downloadSort)?(song.optString("album","").trim().isEmpty()?"Unknown album":song.optString("album")):"";
                 if(!group.isEmpty()&&!group.equals(lastGroup)){
                     TextView header=text(group,14,ACCENT,true);page.addView(header);space(page,7);lastGroup=group;
                 }
@@ -1273,6 +1317,27 @@ public final class MainActivity extends Activity {
     }
     /** A bounded, same-origin bridge for downloaded music; no arbitrary file paths. */
     private final class OfflineMusicBridge {
+        private String artistTrendKey(String name){
+            String artist=String.valueOf(name).trim().toLowerCase(Locale.ROOT);
+            return "artist_hive_0429_"+Integer.toHexString(artist.hashCode());
+        }
+        @JavascriptInterface public String artistTrend(String artist){
+            if(artist==null||artist.trim().isEmpty()||artist.length()>200)return "null";
+            return getSharedPreferences(PREFS,MODE_PRIVATE).getString(artistTrendKey(artist),"null");
+        }
+        @JavascriptInterface public void rememberArtistTrend(String artist,String json){
+            if(usingOfflineSlate||usingLocalDownloads||activeOrigin==null||
+               StaticWaspAssets.OFFLINE_ORIGIN.equals(activeOrigin)||
+               artist==null||artist.trim().isEmpty()||artist.length()>200||json==null||json.length()>70000)return;
+            try{
+                JSONObject data=new JSONObject(json);
+                JSONArray days=data.optJSONArray("days");
+                if(!data.optBoolean("ok")||days==null||days.length()>400||
+                   !artist.equalsIgnoreCase(data.optString("artist","")))return;
+                getSharedPreferences(PREFS,MODE_PRIVATE).edit()
+                    .putString(artistTrendKey(artist),json).apply();
+            }catch(Exception ignored){}
+        }
         @JavascriptInterface public String list(){return offlineMusic.snapshot();}
         // Offline playlists are local-only app metadata; no account or server calls.
         @JavascriptInterface public String localPlaylists(){
@@ -1383,7 +1448,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.17");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.29");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");
@@ -1462,6 +1527,10 @@ public final class MainActivity extends Activity {
     }
     private void handleNativeRoute(Uri uri){
         String action=uri.getHost();
+        if("refresh".equals(action)){
+            if(web!=null){web.reload();toast("Refreshing current WASP page");}
+            return;
+        }
         if("settings".equals(action)){showSection(Section.GENERAL);return;}
         if("accounts".equals(action)){showSection(Section.ACCOUNTS);return;}
         if("servers".equals(action)){showSection(Section.SERVERS);return;}

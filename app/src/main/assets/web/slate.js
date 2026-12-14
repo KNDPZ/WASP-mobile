@@ -90,7 +90,7 @@
       const subtitle=cell('slate-url',s.host);entry.appendChild(subtitle);
       if(s.username){const a=cell('slate-active',s.username+(s.role?' · '+s.role:''));entry.appendChild(a);}
       if(s.id===payload.active){entry.appendChild(cell('slate-active','● Selected server'));}
-      entry.addEventListener('click',()=>{close();if(s.id!==payload.active)nativeAction('switch/'+encodeURIComponent(s.id));});
+      entry.addEventListener('click',()=>{close();nativeAction(s.id===payload.active?'refresh':'switch/'+encodeURIComponent(s.id));});
       drop.appendChild(entry);
     }
     const local=document.createElement('button');local.type='button';
@@ -102,7 +102,7 @@
     title.append(icon,document.createTextNode('Offline mode'));local.append(title);
     local.append(cell('slate-url','Downloaded music · Stored on this phone'));
     if(payload.offlineMode)local.append(cell('slate-active','● Selected source'));
-    local.addEventListener('click',()=>{close();if(!payload.offlineMode)nativeAction('local');});drop.appendChild(local);
+    local.addEventListener('click',()=>{close();nativeAction(payload.offlineMode?'refresh':'local');});drop.appendChild(local);
     const settings=document.createElement('button');settings.type='button';settings.className='slate-server-action';settings.textContent='Manage servers & accounts';settings.addEventListener('click',()=>{close();nativeAction('settings');});drop.appendChild(settings);
     btn.firstChild.textContent=payload.offlineMode?'Offline ':'Server ';
   };

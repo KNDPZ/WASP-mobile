@@ -17,7 +17,7 @@ index=(assets/'index.html').read_text()
 local=(assets/'offline-library.js').read_text()
 slate=(assets/'slate.js').read_text()
 gradle=(root/'app/build.gradle').read_text()
-assert "versionName '0.4.28'" in gradle and 'versionCode 33' in gradle
+assert "versionName '0.4.29'" in gradle and 'versionCode 34' in gradle
 assert "applicationId 'online.playy.waspslate'" in gradle
 assert 'WaspOffline' in activity and 'new OfflineMusicStore(this)' in activity
 assert '@JavascriptInterface public void downloadTrack(String json)' in activity
@@ -39,7 +39,7 @@ assert "window.waspMobileDownloadPlaylist=async p=>" in app
 assert 'data-download-playlist' in app and 'waspMobileDownloadPlaylist' in app
 assert "downloaded: \"Downloaded playlists\"" in app
 assert "renderDownloadedPlaylists" in app and 'micro-sd-card.png' in app
-assert 'micro-sd-card.png' in slate and "nativeAction('local')" in slate
+assert 'micro-sd-card.png' in slate and "nativeAction(payload.offlineMode?'refresh':'local')" in slate
 assert (assets/'micro-sd-card.png').is_file()
 assert 'id="waspRepeatBadge"' in index
 assert 'repeatBadge.textContent=count' in mobile
