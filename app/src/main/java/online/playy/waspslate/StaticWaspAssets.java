@@ -12,7 +12,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Serve exact v18.8.0c frontend assets from the APK on the active server's origin.
+/** Serve the stable v18.8.0c-derived mobile frontend assets from the APK on the active server's origin.
  * APIs, images generated from media, uploads and audio are NOT intercepted and go
  * to that server through normal WebView same-origin networking and cookies.
  */
@@ -69,7 +69,7 @@ public final class StaticWaspAssets {
             // Static files are permanently installed inside the APK; WebView may
             // additionally cache versioned JS/CSS/image bytes locally.
             headers.put("Cache-Control",path.endsWith(".html")?"no-cache":"public, max-age=86400");
-            headers.put("X-WASP-Slate","bundled-v18.8.0c");
+            headers.put("X-WASP-Slate","bundled-slate0.4.30");
             return new WebResourceResponse(mime(path),path.endsWith(".html")||path.endsWith(".js")||path.endsWith(".mjs")||path.endsWith(".css")||path.endsWith(".json")?"UTF-8":null,
                 200,"OK",headers,context.getAssets().open("web"+path));
         }catch(IOException e){return offline?response("text/plain",404,"Missing bundled asset"):null;}

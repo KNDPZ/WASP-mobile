@@ -1205,6 +1205,8 @@ public final class MainActivity extends Activity {
             smallButton(line,"Log in",true,()->loginDialog(s));
             smallButton(line,"Log out",false,()->logoutDialog(s));
             space(c,7);
+            fullButton(c,"Create account",false,()->registerDialog(s));
+            space(c,7);
             LinearLayout more=row();c.addView(more);
             smallButton(more,"Use server",false,()->{openServer(s);closeSettings();});
             smallButton(more,"Account options",false,()->openAccountWebsite(s));
@@ -1252,7 +1254,9 @@ public final class MainActivity extends Activity {
                         password.setText("");
                         servers.setProfile(server,r.username,r.role);
                         dialog.dismiss();toast("Signed in to "+host(server.url)+" as "+r.username);
-                        if(server.id.equals(servers.activeId)&&web!=null)web.reload();
+                        if(server.id.equals(servers.activeId)&&!usingOfflineSlate){
+                            closeSettings();notifyWebSessionChanged("login");
+                        }
                         updateWebMenu();if(section==Section.ACCOUNTS)renderSection();
                     });
                 });
@@ -1263,6 +1267,67 @@ public final class MainActivity extends Activity {
                     .setPositiveButton("Continue anyway",(d,w)->login.run()).setNegativeButton("Cancel",null).show();
             }else login.run();
         }));dialog.show();
+    }
+    /** Sign-up is native, per-server and does not reload WebView or its audio player. */
+    private void registerDialog(ServerRegistry.Entry server){
+        LinearLayout form=column();form.setPadding(dp(18),dp(8),dp(18),dp(5));
+        form.addView(text(server.url,12,MUTED,false));space(form,10);
+        form.addView(text("Username (3–32 characters)",12,WHITE,true));space(form,6);
+        EditText username=input("Username","");form.addView(username);space(form,12);
+        form.addView(text("Password (at least 8 characters)",12,WHITE,true));space(form,6);
+        EditText password=input("Password","");
+        password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        form.addView(password);space(form,12);
+        form.addView(text("Confirm password",12,WHITE,true));space(form,6);
+        EditText confirm=input("Confirm password","");
+        confirm.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        form.addView(confirm);
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Create WASP account · "+host(server.url))
+            .setView(form).setPositiveButton("Register",null).setNegativeButton("Cancel",null).create();
+        dialog.setOnShowListener(shown->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String user=username.getText().toString().trim(),pass=password.getText().toString(),again=confirm.getText().toString();
+            if(!user.matches("[A-Za-z0-9_-]{3,32}")||pass.length()<8||!pass.equals(again)){
+                toast("Enter a valid username and matching passwords (8+ characters).");return;
+            }
+            Runnable register=()->{
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+                worker.execute(()->{
+                    ServerProbe.Result verified=ServerProbe.check(server.url);
+                    ServerSessionClient.SessionResult r=verified.reachable&&verified.waspDetected
+                        ? ServerSessionClient.register(server.url,user,pass,again):null;
+                    ServerSessionClient.SessionResult login=r!=null&&r.success
+                        ? ServerSessionClient.login(server.url,user,pass):null;
+                    ui.post(()->{
+                        if(destroyed)return;
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        if(r==null||!r.success){toast(r==null?"Server unreachable or not recognized as WASP.":r.message);return;}
+                        password.setText("");confirm.setText("");dialog.dismiss();
+                        if(login!=null&&login.success){
+                            servers.setProfile(server,login.username,login.role);
+                            toast("WASP account created and signed in.");
+                            if(server.id.equals(servers.activeId)&&!usingOfflineSlate){closeSettings();notifyWebSessionChanged("login");}
+                            updateWebMenu();
+                        }else{
+                            toast("Account created. Please sign in through Account management.");
+                            if(section==Section.ACCOUNTS)renderSection();
+                        }
+                    });
+                });
+            };
+            if(ServerAddress.isHttp(server.url)){
+                new AlertDialog.Builder(this).setTitle("Password over HTTP")
+                    .setMessage("Your password may be intercepted on this insecure connection. Prefer HTTPS.")
+                    .setPositiveButton("Continue anyway",(d,w)->register.run())
+                    .setNegativeButton("Cancel",null).show();
+            }else register.run();
+        }));dialog.show();
+    }
+    private void notifyWebSessionChanged(String reason){
+        if(web!=null && !usingOfflineSlate && !destroyed){
+            // Fixed internal action names only. Never inject usernames or passwords.
+            final String action="logout".equals(reason)?"logout":"login";
+            web.evaluateJavascript("window.waspSlateSessionChanged && window.waspSlateSessionChanged('"+action+"');",null);
+        }
     }
     private void logoutDialog(ServerRegistry.Entry s){
         new AlertDialog.Builder(this).setTitle("Log out of "+host(s.url)+"?")
@@ -1284,13 +1349,16 @@ public final class MainActivity extends Activity {
     }
     private void finishLogout(ServerRegistry.Entry s){
         ServerSessionClient.forgetLocalSession(s.url);servers.setProfile(s,"","");
-        if(s.id.equals(servers.activeId)&&web!=null)web.reload();
+        if(s.id.equals(servers.activeId)&&!usingOfflineSlate)notifyWebSessionChanged("logout");
         updateWebMenu();if(section==Section.ACCOUNTS)renderSection();
         toast("Local account cleared for "+host(s.url));
     }
     private void openAccountWebsite(ServerRegistry.Entry s){
-        openServer(s);closeSettings();
-        if(web!=null)web.loadUrl(s.url+"#settings");
+        if(!s.id.equals(servers.activeId))openServer(s);
+        closeSettings();
+        if(web!=null&&!usingOfflineSlate){
+            web.evaluateJavascript("window.location.hash='#profile/account';",null);
+        }
     }
 
     /** JS bridge only accepts bounded playback metadata; never URLs or commands from a page. */
@@ -1448,7 +1516,7 @@ public final class MainActivity extends Activity {
         settings.setUseWideViewPort(true);settings.setLoadWithOverviewMode(true);
         settings.setBuiltInZoomControls(false);settings.setGeolocationEnabled(false);
         if(Build.VERSION.SDK_INT>=26)settings.setSafeBrowsingEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.29");
+        settings.setUserAgentString(settings.getUserAgentString()+" WASP/0.4.30");
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
         web.addJavascriptInterface(new NativeMediaBridge(),"WaspNativeMedia");

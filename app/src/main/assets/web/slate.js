@@ -67,6 +67,22 @@
     window.WebSocket=class OfflineWebSocket {constructor(){throw new Error('Offline mode blocks network sockets.');}};
     window.EventSource=class OfflineEventSource {close(){} addEventListener(){} removeEventListener(){}};
   }
+  // Existing web dialogs remain for desktop previews, but Android credentials
+  // are entered only through native Account Management (per-server cookies).
+  document.addEventListener('click',event=>{
+    const action=event.target.closest('#signinRequiredLogin,#signinRequiredRegister,#settingsSignIn,#gear');
+    if(!action||!window.matchMedia('(max-width:760px)').matches)return;
+    if(action.id==='gear'&&window.waspSlateAccountActive?.())return;
+    event.preventDefault();event.stopImmediatePropagation();
+    document.getElementById('signinRequiredDlg')?.close?.();
+    window.location.href='waspslate://accounts';
+  },true);
+  window.addEventListener('message',event=>{
+    if(event.data?.type!=='wasp:mobile-accounts')return;
+    const featured=document.querySelector('iframe.spframe');
+    if(!featured || event.source!==featured.contentWindow)return;
+    window.location.href='waspslate://accounts';
+  });
   function close(){drop.hidden=true;btn.setAttribute('aria-expanded','false');}
   function nativeAction(value){window.location.href='waspslate://'+value;}
   btn.addEventListener('click',e=>{e.stopPropagation();drop.hidden=!drop.hidden;btn.setAttribute('aria-expanded',String(!drop.hidden));});

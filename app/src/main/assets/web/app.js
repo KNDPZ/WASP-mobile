@@ -337,7 +337,12 @@ function applySidebarCredits(){
 }
 function adSlot() {
   const ad = site.ad;
-  if (!ad || !ad.enabled || !ad.html.trim()) return "";
+  // The approved ten-slide WASP pack is the local fallback. Keep any
+  // administrator-configured slideshow/advertisement from the connected server.
+  if(!ad || !ad.enabled || !String(ad.html||'').trim()){
+    if(isWaspOfflineMode())return '';
+    return `<div class="spslot"><iframe class="spframe" title="WASP featured slides" sandbox="${AD_SANDBOX}" referrerpolicy="no-referrer" loading="lazy" style="height:340px" src="/slate-featured.html?v=0.4.30"></iframe></div>`;
+  }
   return `<div class="spslot"><iframe class="spframe" title="Featured" sandbox="${AD_SANDBOX}" referrerpolicy="no-referrer" style="height:${ad.height}px" srcdoc="${esc(adDoc(ad.html, adStats()))}"></iframe></div>`;
 }
 applySite();
@@ -810,10 +815,11 @@ function updatePublishNoticeBadges(){
   });
 }
 let lastNavMarkup = null;
+let slateProfileAvatar='';
 function renderNav(tab) {
-  const entries=mobileNavMedia.matches?[['home','Home'],...Object.entries(TABS)]:Object.entries(TABS);
+  const entries=mobileNavMedia.matches?[["profile",currentAccount?.authenticated?"Bio":"Bio / Log in"],...Object.entries(TABS)]:Object.entries(TABS);
   const markup = entries.filter(([k]) => k !== "user" || currentAccount?.authenticated || isWaspOfflineMode()).map(([k, v]) =>
-    `<a class="nav-item" href="#${k}" aria-label="${esc(v)}" data-label="${esc(v)}"${(k === tab || (k === "home" && tab === "")) ? ' aria-current="page"' : ""}><span class="nav-icon-frame" aria-hidden="true"><img class="nav-icon${["hearts","stars"].includes(k) ? " nav-icon-color" : ""}" src="${NAV_ICONS[k]}" alt=""></span><span class="nav-label">${esc(v)}</span></a>`).join("");
+    `<a class="nav-item" href="#${k}" aria-label="${esc(v)}" data-label="${esc(v)}"${(k === tab || (k === "home" && tab === "")) ? ' aria-current="page"' : ""}><span class="nav-icon-frame${k==='profile'?' slate-avatar-frame':''}" aria-hidden="true"><img class="nav-icon${["hearts","stars"].includes(k) ? " nav-icon-color" : ""}${k==='profile'&&slateProfileAvatar?' slate-profile-nav-avatar':''}" src="${k==='profile'?(slateProfileAvatar||'/nav-icons/user.png'):NAV_ICONS[k]}" alt=""></span><span class="nav-label">${esc(v)}</span></a>`).join("");
   if(markup!==lastNavMarkup){
     hideSidebarTooltip();
     $("#nav").innerHTML=markup;
@@ -1307,6 +1313,16 @@ function renderPage() {
   }
   if(isWaspOfflineMode() && a==='userplaylist'){
     renderMyOfflinePlaylist($('#list'),dec(arg));return;
+  }
+  // WASP Mobile social profiles are an isolated view inside #list.
+  // The Android playback engine and offline downloads remain mounted.
+  if (a === "profile") {
+    renderNav('profile');renderSub('',null);noView();
+    const mount=$('#list');mount.innerHTML='<p class="muted">Loading your profile…</p>';
+    import('/slate-profile.mjs?v=0.4.30').then(({renderMobileProfile})=>{
+      if(parse().a==='profile')return renderMobileProfile(mount,arg,currentAccount);
+    }).catch(e=>{if(parse().a==='profile')mount.textContent=e.message||'Profiles are not supported by this server.';});
+    return;
   }
   if (a === "user") {
     renderNav("user");renderSub("",null);
@@ -2891,7 +2907,10 @@ function playlistTile(p, subtext) {
   const saved=Boolean(p.downloaded||local?.complete);
   const marker=saved?`<span class="wasp-offline-tile-tag" title="Downloaded on this phone">✓ Offline</span>`:
     local?.saved>0?`<span class="wasp-offline-tile-tag partial" title="${local.saved} of ${local.total} songs already stored">${local.saved}/${local.total} local</span>`:'';
-  return `<div class="tile sq pltile"><div class="covwrap"><a class="covlink" href="#playlist/${enc(p.id)}" aria-label="Open ${esc(p.name)}">${mosaic(p)}</a><span class="fabcell"><button type="button" class="fab" data-playpl="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></span></div><a class="ttl" href="#playlist/${enc(p.id)}"><b>${esc(p.name)} ${marker}</b><span class="muted">${esc(subtext || plural(n, "song"))}</span></a></div>`;
+  const localOwner=(!p.origin&&/^[0-9a-f-]{36}$/i.test(String(p.user_id||''))&&p.username);
+  const owner=localOwner?`<span class="playlist-owner-caption">by <a class="playlist-owner-link" href="#profile/discover/${enc(p.user_id)}">${esc(p.username)}</a> · ${plural(n,'song')}</span>`:
+    `<span class="muted">${esc(subtext || plural(n,'song'))}</span>`;
+  return `<div class="tile sq pltile"><div class="covwrap"><a class="covlink" href="#playlist/${enc(p.id)}" aria-label="Open ${esc(p.name)}">${mosaic(p)}</a><span class="fabcell"><button type="button" class="fab" data-playpl="${esc(p.id)}" aria-label="Play ${esc(p.name)}"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></span></div><div class="ttl"><a href="#playlist/${enc(p.id)}"><b>${esc(p.name)} ${marker}</b></a>${owner}</div></div>`;
 }
 function playlistGrid(el, recent) {
   let l = playlists.filter((p) => !p.downloaded && (!query || p.name.toLowerCase().includes(query)));
@@ -2943,7 +2962,9 @@ function playlistReactControls(p) {
 function playlistHero(p,ids,subtitle){
  // Use the same source-aware cover and failure fallback as playlist cards.
  const cover=mosaic(p);
- return `<div class="playlist-detail-hero"><div class="playlist-detail-cover">${cover}</div><h1>${esc(p.name)}</h1><p class="muted">${esc(subtitle)}</p><div class="playlist-detail-actions">${p.downloaded?'<span class="muted"><img class="offline-mini-icon" src="/micro-sd-card.png" alt=""> Stored on this device</span>':`${playlistReactControls(p)}<button class="btn playlist-copy" data-copy-playlist="${esc(p.id)}" title="Copy playlist to your account" aria-label="Copy playlist">＋ Copy to my playlists</button><button class="btn ghost playlist-download" data-download-playlist="${esc(p.id)}" title="Save encrypted songs locally" aria-label="Download playlist to this phone">↓ Download playlist</button>`}</div></div>`;
+ const creator=(!p.origin&&/^[0-9a-f-]{36}$/i.test(String(p.user_id||''))&&p.username)?
+    `<a class="playlist-owner-link" href="#profile/discover/${enc(p.user_id)}">by ${esc(p.username)}</a>`:esc(subtitle);
+ return `<div class="playlist-detail-hero"><div class="playlist-detail-cover">${cover}</div><h1>${esc(p.name)}</h1><p class="muted">${creator}</p><div class="playlist-detail-actions">${p.downloaded?'<span class="muted"><img class="offline-mini-icon" src="/micro-sd-card.png" alt=""> Stored on this device</span>':`${playlistReactControls(p)}<button class="btn playlist-copy" data-copy-playlist="${esc(p.id)}" title="Copy playlist to your account" aria-label="Copy playlist">＋ Copy to my playlists</button><button class="btn ghost playlist-download" data-download-playlist="${esc(p.id)}" title="Save encrypted songs locally" aria-label="Download playlist to this phone">↓ Download playlist</button>`}</div></div>`;
 }
 function playlistPage(el, id) {
   const remote=peerPlaylists.find(p=>p.id===id) || playlists.find(p=>p.id===id && p.origin) || ratedPlaylistCache.find(p=>p.id===id && p.origin);
@@ -4155,6 +4176,16 @@ async function refreshAccount(){
   $("#whoami").textContent=currentAccount?.authenticated?currentAccount.username:"Sign In";
   $("#accountMenu").classList.toggle("signed-in",!!currentAccount?.authenticated);
   if(!currentAccount?.authenticated)$("#accountDrop").classList.add("hidden");
+  window.waspSlateAccountActive=()=>Boolean(currentAccount?.authenticated&&currentAccount?.role==='user');
+  // Only server-issued avatar routes are used as mobile menu thumbnails.
+  if(currentAccount?.authenticated&&currentAccount?.role==='user'&&!isWaspOfflineMode()){
+    fetch('/api/social/me',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(profile=>{
+      const avatar=String(profile?.avatar_url||'');
+      const next=/^\/social\/avatar\/[0-9a-f-]{36}(?:\?v=\d+)?$/i.test(avatar)?avatar:'';
+      if(next!==slateProfileAvatar){slateProfileAvatar=next;lastNavMarkup=null;renderNav(parse().a);}
+    }).catch(()=>{});
+  }else if(slateProfileAvatar){slateProfileAvatar='';lastNavMarkup=null;renderNav(parse().a);}
+
   updatePublishNoticeBadges();
   // Local public announcements belong to every visitor, including guests.
   void pollServerAnnouncements();
@@ -4655,9 +4686,26 @@ $("#accountMenu").addEventListener("mouseenter",()=>{if(currentAccount?.authenti
 $("#accountMenu").addEventListener("mouseleave",()=>$("#accountDrop").classList.add("hidden"));
 $("#gear").addEventListener("click",e=>{if(currentAccount?.authenticated){e.stopPropagation();$("#accountDrop").classList.toggle("hidden");}});
 document.addEventListener("click",e=>{if(!e.target.closest("#accountMenu"))$("#accountDrop").classList.add("hidden");});
-$("#userLogout").onclick=async()=>{try{sessionStorage.removeItem(QUEUE_KEY);}catch{}await fetch("/api/logout",{method:"POST"});location.href="/#home";location.reload();};
+// In WASP Mobile, all account sign-in/out actions are native and must not reload the player.
+$("#userLogout").onclick=()=>{window.location.href="waspslate://accounts";};
 window.addEventListener("hashchange",()=>{refreshAccount();});
 refreshAccount();
+// Native Android Account management changes cookies without reloading WebView,
+// keeping the one audio element and all queue/download state alive.
+window.waspSlateSessionChanged=async function(action='refresh'){
+  await refreshAccount();
+  if(action==='login'){
+    if(currentAccount?.role==='user'){
+      const already=location.hash==='#profile';location.hash='#profile';
+      if(already)render();
+    }
+  }else if(action==='logout' && ['profile','user','userplaylist'].includes(parse().a)){
+    location.hash='#home';
+  }else if(parse().a==='profile')render();
+};
+window.addEventListener('wasp:profile-photo-changed',()=>{
+  slateProfileAvatar='';lastNavMarkup=null;void refreshAccount();
+});
 
 paintRepeat(); paintVol(); paintReact(); paintShuffle(); renderQueue();
 load();

@@ -1,0 +1,30 @@
+/* v0.4.30: live network boot trace behind the ORIGINAL WASP GIF and bar.
+   Solid black, no gradients/scanlines, no visible log scrollbars. */
+#boot.boot{background:#050505;isolation:isolate;overflow:hidden}
+#boot .slate-boot-trace{position:absolute;inset:0;z-index:0;pointer-events:none;
+  display:flex;flex-direction:column;padding:13px;gap:6px;overflow:hidden;
+  background:#050505;color:#7aff80;font:10px/1.45 ui-monospace,Consolas,monospace}
+#boot .slate-boot-heading{width:min(100%,580px);display:flex;justify-content:space-between;
+  font-weight:800;letter-spacing:.12em;color:#63ff69}
+#boot .slate-boot-log{width:min(100%,580px);min-height:0;flex:1;margin:0;padding:3px 0 5px;list-style:none;
+  overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+#boot .slate-boot-log::-webkit-scrollbar{display:none;width:0;height:0}
+#boot .slate-boot-log li{padding:2px 0;overflow-wrap:anywhere;animation:slate-log-in .12s steps(5,end)}
+#boot .slate-boot-log li[data-type="error"]{color:#ff7979}
+#boot .slate-boot-log li[data-type="ok"]{color:#d1ffb8}
+#boot .slate-boot-actions{display:flex;align-items:center;gap:9px;width:min(100%,580px);pointer-events:auto}
+#boot .slate-boot-actions button{border:1px solid #2d8735;background:#070f08;color:#96ffa5;
+ border-radius:5px;padding:8px 10px;font:700 10px ui-monospace,Consolas,monospace}
+#boot .boot-icon-wrap,#boot .boot-track,#boot .boot-what{position:relative;z-index:2;pointer-events:none}
+/* Keep the existing animation fully visible while logs scroll underneath. */
+#boot .boot-icon-wrap{filter:drop-shadow(0 0 12px #050505)}
+@keyframes slate-log-in{from{opacity:0}to{opacity:1}}
+@media(max-width:760px){
+ #boot .slate-boot-trace{padding:9px;gap:4px}
+ #boot .slate-boot-log{width:100%;padding-bottom:2px;font-size:9px;line-height:1.35}
+ #boot .slate-boot-heading{width:100%}
+ #boot .slate-boot-actions{width:100%;padding-bottom:3px}
+ /* Original animation is never displaced by diagnostics. */
+ #boot .boot-icon-wrap,#boot .boot-track,#boot .boot-what{flex:none}
+}
+@media(prefers-reduced-motion:reduce){#boot .slate-boot-log li{animation:none}}

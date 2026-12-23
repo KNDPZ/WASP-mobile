@@ -10,6 +10,18 @@
  document.body.classList.add('wasp-mobile-shell');
  const eligible=()=>window.matchMedia('(max-width:760px)').matches;
  const buttons=[...tabs.querySelectorAll('[data-wasp-tab]')];
+ // The three-column browse menu opens native sign-in for guests. Signed-in
+ // users open the in-page Bio, using the menu thumbnail from /api/social/me.
+ document.addEventListener('click',event=>{
+   const bio=event.target.closest('#nav a[href="#profile"]');
+   if(!bio)return;
+   if(!window.waspSlateAccountActive?.()){
+     event.preventDefault();event.stopImmediatePropagation();
+     if(document.body.classList.contains('mobile-nav-open'))$('mobileNavClose')?.click();
+     window.location.href='waspslate://accounts';
+   }
+ },true);
+
  const albumCard=$('waspPlayingArtCard'),art=$('waspPlayingCover'),stars=$('waspPlayingStars');
  const bio=$('waspPlayingBiography'),bioTitle=$('waspPlayingBioTitle'),bioText=$('waspPlayingBioText'),bioSource=$('waspPlayingBioSource');
  const lyricsBox=$('waspPlayingLyricsBody'),lyricsPreview=$('waspPlayingLyricsPreview');

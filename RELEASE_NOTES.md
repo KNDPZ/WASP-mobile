@@ -1,3 +1,9 @@
+# WASP Mobile v0.4.30 - Social Profiles & Seamless Listening
+
+New: in-player member profiles, sticky profile tabs, public-playlist creator links, own listening telemetry, profile photos, native sign-up/login without reloading WebView, mobile boot diagnostics and ten default featured slides. The existing v0.4.29 features, encrypted downloads, player and APK workflows are retained. Upgrade from v0.4.29 (versionCode 34) to v0.4.30 (versionCode 35).
+
+---
+
 # WASP Mobile v0.4.29 — Featured Marque, Artist Telemetry & Mobile Navigation
 
 This is one consolidated Android update based on v0.4.28. It preserves the existing WASP mobile player, downloaded library, encryption, multi-server routing, and signed in-app updater.

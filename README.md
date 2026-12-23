@@ -1,3 +1,7 @@
+# WASP Mobile Slate v0.4.30 - Profiles & Seamless Listening
+
+Adds social profiles, native session-safe login, user avatars, mobile diagnostics and featured slides while retaining the v0.4.29 phone improvements. See RELEASE_NOTES.md.
+
 ## WASP Mobile v0.4.29
 
 One-push mobile update: server-synchronized Home marque, 12-month HIVE artist listening trend with offline cached snapshots, refresh of selected server, top pull-down menu gesture, and jump controls for downloaded songs/albums/artists/playlists. See `RELEASE_NOTES.md`.

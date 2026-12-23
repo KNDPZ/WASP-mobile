@@ -34,7 +34,7 @@ public final class ServerSessionClient {
             c=(HttpURLConnection)new URL(origin+path.substring(1)).openConnection();
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(7000);c.setReadTimeout(9000);
             c.setRequestMethod(method);c.setRequestProperty("Accept","application/json");
-            c.setRequestProperty("User-Agent","WASP/0.4.7");
+            c.setRequestProperty("User-Agent","WASP/0.4.30");
             String cookie=CookieManager.getInstance().getCookie(origin);
             if(cookie!=null && !cookie.isEmpty())c.setRequestProperty("Cookie",cookie);
             if(data!=null){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=utf-8");
@@ -65,6 +65,11 @@ public final class ServerSessionClient {
         JSONObject j=new JSONObject();
         try{j.put("id",username);j.put("password",password);}catch(Exception ignored){}
         return request(origin,"/api/login","POST",j);
+    }
+    public static SessionResult register(String origin,String username,String password,String confirm){
+        JSONObject data=new JSONObject();
+        try{data.put("username",username);data.put("password",password);data.put("confirm",confirm);}catch(Exception ignored){}
+        return request(origin,"/api/register","POST",data);
     }
     public static SessionResult logout(String origin){return request(origin,"/api/logout","POST",null);}
     public static void forgetLocalSession(String origin){

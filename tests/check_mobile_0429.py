@@ -9,7 +9,7 @@ slate=(root/'slate.js').read_text()
 mobile=(root/'wasp-mobile-0429.js').read_text()
 css=(root/'wasp-mobile-0429.css').read_text()
 release=(p/'.github/workflows/publish-signed-release.yml').read_text()
-assert "versionCode 34" in g and "versionName '0.4.29'" in g
+assert "versionCode 35" in g and "versionName '0.4.30'" in g
 assert 'WASP Mobile v0.4.29' in index
 assert '/wasp-mobile-0429.js?v=0.4.29' in index and '/wasp-mobile-0429.css?v=0.4.29' in index
 assert "nativeAction(s.id===payload.active?'refresh':'switch/'" in slate

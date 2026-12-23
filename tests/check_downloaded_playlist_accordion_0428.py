@@ -4,7 +4,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 main=(root/'app/src/main/java/online/playy/waspslate/MainActivity.java').read_text()
 gradle=(root/'app/build.gradle').read_text()
-assert "versionName '0.4.29'" in gradle and 'versionCode 34' in gradle
+assert "versionName '0.4.30'" in gradle and 'versionCode 35' in gradle
 start=main.index('if("playlists".equals(downloadSort)){')
 end=main.index('    /** A local-only thumbnail;',start)
 ui=main[start:end]

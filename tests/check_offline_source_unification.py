@@ -11,7 +11,7 @@ app=(w/'app.js').read_text()
 mobile=(w/'slate-mobile.js').read_text()
 legacy=(w/'offline-library.html').read_text()
 assert 'versionName \'0.4.29\'' in (root/'app/build.gradle').read_text()
-assert 'versionCode 34' in (root/'app/build.gradle').read_text()
+assert 'versionCode 35' in (root/'app/build.gradle').read_text()
 assert 'section==Section.DOWNLOADS' in main
 assert 'renderDownloadedSongs(page)' in main
 assert '"Downloaded songs",false,()->showSection(Section.DOWNLOADS)' in main

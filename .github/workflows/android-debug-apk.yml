@@ -35,7 +35,9 @@ jobs:
       - name: Verify Android media controls and update cleanup
         run: python3 tests/check_media_controls.py
       - name: Verify six-button mobile navigation and Now Playing
-        run: python3 tests/check_mobile_navigation.py
+        run: |
+          python3 tests/check_mobile_navigation.py
+          python3 tests/check_social_v0430.py
       - name: Verify encrypted offline library and WASP theme
         run: python3 tests/check_offline_downloads.py
       - name: Verify Android Keystore-generated IV and encrypted block compatibility
@@ -92,6 +94,12 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/download-ui.js'
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js'
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-profile.mjs' || { echo 'Missing v0.4.30 asset: slate-profile.mjs'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/social-profile.mjs' || { echo 'Missing v0.4.30 asset: social-profile.mjs'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-profile.css' || { echo 'Missing v0.4.30 asset: slate-profile.css'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-boot.js' || { echo 'Missing v0.4.30 asset: slate-boot.js'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-boot.css' || { echo 'Missing v0.4.30 asset: slate-boot.css'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-featured.html' || { echo 'Missing v0.4.30 asset: slate-featured.html'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' 
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.html'
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.js'

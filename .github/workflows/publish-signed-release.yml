@@ -128,6 +128,7 @@ jobs:
           python3 tests/check_slate_identity.py
           python3 tests/check_media_controls.py
           python3 tests/check_mobile_navigation.py
+          python3 tests/check_social_v0430.py
           python3 tests/check_offline_downloads.py
           python3 tests/check_keystore_iv.py
           python3 tests/check_download_queue_0413.py
@@ -199,6 +200,12 @@ jobs:
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Missing WASP Slate navigation'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/download-ui.js' || { echo 'Missing WASP download queue UI'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js' || { echo 'Missing WASP mobile navigation'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-profile.mjs' || { echo 'Missing v0.4.30 asset: slate-profile.mjs'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/social-profile.mjs' || { echo 'Missing v0.4.30 asset: social-profile.mjs'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-profile.css' || { echo 'Missing v0.4.30 asset: slate-profile.css'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-boot.js' || { echo 'Missing v0.4.30 asset: slate-boot.js'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-boot.css' || { echo 'Missing v0.4.30 asset: slate-boot.css'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-featured.html' || { echo 'Missing v0.4.30 asset: slate-featured.html'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.css' || { echo 'Missing WASP Slate styling'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.html' || { echo 'Missing offline asset: assets/web/offline-library.html'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.js' || { echo 'Missing offline asset: assets/web/offline-library.js'; exit 1; }
@@ -293,6 +300,12 @@ jobs:
           "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -Fq "application-label:'WASP'" || { echo 'Draft APK is not WASP'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate.js' || { echo 'Draft APK missing Slate frontend'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/slate-mobile.js' || { echo 'Draft APK missing mobile navigation'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-profile.mjs' || { echo 'Missing v0.4.30 asset: slate-profile.mjs'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/social-profile.mjs' || { echo 'Missing v0.4.30 asset: social-profile.mjs'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-profile.css' || { echo 'Missing v0.4.30 asset: slate-profile.css'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-boot.js' || { echo 'Missing v0.4.30 asset: slate-boot.js'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-boot.css' || { echo 'Missing v0.4.30 asset: slate-boot.css'; exit 1; }
+          unzip -Z1 "$APK" | grep -qx 'assets/web/slate-featured.html' || { echo 'Missing v0.4.30 asset: slate-featured.html'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/index.html' || { echo 'Draft APK missing offline website'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/download-ui.js' || { echo 'Draft APK missing download UI'; exit 1; }
           unzip -Z1 "$APK" | grep -qx 'assets/web/offline-library.html' || { echo 'Draft APK missing offline asset: assets/web/offline-library.html'; exit 1; }
